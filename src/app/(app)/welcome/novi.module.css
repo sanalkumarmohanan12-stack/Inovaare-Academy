@@ -1,0 +1,174 @@
+.robot {
+  display: block;
+  width: 100%;
+  overflow: visible;
+}
+.robot * {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.float {
+  animation: float 3.6s ease-in-out infinite;
+}
+.shadow {
+  fill: rgb(10 30 94 / 0.2);
+  animation: shadow 3.6s ease-in-out infinite;
+}
+.robot .restingArm {
+  transform-origin: 50% 15%;
+  rotate: 28deg;
+}
+/* Waves hello on arrival, and again when someone points at NOVI. */
+.robot .arm {
+  transform-origin: 50% 15%;
+  rotate: -28deg;
+  animation: wave 2.2s 0.5s ease-in-out;
+}
+button:hover .arm {
+  animation: wave-again 2.2s ease-in-out;
+}
+.eyes {
+  translate: calc(var(--look-x, 0) * 5px) calc(var(--look-y, 0) * 4px);
+  transition: translate 0.15s ease-out;
+}
+.eyes rect {
+  animation: blink 4.8s infinite;
+}
+.light {
+  fill: #ee2c38;
+}
+[data-phase="thinking"] .light {
+  animation: pulse 0.6s ease-in-out infinite alternate;
+}
+
+/* The mouth moves while NOVI speaks. */
+.talk {
+  display: none;
+}
+[data-phase="speaking"] .talk {
+  display: inline;
+  animation: talk 0.42s ease-in-out infinite alternate;
+}
+[data-phase="speaking"] .smile {
+  display: none;
+}
+
+/* Sound waves at NOVI's ears while the microphone is on. */
+.waves {
+  display: none;
+}
+[data-phase="listening"] .waves {
+  display: inline;
+}
+.waves path {
+  animation: pulse 0.8s ease-in-out infinite alternate;
+}
+.waves path:last-child {
+  animation-delay: 0.3s;
+}
+
+.panel {
+  transform-origin: 90% 100%;
+  animation: open 0.28s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.bubble {
+  animation: open 0.3s 0.4s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+}
+
+@keyframes float {
+  50% {
+    transform: translateY(-5px);
+  }
+}
+@keyframes shadow {
+  50% {
+    transform: scaleX(0.8);
+  }
+}
+@keyframes wave {
+  15%,
+  45%,
+  75% {
+    rotate: -128deg;
+  }
+  30%,
+  60% {
+    rotate: -92deg;
+  }
+}
+@keyframes wave-again {
+  15%,
+  45%,
+  75% {
+    rotate: -128deg;
+  }
+  30%,
+  60% {
+    rotate: -92deg;
+  }
+}
+@keyframes blink {
+  0%,
+  94%,
+  100% {
+    transform: none;
+  }
+  97% {
+    transform: scaleY(0.1);
+  }
+}
+@keyframes talk {
+  0% {
+    transform: scale(0.8, 0.25);
+  }
+  40% {
+    transform: scale(1, 1);
+  }
+  70% {
+    transform: scale(0.7, 0.5);
+  }
+  100% {
+    transform: scale(1.05, 0.8);
+  }
+}
+@keyframes pulse {
+  to {
+    opacity: 0.25;
+  }
+}
+@keyframes open {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.95);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .robot *,
+  [data-phase] .light,
+  [data-phase] .talk,
+  .panel,
+  .bubble,
+  button:hover .arm {
+    animation: none;
+    transition: none;
+  }
+}
+
+/* The microphone button while NOVI is listening. */
+.live {
+  animation: live 1.4s ease-out infinite;
+}
+@keyframes live {
+  from {
+    box-shadow: 0 0 0 0 rgb(180 35 35 / 0.5);
+  }
+  to {
+    box-shadow: 0 0 0 14px rgb(180 35 35 / 0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .live {
+    animation: none;
+  }
+}

@@ -20,7 +20,7 @@ export default function SignInPage({ searchParams }: PageProps<"/sign-in">) {
 }
 
 async function SignIn({ searchParams }: Pick<PageProps<"/sign-in">, "searchParams">) {
-  if (await getUser()) redirect("/dashboard");
+  if (await getUser()) redirect("/welcome");
   // Better Auth adds ?error=… when the company sign-in fails.
   const { error } = await searchParams;
   return (

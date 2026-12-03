@@ -5,6 +5,7 @@ import { useState } from "react";
 import { PasswordField } from "@/components/password-field";
 import { authClient } from "@/lib/auth-client";
 import { PRODUCT_NAME } from "@/lib/brand";
+import { requestGreeting } from "@/lib/novi-greeting";
 
 export function SignUpForm() {
   const router = useRouter();
@@ -24,7 +25,8 @@ export function SignUpForm() {
         password: String(form.get("password")),
       });
       if (!result.error) {
-        router.push("/dashboard");
+        requestGreeting();
+        router.push("/welcome");
         router.refresh();
         return;
       }

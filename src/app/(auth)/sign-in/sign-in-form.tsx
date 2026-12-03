@@ -5,6 +5,7 @@ import { useState } from "react";
 import { PasswordField } from "@/components/password-field";
 import { authClient } from "@/lib/auth-client";
 import { PRODUCT_NAME } from "@/lib/brand";
+import { requestGreeting } from "@/lib/novi-greeting";
 
 const COMPANY_FAILED =
   "We couldn't sign you in through your company. Try again, or contact your IT team if it keeps happening.";
@@ -38,7 +39,8 @@ export function SignInForm({ companyReady, companyFailed }: Props) {
       ? await authClient.signIn.email({ email: id, password })
       : await authClient.signIn.username({ username: id, password });
     if (!error) {
-      router.push("/dashboard");
+      requestGreeting();
+      router.push("/welcome");
       router.refresh();
       return null;
     }
@@ -50,9 +52,10 @@ export function SignInForm({ companyReady, companyFailed }: Props) {
 
   async function withCompany() {
     if (!companyReady) return COMPANY_NOT_READY;
+    requestGreeting();
     const { error } = await authClient.signIn.social({
       provider: "company",
-      callbackURL: "/dashboard",
+      callbackURL: "/welcome",
       errorCallbackURL: "/sign-in",
     });
     return error ? COMPANY_FAILED : null;

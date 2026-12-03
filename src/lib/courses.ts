@@ -113,3 +113,14 @@ export function getLessonForLearner(lessonId: string, userId: string) {
 export type LearnerLesson = NonNullable<
   Awaited<ReturnType<typeof getLessonForLearner>>
 >;
+
+/** Titles of the next few lessons the user hasn't completed. NOVI offers them as examples. */
+export async function suggestTopics(userId: string) {
+  const lessons = await db.lesson.findMany({
+    where: { module: { course: { published: true } }, progress: { none: { userId } } },
+    orderBy: [{ module: { course: byOrder } }, { module: byOrder }, byOrder],
+    select: { title: true },
+    take: 3,
+  });
+  return lessons.map((l) => l.title);
+}

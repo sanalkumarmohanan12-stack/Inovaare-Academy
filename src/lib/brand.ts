@@ -1,3 +1,8 @@
 /** The product name, as shown next to the Inovaare logo. Change it here to rename the product. */
 export const PRODUCT = "Elavate";
 export const PRODUCT_NAME = `Inovaare ${PRODUCT}`;
+
+/** The Inovaare peaks, traced from the official artwork. */
+export const PEAKS =
+  "M0 723 434 87 548 253 721 0l434 634h-111L723 189 614 348l254 373H742L549 440 415 636H287L485 346 436 276 128 723Z";
+export const PEAKS_VIEWBOX = "0 0 1155 723";

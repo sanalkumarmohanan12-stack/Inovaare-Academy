@@ -31,6 +31,7 @@ model User {
   enrollments    Enrollment[]
   progress       LessonProgress[]
   avatarSessions AvatarSession[]
+  noviQuestions  NoviQuestion[]
 
   @@map("user")
 }
@@ -205,4 +206,15 @@ model AvatarSession {
 
   @@index([userId, createdAt])
   @@map("avatar_session")
+}
+
+/// One row per question NOVI sends to Claude. Used for the daily limit. The question isn't stored.
+model NoviQuestion {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@index([userId, createdAt])
+  @@map("novi_question")
 }

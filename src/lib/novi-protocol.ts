@@ -1,0 +1,12 @@
+/** What the browser and /api/novi send each other. Each event is one line of JSON. */
+export type NoviLink = { href: string; title: string; detail: string };
+export type NoviEvent =
+  | { type: "text"; text: string }
+  | { type: "links"; links: NoviLink[] }
+  | { type: "failed" };
+
+export type Turn = { role: "user" | "assistant"; text: string };
+
+export const MAX_QUESTION = 500;
+export const MAX_TURNS = 12;
+export const MAX_TURN_LENGTH = 4000;

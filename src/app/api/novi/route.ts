@@ -1,0 +1,75 @@
+import { z } from "zod";
+import { db } from "@/lib/db";
+import { answerWithClaude, answerWithSearch, noviUsesClaude } from "@/lib/novi";
+import { MAX_QUESTION, MAX_TURN_LENGTH, MAX_TURNS, type NoviEvent } from "@/lib/novi-protocol";
+import { getUser } from "@/lib/session";
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+const bodySchema = z.object({
+  turns: z
+    .array(
+      z.object({
+        role: z.enum(["user", "assistant"]),
+        text: z.string().trim().min(1).max(MAX_TURN_LENGTH),
+      }),
+    )
+    .min(1)
+    .max(MAX_TURNS)
+    .refine((turns) => {
+      const last = turns.at(-1);
+      return last?.role === "user" && last.text.length <= MAX_QUESTION;
+    }),
+});
+
+const fail = (status: number, error: string) => Response.json({ error }, { status });
+
+/** Streams NOVI's answer, so that the browser can start speaking before it is complete. */
+export async function POST(request: Request) {
+  const user = await getUser();
+  if (!user) return fail(401, "Sign in to talk to NOVI.");
+
+  const body = bodySchema.safeParse(await request.json().catch(() => null));
+  if (!body.success) return fail(400, "I didn't get that. Try a shorter question.");
+  const { turns } = body.data;
+
+  const claude = noviUsesClaude();
+  if (claude) {
+    const limit = Number(process.env.NOVI_MAX_QUESTIONS_PER_DAY) || 100;
+    const asked = await db.noviQuestion.count({
+      where: { userId: user.id, createdAt: { gt: new Date(Date.now() - DAY_MS) } },
+    });
+    if (asked >= limit) {
+      return fail(429, "You've reached today's question limit. You can still browse the courses.");
+    }
+    await db.noviQuestion.create({ data: { userId: user.id } });
+  }
+
+  const stop = new AbortController();
+  request.signal.addEventListener("abort", () => stop.abort());
+  const events = claude
+    ? answerWithClaude(turns, user.id, stop.signal)
+    : answerWithSearch(turns.at(-1)!.text, user.id);
+
+  const encoder = new TextEncoder();
+  const line = (event: NoviEvent) => encoder.encode(JSON.stringify(event) + "\n");
+  const stream = new ReadableStream<Uint8Array>({
+    async pull(controller) {
+      try {
+        const { value, done } = await events.next();
+        if (done) controller.close();
+        else controller.enqueue(line(value));
+      } catch (error) {
+        if (stop.signal.aborted) return;
+        console.error("NOVI could not answer:", error);
+        controller.enqueue(line({ type: "failed" }));
+        controller.close();
+      }
+    },
+    // The person interrupted NOVI or left the page. Stop paying for the rest of the answer.
+    cancel: () => stop.abort(),
+  });
+  return new Response(stream, {
+    headers: { "Content-Type": "application/x-ndjson", "Cache-Control": "no-store" },
+  });
+}

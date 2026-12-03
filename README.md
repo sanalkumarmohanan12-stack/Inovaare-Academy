@@ -27,6 +27,16 @@ npm run dev                   # http://localhost:3000
 
 Without a key, the app still works and shows lessons as text.
 
+## Turn on NOVI's answers
+
+NOVI, the robot on the welcome page, greets people after sign-in, listens, and answers aloud.
+Set `ANTHROPIC_API_KEY` (from https://platform.claude.com) in `.env` and restart. NOVI then answers
+questions using only the published courses and a short guide to the app. Without a key it still talks,
+but can only find lessons.
+
+Listening and speaking use the browser's own speech features. Listening needs Chrome, Edge or Safari, and
+HTTPS once the app is deployed. The browser's provider may process the audio. The app stores no audio or questions.
+
 ## Connect the company IDP
 
 Set the four `SSO_` values described in `.env.example` and restart. "Sign in with your
@@ -53,10 +63,14 @@ administrator on a different email domain in case the IDP is unavailable.
 | `src/lib/auth.ts`, `src/lib/session.ts` | Sign-in and the current user |
 | `src/lib/company-sso.ts` | Company IDP settings and email domains |
 | `src/app/(auth)/` | Sign-in and sign-up pages |
+| `src/app/(app)/welcome/` | Welcome page and NOVI, the robot guide |
+| `src/lib/novi.ts`, `src/lib/novi-knowledge.ts` | NOVI's instructions, and the content it answers from |
+| `src/lib/speech.ts` | NOVI's ears and voice. Replace this file to use a paid voice service |
+| `src/lib/search.ts` | Course search, used by NOVI when there is no Claude key |
 | `src/app/actions.ts` | Enroll and complete a lesson |
 | `src/components/use-live-avatar.ts` | Live session in the browser |
 | `src/components/classroom.tsx` | Lesson screen |
-| `src/lib/brand.ts` | Product name |
+| `src/lib/brand.ts` | Product name and logo shape |
 | `src/app/(auth)/brand-panel.tsx` | Animated panel on the sign-in page |
 | `src/app/globals.css` | Brand colours |
 
