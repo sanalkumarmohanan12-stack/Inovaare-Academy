@@ -1,0 +1,36 @@
+.area {
+  perspective: 1100px;
+}
+
+.card {
+  --x: 0;
+  --y: 0;
+  --edge: calc(var(--x) * -1px); /* the solid edge leans away from the mouse */
+  transform: rotateX(calc(var(--y) * -5deg)) rotateY(calc(var(--x) * 5deg));
+  transition:
+    transform 0.25s ease-out,
+    box-shadow 0.25s ease-out;
+  /* A lit top edge, a solid edge 10px thick, then a close and a far shadow. */
+  box-shadow:
+    inset 0 0 0 1px #dfe6f4,
+    calc(var(--edge) * 1) 2px 0 #d3dcf0,
+    calc(var(--edge) * 2) 4px 0 #c7d3eb,
+    calc(var(--edge) * 3) 6px 0 #bbc9e6,
+    calc(var(--edge) * 4) 8px 0 #afbfe1,
+    calc(var(--edge) * 5) 10px 0 #a3b5dc,
+    calc(var(--edge) * 8) 18px 18px rgb(10 30 94 / 0.2),
+    calc(var(--edge) * 20) 44px 60px rgb(10 30 94 / 0.26);
+}
+
+/* Flat while a field is in use, so the form holds still as people type. */
+.card:has(input:focus) {
+  transform: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card {
+    --edge: 0px;
+    transform: none;
+    transition: none;
+  }
+}

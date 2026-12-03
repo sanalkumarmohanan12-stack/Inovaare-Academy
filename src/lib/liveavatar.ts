@@ -1,6 +1,7 @@
 import "server-only";
 import { createHash } from "node:crypto";
 import { z } from "zod";
+import { PRODUCT_NAME } from "./brand";
 import type { LearnerLesson } from "./courses";
 import { db } from "./db";
 
@@ -84,7 +85,7 @@ function buildContext(lesson: LearnerLesson) {
 
   return {
     opening_text: `Hello, I'm ${instructor.name}, your AI instructor. Start the first section when you're ready, and ask me a question at any time.`,
-    prompt: `You are ${instructor.name}, ${instructor.title} at Inovaare Academy. You are an AI instructor; say so if asked.
+    prompt: `You are ${instructor.name}, ${instructor.title} at ${PRODUCT_NAME}, a learning platform. You are an AI instructor; say so if asked.
 ${instructor.persona}
 
 You are teaching the lesson "${lesson.title}" from the course "${course.title}".

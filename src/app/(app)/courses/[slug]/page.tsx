@@ -1,13 +1,14 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { enroll } from "@/app/actions";
+import { PRODUCT_NAME } from "@/lib/brand";
 import { getCourse } from "@/lib/courses";
-import { getUser } from "@/lib/session";
+import { requireUser } from "@/lib/session";
 
 export default async function CoursePage({ params }: PageProps<"/courses/[slug]">) {
   const { slug } = await params;
-  const user = await getUser();
-  const course = await getCourse(slug, user?.id ?? null);
+  const user = await requireUser();
+  const course = await getCourse(slug, user.id);
   if (!course) notFound();
 
   const lessons = course.modules.flatMap((m) => m.lessons);
@@ -15,7 +16,7 @@ export default async function CoursePage({ params }: PageProps<"/courses/[slug]"
 
   return (
     <div className="grid gap-10 lg:grid-cols-[2fr_3fr]">
-      <title>{`${course.title} · Inovaare Academy`}</title>
+      <title>{`${course.title} · ${PRODUCT_NAME}`}</title>
       <div>
         <h1 className="text-3xl font-bold sm:text-4xl">{course.title}</h1>
         <p className="mt-4 text-lg text-muted">{course.summary}</p>
@@ -26,9 +27,7 @@ export default async function CoursePage({ params }: PageProps<"/courses/[slug]"
         <div className="mt-8">
           {!course.enrolled ? (
             <form action={enroll.bind(null, course.slug)}>
-              <button className="btn">
-                {user ? "Enroll and start" : "Sign in to enroll"}
-              </button>
+              <button className="btn">Enroll and start</button>
             </form>
           ) : next ? (
             <Link href={`/lessons/${next.id}`} className="btn">

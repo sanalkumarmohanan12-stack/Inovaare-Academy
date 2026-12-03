@@ -1,4 +1,4 @@
-# Inovaare Academy
+# Inovaare Elavate
 
 Instructor-led training where the instructor is a live AI avatar (HeyGen LiveAvatar).
 Learners enroll in a course, the avatar teaches each lesson section on video, and they can
@@ -27,6 +27,12 @@ npm run dev                   # http://localhost:3000
 
 Without a key, the app still works and shows lessons as text.
 
+## Connect the company IDP
+
+Set the four `SSO_` values described in `.env.example` and restart. "Sign in with your
+company" then opens the IDP, and the server refuses passwords for those email domains. Keep one
+administrator on a different email domain in case the IDP is unavailable.
+
 ## How a live lesson works
 
 1. The browser calls `POST /api/avatar/session` with a lesson id.
@@ -45,9 +51,13 @@ Without a key, the app still works and shows lessons as text.
 | `src/lib/liveavatar.ts` | LiveAvatar API calls and the instructor's prompt |
 | `src/lib/courses.ts` | Course queries and enrollment checks |
 | `src/lib/auth.ts`, `src/lib/session.ts` | Sign-in and the current user |
+| `src/lib/company-sso.ts` | Company IDP settings and email domains |
+| `src/app/(auth)/` | Sign-in and sign-up pages |
 | `src/app/actions.ts` | Enroll and complete a lesson |
 | `src/components/use-live-avatar.ts` | Live session in the browser |
 | `src/components/classroom.tsx` | Lesson screen |
+| `src/lib/brand.ts` | Product name |
+| `src/app/(auth)/brand-panel.tsx` | Animated panel on the sign-in page |
 | `src/app/globals.css` | Brand colours |
 
 ## Commands

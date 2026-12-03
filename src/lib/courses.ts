@@ -52,10 +52,9 @@ export async function listEnrolledCourses(userId: string) {
   });
 }
 
-/** A published course with its outline. Progress and enrollment are empty for guests. */
-export async function getCourse(slug: string, userId: string | null) {
-  // No row ever has an empty user id, so guests simply match nothing.
-  const forUser = { where: { userId: userId ?? "" } };
+/** A published course with its outline and the user's progress. */
+export async function getCourse(slug: string, userId: string) {
+  const forUser = { where: { userId } };
   const course = await db.course.findFirst({
     where: { slug, published: true },
     include: {

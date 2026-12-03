@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { completeLesson } from "@/app/actions";
 import { Classroom } from "@/components/classroom";
+import { PRODUCT_NAME } from "@/lib/brand";
 import { getLessonForLearner } from "@/lib/courses";
 import { getLiveAvatarConfig } from "@/lib/liveavatar";
 import { requireUser } from "@/lib/session";
@@ -17,7 +18,7 @@ export default async function LessonPage({ params }: PageProps<"/lessons/[id]">)
 
   return (
     <>
-      <title>{`${lesson.title} · Inovaare Academy`}</title>
+      <title>{`${lesson.title} · ${PRODUCT_NAME}`}</title>
       <Link
         href={`/courses/${course.slug}`}
         className="font-semibold text-brand underline-offset-4 hover:underline"

@@ -1,8 +1,29 @@
 import type { Metadata } from "next";
-import { AuthForm } from "@/components/auth-form";
+import { redirect } from "next/navigation";
+import { Suspense } from "react";
+import { PRODUCT } from "@/lib/brand";
+import { companySso } from "@/lib/company-sso";
+import { getUser } from "@/lib/session";
+import { SignInForm } from "./sign-in-form";
 
 export const metadata: Metadata = { title: "Sign in" };
 
-export default function SignInPage() {
-  return <AuthForm mode="sign-in" />;
+export default function SignInPage({ searchParams }: PageProps<"/sign-in">) {
+  return (
+    <>
+      <h1 className="mt-7 text-2xl font-semibold">Sign in to {PRODUCT}</h1>
+      <Suspense fallback={<div className="h-84" />}>
+        <SignIn searchParams={searchParams} />
+      </Suspense>
+    </>
+  );
+}
+
+async function SignIn({ searchParams }: Pick<PageProps<"/sign-in">, "searchParams">) {
+  if (await getUser()) redirect("/dashboard");
+  // Better Auth adds ?error=… when the company sign-in fails.
+  const { error } = await searchParams;
+  return (
+    <SignInForm companyReady={companySso !== null} companyFailed={error !== undefined} />
+  );
 }

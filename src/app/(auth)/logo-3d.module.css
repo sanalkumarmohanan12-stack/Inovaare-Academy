@@ -1,0 +1,90 @@
+/* Set the width from outside. The height, thickness and perspective follow from it. */
+.logo {
+  position: relative;
+  aspect-ratio: 1155 / 723;
+  container-type: inline-size;
+}
+.scene {
+  position: absolute;
+  inset: 0;
+  perspective: 320cqw;
+  transition: scale 0.25s ease-out;
+}
+.logo:has(.control:hover) .scene {
+  scale: 1.06;
+}
+
+/* An invisible button over the logo, so it works with a mouse, touch and the keyboard. */
+.control {
+  position: absolute;
+  inset: -4%;
+  border-radius: 1rem;
+  cursor: grab;
+  touch-action: none;
+}
+.control:active {
+  cursor: grabbing;
+}
+.control:focus-visible {
+  outline-color: white;
+}
+
+/* Turned by people (use-spin.ts), on top of the logo's own movement below. */
+.spin,
+.solid {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+}
+.solid {
+  animation: turn 12s ease-in-out infinite alternate;
+}
+.solid svg {
+  position: absolute;
+  inset: 0;
+  overflow: visible;
+  transform: translateZ(calc(var(--z) * 13cqw));
+}
+
+/* The official red. */
+.face {
+  fill: #ee2c38;
+}
+/* The thickness: darker towards the back, as if lit from the front. */
+.side {
+  fill: color-mix(in srgb, #b3121f calc((var(--z) + 0.5) * 100%), #5e0710);
+}
+
+.shadow {
+  position: absolute;
+  inset: auto 4% -9%;
+  height: 12%;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgb(2 14 50 / 0.6), transparent);
+  animation: shadow 12s ease-in-out infinite alternate;
+}
+
+@keyframes turn {
+  from {
+    transform: rotateX(-8deg) rotateY(-38deg);
+  }
+  to {
+    transform: rotateX(-8deg) rotateY(38deg);
+  }
+}
+/* Narrower when the logo is turned away, wider when it faces forward. */
+@keyframes shadow {
+  0%,
+  100% {
+    transform: scaleX(0.84);
+  }
+  50% {
+    transform: scaleX(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .scene {
+    transition: none;
+  }
+}

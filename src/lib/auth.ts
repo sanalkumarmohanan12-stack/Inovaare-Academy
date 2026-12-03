@@ -1,11 +1,15 @@
 import "server-only";
 import { betterAuth } from "better-auth";
 import { prismaAdapter } from "better-auth/adapters/prisma";
+import { APIError, createAuthMiddleware } from "better-auth/api";
 import { nextCookies } from "better-auth/next-js";
+import { genericOAuth, username } from "better-auth/plugins";
+import { PRODUCT_NAME } from "./brand";
+import { COMPANY_PROVIDER_ID, companySso, usesCompanySso } from "./company-sso";
 import { db } from "./db";
 
 export const auth = betterAuth({
-  appName: "Inovaare Academy",
+  appName: PRODUCT_NAME,
   database: prismaAdapter(db, { provider: "postgresql" }),
   emailAndPassword: { enabled: true, minPasswordLength: 10 },
   user: {
@@ -14,5 +18,47 @@ export const auth = betterAuth({
       role: { type: "string", defaultValue: "LEARNER", input: false },
     },
   },
-  plugins: [nextCookies()],
+  hooks: {
+    // Passwords are refused for company addresses, so access ends when IT disables the account.
+    before: createAuthMiddleware(async (ctx) => {
+      const { email, username } = ctx.body ?? {};
+      if (ctx.path === "/sign-in/email" || ctx.path === "/sign-up/email") {
+        if (typeof email === "string" && usesCompanySso(email)) {
+          throw new APIError("FORBIDDEN", {
+            message: "Your company has its own sign-in. Choose “Sign in with your company” instead.",
+          });
+        }
+      }
+      if (ctx.path === "/sign-in/username" && typeof username === "string") {
+        const user = await db.user.findUnique({
+          where: { username: username.toLowerCase() },
+          select: { email: true },
+        });
+        // Same answer as a wrong password, so this doesn't reveal which user IDs exist.
+        if (user && usesCompanySso(user.email)) throw new APIError("UNAUTHORIZED");
+      }
+    }),
+  },
+  // Would let anyone check which user IDs exist.
+  disabledPaths: ["/is-username-available"],
+  plugins: [
+    username({ minUsernameLength: 4, maxUsernameLength: 30, displayUsername: false }),
+    genericOAuth({
+      config: companySso
+        ? [
+            {
+              providerId: COMPANY_PROVIDER_ID,
+              discoveryUrl: companySso.discoveryUrl,
+              clientId: companySso.clientId,
+              clientSecret: companySso.clientSecret,
+              scopes: ["openid", "email", "profile"],
+              requireIdTokenVerification: true,
+              // Signing out here shouldn't sign people out of their other work apps.
+              disableProviderLogout: true,
+            },
+          ]
+        : [],
+    }),
+    nextCookies(),
+  ],
 });

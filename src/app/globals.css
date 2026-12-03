@@ -1,21 +1,22 @@
 @import "tailwindcss";
 
-/* Brand colours live here. Change these to restyle the whole app. */
+/* Inovaare brand colours, taken from the logo and inovaare.com. */
 @theme {
-  --color-canvas: #f5f7f9;
+  --color-canvas: #f7f8fa;
   --color-surface: #ffffff;
-  --color-ink: #14263b;
-  --color-muted: #55677b;
-  --color-line: #d8dfe6;
-  --color-brand: #0a6a73;
-  --color-brand-strong: #07525a;
-  --color-brand-soft: #e0f0f0;
-  --color-stage: #0e1c2c;
-  --color-danger: #a8321f;
+  --color-ink: #0f172a;
+  --color-muted: #4f5d73;
+  --color-line: #d5dce8;
+  --color-field: #7b889d;
+  --color-brand: #043cb5;
+  --color-brand-strong: #032b84;
+  --color-brand-soft: #e4ebfb;
+  --color-stage: #0a1e5e;
+  --color-danger: #b42323;
 }
 
 @theme inline {
-  --font-sans: var(--font-figtree);
+  --font-sans: var(--font-source-sans);
 }
 
 @layer base {
@@ -40,6 +41,6 @@
     @apply inline-flex min-h-11 cursor-pointer items-center justify-center rounded-lg border border-line bg-surface px-5 font-semibold text-ink transition-colors hover:border-brand hover:text-brand disabled:cursor-not-allowed disabled:opacity-50;
   }
   .field {
-    @apply min-h-11 w-full rounded-lg border border-line bg-surface px-3 text-ink placeholder:text-muted;
+    @apply min-h-11 w-full rounded-lg border border-field bg-surface px-3 text-ink placeholder:text-muted;
   }
 }

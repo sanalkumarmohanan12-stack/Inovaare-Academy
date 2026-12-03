@@ -18,6 +18,8 @@ model User {
   id            String   @id
   name          String
   email         String   @unique
+  /// The user ID chosen at sign-up, in lower case. Empty for people who use company sign-in.
+  username      String?  @unique
   emailVerified Boolean  @default(false)
   image         String?
   role          Role     @default(LEARNER)

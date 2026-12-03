@@ -1,18 +1,16 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import { authClient } from "@/lib/auth-client";
 
 export function SignOutButton() {
-  const router = useRouter();
   return (
     <button
       type="button"
       className="cursor-pointer text-muted hover:text-brand"
       onClick={async () => {
         await authClient.signOut();
-        router.push("/");
-        router.refresh();
+        // A full page load, so nothing from this account stays in the browser's memory.
+        window.location.replace("/sign-in");
       }}
     >
       Sign out
