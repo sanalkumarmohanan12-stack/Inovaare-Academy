@@ -1,0 +1,45 @@
+@import "tailwindcss";
+
+/* Brand colours live here. Change these to restyle the whole app. */
+@theme {
+  --color-canvas: #f5f7f9;
+  --color-surface: #ffffff;
+  --color-ink: #14263b;
+  --color-muted: #55677b;
+  --color-line: #d8dfe6;
+  --color-brand: #0a6a73;
+  --color-brand-strong: #07525a;
+  --color-brand-soft: #e0f0f0;
+  --color-stage: #0e1c2c;
+  --color-danger: #a8321f;
+}
+
+@theme inline {
+  --font-sans: var(--font-figtree);
+}
+
+@layer base {
+  body {
+    @apply bg-canvas text-ink;
+  }
+  h1,
+  h2,
+  h3 {
+    @apply text-balance;
+  }
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-brand;
+  }
+}
+
+@layer components {
+  .btn {
+    @apply inline-flex min-h-11 cursor-pointer items-center justify-center rounded-lg bg-brand px-5 font-semibold text-white transition-colors hover:bg-brand-strong disabled:cursor-not-allowed disabled:opacity-50;
+  }
+  .btn-quiet {
+    @apply inline-flex min-h-11 cursor-pointer items-center justify-center rounded-lg border border-line bg-surface px-5 font-semibold text-ink transition-colors hover:border-brand hover:text-brand disabled:cursor-not-allowed disabled:opacity-50;
+  }
+  .field {
+    @apply min-h-11 w-full rounded-lg border border-line bg-surface px-3 text-ink placeholder:text-muted;
+  }
+}

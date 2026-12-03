@@ -1,0 +1,206 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ---------- Auth (shape required by Better Auth) ----------
+
+enum Role {
+  LEARNER
+  ADMIN
+}
+
+model User {
+  id            String   @id
+  name          String
+  email         String   @unique
+  emailVerified Boolean  @default(false)
+  image         String?
+  role          Role     @default(LEARNER)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  sessions       Session[]
+  accounts       Account[]
+  enrollments    Enrollment[]
+  progress       LessonProgress[]
+  avatarSessions AvatarSession[]
+
+  @@map("user")
+}
+
+model Session {
+  id        String   @id
+  token     String   @unique
+  expiresAt DateTime
+  ipAddress String?
+  userAgent String?
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([userId])
+  @@map("session")
+}
+
+model Account {
+  id                    String    @id
+  accountId             String
+  providerId            String
+  userId                String
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  accessToken           String?
+  refreshToken          String?
+  idToken               String?
+  accessTokenExpiresAt  DateTime?
+  refreshTokenExpiresAt DateTime?
+  scope                 String?
+  password              String?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  @@index([userId])
+  @@map("account")
+}
+
+model Verification {
+  id         String   @id
+  identifier String
+  value      String
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([identifier])
+  @@map("verification")
+}
+
+// ---------- Course content ----------
+
+/// An AI instructor. Leave avatarId/voiceId empty to use the defaults from .env.
+model Instructor {
+  id       String  @id @default(cuid())
+  slug     String  @unique
+  name     String
+  title    String
+  /// Teaching style and personality, added to the avatar's instructions.
+  persona  String
+  avatarId String?
+  voiceId  String?
+  language String  @default("en")
+
+  courses Course[]
+
+  @@map("instructor")
+}
+
+model Course {
+  id           String     @id @default(cuid())
+  slug         String     @unique
+  title        String
+  summary      String
+  published    Boolean    @default(false)
+  order        Int        @default(0)
+  instructorId String
+  instructor   Instructor @relation(fields: [instructorId], references: [id])
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+
+  modules     Module[]
+  enrollments Enrollment[]
+
+  @@map("course")
+}
+
+model Module {
+  id       String @id @default(cuid())
+  courseId String
+  course   Course @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  title    String
+  order    Int
+
+  lessons Lesson[]
+
+  @@unique([courseId, order])
+  @@map("module")
+}
+
+model Lesson {
+  id       String @id @default(cuid())
+  moduleId String
+  module   Module @relation(fields: [moduleId], references: [id], onDelete: Cascade)
+  slug     String
+  title    String
+  summary  String
+  order    Int
+
+  /// LiveAvatar context built from this lesson, and a hash of what it was built from.
+  liveAvatarContextId   String?
+  liveAvatarContextHash String?
+
+  sections       LessonSection[]
+  progress       LessonProgress[]
+  avatarSessions AvatarSession[]
+
+  @@unique([moduleId, slug])
+  @@unique([moduleId, order])
+  @@map("lesson")
+}
+
+/// One part of a lesson. The instructor speaks `narration` word for word.
+model LessonSection {
+  id        String @id @default(cuid())
+  lessonId  String
+  lesson    Lesson @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+  title     String
+  narration String
+  order     Int
+
+  @@unique([lessonId, order])
+  @@map("lesson_section")
+}
+
+// ---------- Learning records ----------
+
+model Enrollment {
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  courseId  String
+  course    Course   @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@id([userId, courseId])
+  @@map("enrollment")
+}
+
+model LessonProgress {
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  lessonId    String
+  lesson      Lesson   @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+  completedAt DateTime @default(now())
+
+  @@id([userId, lessonId])
+  @@map("lesson_progress")
+}
+
+/// One row per live instructor session. Used for the daily limit and usage reporting.
+model AvatarSession {
+  id         String   @id @default(cuid())
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  lessonId   String
+  lesson     Lesson   @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+  /// Session id returned by LiveAvatar.
+  externalId String
+  sandbox    Boolean
+  createdAt  DateTime @default(now())
+
+  @@index([userId, createdAt])
+  @@map("avatar_session")
+}
