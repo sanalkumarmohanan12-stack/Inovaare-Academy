@@ -186,7 +186,7 @@ const speakable = (text: string) =>
   text.replace(/Inovaare/gi, "Innov air").replace(/Elavate/gi, "Elevate").replace(/NOVI/g, "Novi");
 
 /** Speaks sentences one after another, so a reply can start before all of it has arrived. */
-export function createSpeaker(signal: AbortSignal, onStart: () => void) {
+export function createSpeaker(signal: AbortSignal, onStart: () => void, rate = 1) {
   const synth = window.speechSynthesis as SpeechSynthesis | undefined;
   let queue = Promise.resolve();
   let blocked = false;
@@ -199,6 +199,7 @@ export function createSpeaker(signal: AbortSignal, onStart: () => void) {
     const words = new SpeechSynthesisUtterance(speakable(text));
     words.lang = voice?.lang ?? "en-US";
     if (voice) words.voice = voice;
+    words.rate = rate;
     await new Promise<void>((resolve) => {
       // Some browsers forget to say when they have finished.
       const giveUp = setTimeout(resolve, 5000 + text.length * 150);

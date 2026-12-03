@@ -1,0 +1,64 @@
+import { Suspense } from "react";
+import { Loading } from "@/components/loading";
+import { Novi } from "@/components/novi/novi";
+import { Topics } from "@/components/topics";
+import { getOutline, lessonsIn, suggestTopics } from "@/lib/courses";
+import { firstName } from "@/lib/first-name";
+import { requireUser } from "@/lib/session";
+import { hasVoice } from "@/lib/voice";
+
+/** A product's training: its topics on the left, and the chosen one on the right. */
+export default function ProductLayout({ children, params }: LayoutProps<"/products/[slug]">) {
+  return (
+    <div className="flex flex-1 flex-col lg:h-[calc(100dvh-3.5rem)] lg:flex-none lg:flex-row">
+      <Suspense fallback={<div className="hidden w-84 shrink-0 bg-surface lg:block" />}>
+        {params.then(({ slug }) => (
+          <ProductTopics slug={slug} />
+        ))}
+      </Suspense>
+      <div className="min-w-0 flex-1">
+        <Suspense
+          fallback={
+            <div className="p-8">
+              <Loading />
+            </div>
+          }
+        >
+          {children}
+        </Suspense>
+      </div>
+      <Suspense>
+        {params.then(({ slug }) => (
+          <ProductNovi slug={slug} />
+        ))}
+      </Suspense>
+    </div>
+  );
+}
+
+async function ProductTopics({ slug }: { slug: string }) {
+  const user = await requireUser();
+  const outline = await getOutline(slug, user.id);
+  return outline && outline.courses.length > 0 ? <Topics outline={outline} /> : null;
+}
+
+/** NOVI, for questions about this product only. */
+async function ProductNovi({ slug }: { slug: string }) {
+  const user = await requireUser();
+  const outline = await getOutline(slug, user.id);
+  if (!outline || outline.courses.length === 0) return null;
+  return (
+    <Novi
+      name={firstName(user.name)}
+      naturalVoice={hasVoice()}
+      product={{ slug, name: outline.name }}
+      topics={await suggestTopics(user.id, outline.id)}
+      vocabulary={[
+        outline.name,
+        ...outline.courses.map((c) => c.title),
+        ...lessonsIn(outline.courses).map((l) => l.title),
+        "open start next topic lesson",
+      ]}
+    />
+  );
+}

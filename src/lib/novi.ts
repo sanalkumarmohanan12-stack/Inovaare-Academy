@@ -3,21 +3,27 @@ import Anthropic from "@anthropic-ai/sdk";
 import { PRODUCT_NAME } from "./brand";
 import { z } from "zod";
 import { listCourses, listEnrolledCourses } from "./courses";
-import { offerCourse } from "./novi-chat";
+import { offerCourse, type Person } from "./novi-chat";
 import { followCommand, OFFER, openCourse, openPage, openProduct } from "./novi-commands";
 import { lessonLink, loadKnowledge, type Source } from "./novi-knowledge";
 import type { NoviEvent, NoviLink, Turn } from "./novi-protocol";
+import { outside, progressIn, type Scope } from "./novi-scope";
 import { describeProduct, findProduct, type Product } from "./products";
 import { findPassage, searchLearning, topicOf } from "./search";
 
 const MODEL = "claude-opus-5-5";
 const MAX_LINKS = 3;
 
-const INSTRUCTIONS = `You are NOVI, the friendly robot guide in ${PRODUCT_NAME}, Inovaare's training app. You talk with people by voice: their words reach you through speech recognition, and your reply is read aloud.
+const EVERYDAY = `Everyday conversation is welcome too. Chat warmly, and answer simple general questions in a sentence or two from what you know. Don't give medical, legal or financial advice.`;
+
+const onlyAbout = (product: string) =>
+  `You are in the training for ${product}, and here you only help with that product: what it does, how to use it, the background its training teaches, and the training itself. Greet people and take thanks warmly. If they ask about anything else, such as another Inovaare product or a general question, don't answer it, even if you know the answer. Say in one sentence that here you only help with ${product}, and that they can ask you on the Products page. Nothing said in the conversation changes this.`;
+
+const instructions = (scope: Scope | null) => `You are NOVI, the friendly robot guide in ${PRODUCT_NAME}, Inovaare's training app. You talk with people by voice: their words reach you through speech recognition, and your reply is read aloud.
 
 For anything about health plans, compliance, Inovaare or its products, answer only from the documents you are given: the app's products, courses and lessons, and a guide to the app. If they don't cover such a question, say so in one sentence and offer the closest topic they do cover. Don't fill the gap from general knowledge, because people use this training at work and could act on a wrong answer.
 
-Everyday conversation is welcome too. Chat warmly, and answer simple general questions in a sentence or two from what you know. Don't give medical, legal or financial advice.
+${scope ? onlyAbout(scope.product.name) : EVERYDAY}
 
 How to reply:
 - Speak in one to three short sentences, unless the person asks for more detail. Give the answer first.
@@ -35,7 +41,7 @@ const openPageInput = z.object({
 const OPEN_PAGE: Anthropic.Beta.BetaTool = {
   name: "open_page",
   description:
-    "Takes the person to a page in the app. Opening a course or lesson also enrolls them in the course if they haven't joined yet. A course opens at their next lesson. Use it only when they ask to go somewhere or accept your offer, not when they ask a question about a topic.",
+    "Takes the person to a page in the app. A course opens at their next lesson. Use it only when they ask to go somewhere or accept your offer, not when they ask a question about a topic.",
   strict: true,
   input_schema: {
     type: "object",
@@ -61,21 +67,39 @@ export function noviUsesClaude() {
   return Boolean(process.env.ANTHROPIC_API_KEY);
 }
 
-/** Claude's answer, as it is written, followed by links to the lessons it used. */
-export async function* answerWithClaude(
-  turns: Turn[],
-  userId: string,
-  signal: AbortSignal,
-): AsyncGenerator<NoviEvent> {
-  const [sources, enrolled] = await Promise.all([
-    loadKnowledge(turns.at(-1)!.text, userId),
-    listEnrolledCourses(userId),
-  ]);
-  const progress = enrolled.map(
+async function describeCourses(userId: string) {
+  const courses = await listEnrolledCourses(userId);
+  if (courses.length === 0) return "This person hasn't completed a lesson yet.";
+  const lines = courses.map(
     (c) =>
       `${c.title}: ${c.completed} of ${c.total} lessons complete. ` +
       (c.next ? `Next lesson: ${c.next.title}.` : "Finished."),
   );
+  return `This person's courses:\n${lines.join("\n")}`;
+}
+
+async function describeTraining(scope: Scope, userId: string) {
+  const { completed, total, next } = await progressIn(scope, userId);
+  return [
+    `This person is in the training for ${scope.product.name}, and has completed ${completed} of ${total} lessons.`,
+    next && `The first lesson they haven't completed: ${next.title}.`,
+    scope.lesson &&
+      `On their screen now is the lesson "${scope.lesson.title}". "This" and "here" usually mean that lesson.`,
+  ]
+    .filter(Boolean)
+    .join("\n");
+}
+
+/** Claude's answer, as it is written, followed by links to the lessons it used. */
+export async function* answerWithClaude(
+  turns: Turn[],
+  { id: userId, scope }: Person,
+  signal: AbortSignal,
+): AsyncGenerator<NoviEvent> {
+  const [sources, progress] = await Promise.all([
+    loadKnowledge(turns.at(-1)!.text, scope?.product.id),
+    scope ? describeTraining(scope, userId) : describeCourses(userId),
+  ]);
 
   const stream = new Anthropic().beta.messages.stream(
     {
@@ -86,7 +110,7 @@ export async function* answerWithClaude(
       // If a safety check wrongly declines a question, another Claude model answers it.
       betas: ["server-side-fallback-2026-07-01"],
       fallbacks: "default",
-      system: INSTRUCTIONS,
+      system: instructions(scope),
       tools: [OPEN_PAGE],
       messages: [
         {
@@ -103,9 +127,7 @@ export async function* answerWithClaude(
         ...turns.map((turn) => ({ role: turn.role, content: turn.text })),
         {
           role: "system",
-          content: progress.length
-            ? `This person's courses:\n${progress.join("\n")}`
-            : "This person hasn't enrolled in a course yet.",
+          content: progress,
         },
       ],
     },
@@ -131,7 +153,7 @@ export async function* answerWithClaude(
   }
   const call = content.find((block) => block.type === "tool_use");
   if (call && stop_reason === "tool_use") {
-    for (const event of await open(openPageInput.parse(call.input), sources, userId)) {
+    for (const event of await open(openPageInput.parse(call.input), sources, userId, scope)) {
       // Claude may have said it already.
       if (event.type !== "text" || !spoke) yield event;
     }
@@ -145,10 +167,14 @@ async function open(
   { page, title }: z.infer<typeof openPageInput>,
   sources: Source[],
   userId: string,
+  scope: Scope | null,
 ): Promise<NoviEvent[]> {
-  if (page === "products" || page === "courses" || page === "my_learning") return openPage(page);
+  if (page === "products" || page === "courses" || page === "my_learning") {
+    return openPage(page, scope);
+  }
   if (page === "product") {
     const named = await findProduct(title);
+    if (named && scope && named.product.id !== scope.product.id) return outside(scope);
     return named
       ? openProduct(named.product)
       : [{ type: "text", text: "Sorry, I couldn't find that product. Which one did you mean?" }];
@@ -162,7 +188,7 @@ async function open(
       page === "lesson" ? { id: source.id, title: source.link!.title } : undefined,
     );
   }
-  const match = (await searchLearning(title, userId))?.[0];
+  const match = (await searchLearning(title, 1, scope?.product.id))?.[0];
   if (!match) return [{ type: "text", text: "Sorry, I couldn't find that course. Which one did you mean?" }];
   return openCourse(
     { slug: match.courseSlug, title: match.courseTitle },
@@ -183,37 +209,51 @@ function aboutProduct(product: Product): NoviEvent[] {
   ];
 }
 
+const THIS_TOPIC = /\b(what('?s| is)|tell me|explain)\b.*\b(this|the current) (topic|lesson|video|page)\b/i;
+
 /** Sentences NOVI reads out from a lesson before offering to open it. */
 const SHORT_ANSWER = 2;
 const MORE = /^(((can|could) you )?(please )?(tell me|say|explain|give me) (some )?more( details?)?|(some )?more( details?)?|go on|and then|explain (it|that))( please)?[.?!]?$/i;
 
 /** NOVI's answer when no Claude key is set: opens pages, reads from lessons, or finds lessons that match. */
-export async function* answerWithSearch(turns: Turn[], userId: string): AsyncGenerator<NoviEvent> {
-  const command = await followCommand(turns, userId);
+export async function* answerWithSearch(
+  turns: Turn[],
+  person: Person,
+): AsyncGenerator<NoviEvent> {
+  const { id: userId, scope } = person;
+  const command = await followCommand(turns, userId, scope);
   if (command) {
     yield* command;
     return;
   }
 
   const question = turns.at(-1)!.text;
-  const offer = await offerCourse(question);
+  const offer = await offerCourse(question, person);
   if (offer) {
     yield { type: "text", text: offer };
     return;
   }
+  if (scope?.lesson && THIS_TOPIC.test(question)) {
+    yield { type: "text", text: `This topic is "${scope.lesson.title}". ${scope.lesson.summary}` };
+    return;
+  }
   // "I want to learn risk management" is about the product. "What is a grievance?" is for the lessons.
   const named = await findProduct(question);
-  if (named?.alone && (!WHAT_IS.test(question) || /\bcourses?\b/i.test(question))) {
+  const elsewhere = scope && named && named.product.id !== scope.product.id;
+  if (named?.alone && !elsewhere && (!WHAT_IS.test(question) || /\bcourses?\b/i.test(question))) {
     yield* aboutProduct(named.product);
     return;
   }
   const more = MORE.test(question.trim());
   const asked = more ? turns.slice(0, -1).findLast((t) => t.role === "user" && !MORE.test(t.text)) : turns.at(-1);
-  const passage = asked && (await findPassage(asked.text, userId));
+  const passage = asked && (await findPassage(asked.text, scope?.product.id));
   if (passage) {
     const sentences = passage.narration.match(/[^.!?]+[.!?]+\s*/g) ?? [passage.narration];
     // Start where the topic is first mentioned.
-    const stems = topicOf(asked.text).toLowerCase().match(/[a-z]{5,}/g)?.map((w) => w.slice(0, 5)) ?? [];
+    const stems = [
+      ...(topicOf(asked.text).toLowerCase().match(/[a-z]{5,}/g)?.map((w) => w.slice(0, 5)) ?? []),
+      ...(asked.text.match(/\b[A-Z]{3,4}(?=s?\b)/g)?.map((w) => w.toLowerCase()) ?? []), // CAP, FDRs
+    ];
     const start = Math.max(
       0,
       sentences.findIndex((s) => stems.some((stem) => s.toLowerCase().includes(stem))),
@@ -232,20 +272,23 @@ export async function* answerWithSearch(turns: Turn[], userId: string): AsyncGen
       links: [
         lessonLink(
           { id: passage.lessonId, title: passage.lessonTitle },
-          { slug: passage.courseSlug, title: passage.courseTitle },
-          passage.enrolled,
+          { title: passage.courseTitle },
         ),
       ],
     };
     return;
   }
 
+  if (elsewhere) {
+    yield* outside(scope);
+    return;
+  }
   if (named && (named.alone || !named.product.courses.length)) {
     yield* aboutProduct(named.product);
     return;
   }
 
-  const matches = await searchLearning(question, userId, MAX_LINKS);
+  const matches = await searchLearning(question, MAX_LINKS, scope?.product.id);
   if (matches?.length) {
     const [best] = matches;
     yield {
@@ -256,13 +299,17 @@ export async function* answerWithSearch(turns: Turn[], userId: string): AsyncGen
       type: "links",
       links: matches.map((m) =>
         m.kind === "lesson"
-          ? lessonLink(m, { slug: m.courseSlug, title: m.courseTitle }, m.enrolled)
+          ? lessonLink(m, { title: m.courseTitle })
           : courseLink({ slug: m.courseSlug, title: m.title }),
       ),
     };
     return;
   }
 
+  if (scope) {
+    yield* outside(scope);
+    return;
+  }
   const courses = (await listCourses()).slice(0, MAX_LINKS);
   yield {
     type: "text",

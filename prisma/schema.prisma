@@ -32,6 +32,7 @@ model User {
   progress       LessonProgress[]
   avatarSessions AvatarSession[]
   noviQuestions  NoviQuestion[]
+  noviSpeech     NoviSpeech[]
 
   @@map("user")
 }
@@ -93,6 +94,8 @@ model Instructor {
   title    String
   /// Teaching style and personality, added to the avatar's instructions.
   persona  String
+  /// A stored file, like a step's screenshot. Shown while the instructor teaches.
+  photo    String?
   avatarId String?
   voiceId  String?
   language String  @default("en")
@@ -114,9 +117,17 @@ model Product {
   @@map("product")
 }
 
+enum CourseKind {
+  /// Comes first: the instructor, the background people need, and what the product is for.
+  INTRODUCTION
+  /// Shows one part of the product, screen by screen.
+  WALKTHROUGH
+}
+
 model Course {
   id           String     @id @default(cuid())
   slug         String     @unique
+  kind         CourseKind @default(WALKTHROUGH)
   title        String
   summary      String
   published    Boolean    @default(false)
@@ -149,12 +160,14 @@ model Module {
 }
 
 model Lesson {
-  id       String @id @default(cuid())
+  id       String  @id @default(cuid())
   moduleId String
-  module   Module @relation(fields: [moduleId], references: [id], onDelete: Cascade)
+  module   Module  @relation(fields: [moduleId], references: [id], onDelete: Cascade)
   slug     String
   title    String
   summary  String
+  /// The job role this lesson is about, such as "Network Manager". Empty if it is for everyone.
+  role     String?
   order    Int
 
   /// LiveAvatar context built from this lesson, and a hash of what it was built from.
@@ -170,14 +183,58 @@ model Lesson {
   @@map("lesson")
 }
 
-/// One part of a lesson. The instructor speaks `narration` word for word.
+enum StepKind {
+  /// Words only: an introduction, a summary, or an idea.
+  CARD
+  /// A screenshot with one part of it explained.
+  LOOK
+  /// A screenshot where the learner has to click the target.
+  CLICK
+}
+
+/// How a card shows its bullets. Except in POINTS, a bullet is a name and a description: "Name – description".
+enum CardLayout {
+  /// A list beside the instructor.
+  POINTS
+  /// Boxes with arrows, for things that follow from each other.
+  CHAIN
+  /// A circle, for work that starts again.
+  CYCLE
+  /// A grid, for things that belong together.
+  GRID
+}
+
+/// One step of a lesson. The instructor speaks `narration` word for word.
+/// `src/lib/course-package.ts` has the rules for which fields each kind of step needs.
 model LessonSection {
-  id        String @id @default(cuid())
+  id        String   @id @default(cuid())
   lessonId  String
-  lesson    Lesson @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+  lesson    Lesson   @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+  kind      StepKind @default(CARD)
   title     String
   narration String
   order     Int
+
+  /// Short points shown next to the narration.
+  bullets String[]   @default([])
+  /// Only for a CARD.
+  layout  CardLayout @default(POINTS)
+  /// One thing to remember, such as an exception or a consequence.
+  note    String?
+
+  /// File name in the media folder (see `src/lib/media.ts`), and its size in pixels.
+  image       String?
+  imageWidth  Int?
+  imageHeight Int?
+  /// What to point at or click: [left, top, right, bottom], each from 0 to 1 of the screenshot.
+  target      Float[] @default([])
+
+  /// Recording of `narration`. Without one, the learner's browser reads the narration aloud.
+  audio   String?
+  /// The instructor saying `narration` on video, for a CARD. Played instead of `audio`.
+  video   String?
+  /// Length of the video, or of the recording.
+  audioMs Int?
 
   @@unique([lessonId, order])
   @@map("lesson_section")
@@ -232,4 +289,15 @@ model NoviQuestion {
 
   @@index([userId, createdAt])
   @@map("novi_question")
+}
+
+/// How much NOVI has said to someone in its own voice on one day (UTC), to limit the cost.
+model NoviSpeech {
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  day        DateTime @db.Date
+  characters Int
+
+  @@id([userId, day])
+  @@map("novi_speech")
 }

@@ -6,7 +6,7 @@ export function PageNotFound() {
     <PageBody>
       <h1 className="text-3xl font-bold">We couldn&apos;t find that page</h1>
       <p className="mt-3 text-muted">
-        It may have moved, or you may need to enroll in the course first.
+        It may have moved, or it may not be published any more.
       </p>
       <Link href="/welcome" className="btn mt-6">
         See all products

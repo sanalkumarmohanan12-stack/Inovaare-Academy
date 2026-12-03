@@ -11,7 +11,6 @@ export type Match = {
   title: string;
   courseTitle: string;
   courseSlug: string;
-  enrolled: boolean;
 };
 
 /** Only the words about the topic. */
@@ -21,34 +20,54 @@ export const topicOf = (text: string) =>
     .replace(/\ba (pill|peel)s?\b/gi, "appeal") // Speech recognition often mishears it.
     .replace(ASKING, " ");
 
+/** Questions about what something is, rather than how to do a task. */
+const BACKGROUND =
+  /\b(what(?:'?s| is| are| does| do)?|who|why|means?|meaning|define|definition|explain|stands? for|how do(?:es)? .+ work)\b/i;
+
+const PLURAL = String.raw`\m([b-df-hj-np-tv-xz]{2,})s\M`;
+
 export type Passage = {
   narration: string;
   lessonId: string;
   lessonTitle: string;
   courseSlug: string;
   courseTitle: string;
-  enrolled: boolean;
 };
 
-/** The part of a lesson that best answers a question. It has to contain every word of the topic. */
-export async function findPassage(question: string, userId: string): Promise<Passage | null> {
-  const topic = topicOf(question);
+/**
+ * The part of a lesson that best answers a question. It has to contain every word of the topic.
+ * Introductions explain what things are, so those questions look there first.
+ */
+export async function findPassage(question: string, productId: string | null = null): Promise<Passage | null> {
+  // PostgreSQL doesn't see that "FDRs" is the plural of "FDR", because the word has no vowel.
+  const topic = topicOf(question).replace(/\b([b-df-hj-np-tv-xz]{2,})s\b/gi, "$1");
+  const background = BACKGROUND.test(question.replace(/’/g, "'"));
   const [passage] = await db.$queryRaw<Passage[]>`
     WITH section AS (
-      SELECT s.*, setweight(to_tsvector('english', s.title), 'A') ||
-                  to_tsvector('english', s.narration) AS words
-      FROM lesson_section s
+      SELECT s.*, regexp_replace(l.title, ${PLURAL}, '\\1', 'gi') AS lesson,
+             setweight(to_tsvector('english', regexp_replace(s.title, ${PLURAL}, '\\1', 'gi')), 'A') ||
+             setweight(to_tsvector('english', regexp_replace(array_to_string(s.bullets, '. '), ${PLURAL}, '\\1', 'gi')), 'B') ||
+             to_tsvector('english', regexp_replace(s.narration, ${PLURAL}, '\\1', 'gi')) AS words
+      FROM lesson_section s JOIN lesson l ON l.id = s."lessonId"
+    ), found AS (
+      SELECT s.*, l.title AS "lessonTitle", c.slug AS "courseSlug", c.title AS "courseTitle",
+             ${background}::boolean AND c.kind = 'INTRODUCTION' AS explains,
+             to_tsvector('english', s.lesson) @@ q AS about,
+             EXISTS (SELECT 1 FROM unnest(s.bullets) b
+                     WHERE plainto_tsquery('english', split_part(b, ' – ', 1)) = q) AS defines,
+             ts_rank(s.words, q) AS rank
+      FROM section s
+      JOIN lesson l ON l.id = s."lessonId"
+      JOIN module m ON m.id = l."moduleId"
+      JOIN course c ON c.id = m."courseId"
+      CROSS JOIN plainto_tsquery('english', ${topic}) q
+      WHERE c.published AND s.words @@ q AND c."productId" = coalesce(${productId}, c."productId")
     )
-    SELECT s.narration, l.id AS "lessonId", l.title AS "lessonTitle",
-           c.slug AS "courseSlug", c.title AS "courseTitle",
-           EXISTS (SELECT 1 FROM enrollment e
-                   WHERE e."courseId" = c.id AND e."userId" = ${userId}) AS enrolled
-    FROM section s
-    JOIN lesson l ON l.id = s."lessonId"
-    JOIN module m ON m.id = l."moduleId"
-    JOIN course c ON c.id = m."courseId"
-    WHERE c.published AND s.words @@ plainto_tsquery('english', ${topic})
-    ORDER BY ts_rank(s.words, plainto_tsquery('english', ${topic})) DESC, s."order", s.id
+    SELECT narration, "lessonId", "lessonTitle", "courseSlug", "courseTitle"
+    FROM found
+    ORDER BY explains DESC, (explains AND about) DESC,
+             CASE WHEN explains AND about THEN "order" END, -- Read that lesson from its beginning.
+             (explains AND defines) DESC, rank DESC, "order", id
     LIMIT 1`;
   return passage ?? null;
 }
@@ -59,8 +78,8 @@ export async function findPassage(question: string, userId: string): Promise<Pas
  */
 export async function searchLearning(
   text: string,
-  userId: string,
   limit = 4,
+  productId: string | null = null,
 ): Promise<Match[] | null> {
   const topic = topicOf(text);
   const [{ query }] = await db.$queryRaw<{ query: string }[]>`
@@ -82,11 +101,10 @@ export async function searchLearning(
                 FROM lesson_section s WHERE s."lessonId" = l.id), ''))
       FROM lesson l JOIN module m ON m.id = l."moduleId"
     )
-    SELECT item.kind, item.id, item.title, c.title AS "courseTitle", c.slug AS "courseSlug",
-           EXISTS (SELECT 1 FROM enrollment e
-                   WHERE e."courseId" = c.id AND e."userId" = ${userId}) AS enrolled
+    SELECT item.kind, item.id, item.title, c.title AS "courseTitle", c.slug AS "courseSlug"
     FROM item JOIN course c ON c.id = item.course_id
     WHERE c.published AND item.words @@ ${query}::tsquery
+      AND c."productId" = coalesce(${productId}, c."productId")
     ORDER BY lower(item.title) = lower(${text}) DESC,
              ts_rank(item.words, ${query}::tsquery) DESC, item.title
     LIMIT ${limit}`;

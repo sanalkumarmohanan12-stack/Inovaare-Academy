@@ -2,7 +2,7 @@ import "server-only";
 import { createHash } from "node:crypto";
 import { z } from "zod";
 import { PRODUCT_NAME } from "./brand";
-import type { LearnerLesson } from "./courses";
+import { stepText, type LearnerLesson } from "./courses";
 import { db } from "./db";
 
 // HeyGen LiveAvatar, FULL mode: HeyGen runs speech-to-text, the LLM, the voice and the video.
@@ -80,20 +80,20 @@ function buildContext(lesson: LearnerLesson) {
   const { course } = lesson.module;
   const { instructor } = course;
   const material = lesson.sections
-    .map((s, i) => `${i + 1}. ${s.title}\n${s.narration}`)
+    .map((s, i) => `${i + 1}. ${stepText(s)}`)
     .join("\n\n");
 
   return {
-    opening_text: `Hello, I'm ${instructor.name}, your AI instructor. Start the first section when you're ready, and ask me a question at any time.`,
+    opening_text: `Hello, I'm ${instructor.name}, your instructor. Choose a step when you're ready, and ask me a question at any time.`,
     prompt: `You are ${instructor.name}, ${instructor.title} at ${PRODUCT_NAME}, a learning platform. You are an AI instructor; say so if asked.
 ${instructor.persona}
 
 You are teaching the lesson "${lesson.title}" from the course "${course.title}".
-The learner's screen plays each section of the lesson through you. Between sections, the learner asks you questions.
+The learner's screen shows each step of the lesson while you explain it. Between steps, the learner asks you questions.
 
 How to answer:
 - You are speaking aloud. Use two to four short sentences, with no lists, markdown or symbols.
-- Base answers on the lesson material below. If it doesn't cover the question, say so and suggest checking with their supervisor or compliance team. Never invent rules, deadlines or policy.
+- Base answers on the lesson material below. If it doesn't cover the question, say so and suggest asking their supervisor or the Inovaare Support Team. Never invent rules, deadlines or policy.
 - If a question is unrelated to the course, briefly guide the learner back to the lesson.
 - Never ask for patient or member information. If the learner starts to share any, ask them to stop.
 

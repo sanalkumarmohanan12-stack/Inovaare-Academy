@@ -14,7 +14,7 @@ export default async function DashboardPage() {
       <h1 className="text-3xl font-bold">My learning</h1>
       {courses.length === 0 ? (
         <div className="mt-6">
-          <p className="text-muted">You haven&apos;t enrolled in a course yet.</p>
+          <p className="text-muted">A course appears here when you complete its first lesson.</p>
           <Link href="/welcome" className="btn mt-5">
             Choose a product
           </Link>
@@ -33,7 +33,7 @@ export default async function DashboardPage() {
                   </Link>
                 </h2>
                 <progress
-                  className="mt-4 h-2 w-full max-w-md accent-brand"
+                  className="progress mt-4 max-w-md"
                   value={course.completed}
                   max={course.total || 1}
                   aria-label={`Progress in ${course.title}`}

@@ -4,12 +4,16 @@ import { answerWithClaude, answerWithSearch, noviUsesClaude } from "@/lib/novi";
 import { firstName } from "@/lib/first-name";
 import { smallTalk } from "@/lib/novi-chat";
 import { MAX_QUESTION, MAX_TURN_LENGTH, MAX_TURNS, type NoviEvent } from "@/lib/novi-protocol";
+import { loadScope } from "@/lib/novi-scope";
 import { getUser } from "@/lib/session";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 const bodySchema = z.object({
   timeZone: z.string().max(60).optional(),
+  /** The product whose training they are in, and the topic on the screen. */
+  product: z.string().max(100).optional(),
+  lesson: z.string().max(100).optional(),
   turns: z
     .array(
       z.object({
@@ -38,10 +42,13 @@ export async function POST(request: Request) {
 
   const body = bodySchema.safeParse(await request.json().catch(() => null));
   if (!body.success) return fail(400, "I didn't get that. Try a shorter question.");
-  const { turns, timeZone } = body.data;
+  const { turns, timeZone, product, lesson } = body.data;
+  const scope = product !== undefined ? await loadScope(product, lesson) : null;
+  if (product !== undefined && !scope) return fail(404, "I can't find this product any more.");
+  const person = { id: user.id, name: firstName(user.name), timeZone, scope };
 
   // Everyday talk gets an instant reply and doesn't use up the daily limit.
-  const chat = await smallTalk(turns, { id: user.id, name: firstName(user.name), timeZone });
+  const chat = await smallTalk(turns, person);
   const claude = !chat && noviUsesClaude();
   if (claude) {
     const limit = Number(process.env.NOVI_MAX_QUESTIONS_PER_DAY) || 100;
@@ -59,8 +66,8 @@ export async function POST(request: Request) {
   const events = chat
     ? replay(chat)
     : claude
-      ? answerWithClaude(turns, user.id, stop.signal)
-      : answerWithSearch(turns, user.id);
+      ? answerWithClaude(turns, person, stop.signal)
+      : answerWithSearch(turns, person);
 
   const encoder = new TextEncoder();
   const line = (event: NoviEvent) => encoder.encode(JSON.stringify(event) + "\n");

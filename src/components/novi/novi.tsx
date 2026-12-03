@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useId, useRef, useState } from "react";
 import { PRODUCT_NAME } from "@/lib/brand";
 import { MAX_QUESTION } from "@/lib/novi-protocol";
+import { whenTalking } from "@/lib/one-voice";
 import { NoviRobot } from "./novi-robot";
 import styles from "./novi.module.css";
 import { useNovi } from "./use-novi";
@@ -13,10 +14,16 @@ export function Novi({
   name,
   topics,
   vocabulary,
+  naturalVoice,
+  product,
 }: {
   name: string;
   topics: string[];
   vocabulary: string[];
+  /** Whether the server can speak for NOVI. */
+  naturalVoice: boolean;
+  /** In a product's training, NOVI only helps with that product. */
+  product?: { slug: string; name: string };
 }) {
   const [open, setOpen] = useState(false);
   const [met, setMet] = useState(false);
@@ -27,8 +34,12 @@ export function Novi({
   const log = useRef<HTMLDivElement>(null);
 
   const novi = useNovi({
-    greeting: `Hi ${name}, welcome to ${PRODUCT_NAME}. I'm NOVI. What do you want to learn?`,
+    greeting: product
+      ? `Hi ${name}, welcome back. I'm NOVI. Ask me anything about ${product.name}.`
+      : `Hi ${name}, welcome to ${PRODUCT_NAME}. I'm NOVI. What do you want to learn?`,
     vocabulary,
+    naturalVoice,
+    product: product?.slug,
     hello: `Hi ${name}, how may I help you?`,
     onSpeakFirst: () => {
       setMet(true);
@@ -58,6 +69,9 @@ export function Novi({
     if (messages.length || words) log.current?.scrollTo({ top: log.current.scrollHeight });
   }, [messages, words]);
 
+  // Don't cover the lesson while it plays.
+  useEffect(() => whenTalking("lesson", () => setOpen(false)), []);
+
   function close() {
     novi.settle();
     setOpen(false);
@@ -85,6 +99,7 @@ export function Novi({
   return (
     <aside
       aria-label="NOVI, your learning guide"
+      data-novi
       className="pointer-events-none fixed right-3 bottom-3 z-20 flex flex-col items-end gap-3 *:pointer-events-auto sm:right-6 sm:bottom-5"
       onKeyDown={(event) => {
         if (event.key === "Escape" && open) close();
@@ -127,7 +142,10 @@ export function Novi({
             className="min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain p-3.5 focus-visible:-outline-offset-2"
           >
             <p>
-              Hi {name}, I&apos;m NOVI. <strong>What do you want to learn?</strong>
+              Hi {name}, I&apos;m NOVI.{" "}
+              <strong>
+                {product ? `Ask me anything about ${product.name}.` : "What do you want to learn?"}
+              </strong>
             </p>
             {topics.length > 0 && (
               <ul aria-label="Suggested topics" className="space-y-1.5">
@@ -252,7 +270,7 @@ export function Novi({
         onClick={tapRobot}
         className="flex cursor-pointer items-start gap-2 rounded-2xl"
       >
-        {!met && (
+        {!met && !product && (
           <span
             className={`${styles.bubble} mt-1 hidden max-w-32 rounded-2xl xl:block rounded-br-sm border border-line bg-surface px-3 py-2 text-left text-sm shadow-lg shadow-stage/15`}
           >
@@ -262,7 +280,9 @@ export function Novi({
         <span className="w-[clamp(3.1rem,10vmin,5rem)] text-center">
           <NoviRobot phase={phase} />
           <span className="mt-0.5 inline-flex items-center gap-1.5 rounded-full bg-night px-2.5 text-xs leading-5 font-bold tracking-wide text-white">
-            NOVI
+            <span className="whitespace-nowrap">
+              {product && <span className="max-sm:sr-only">Ask </span>}NOVI
+            </span>
             {phase === "waiting" && (
               <span title="The microphone is on" className="size-2 rounded-full bg-[#ff6b73]">
                 <span className="sr-only">(microphone on)</span>

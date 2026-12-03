@@ -1,0 +1,465 @@
+"use client";
+
+import { useEffect, useEffectEvent, useRef, useState } from "react";
+import { startsTalking, whenTalking } from "@/lib/one-voice";
+import { useLiveAvatar } from "../use-live-avatar";
+import { whereIs, type Step } from "./geometry";
+import { icons } from "./icons";
+import { LiveInstructor } from "./live-instructor";
+import type { Instructor } from "./portrait";
+import styles from "./player.module.css";
+import { Stage } from "./stage";
+import { useNarration } from "./use-narration";
+
+const SPEEDS = [0.75, 1, 1.25, 1.5, 2];
+/** Look at the whole screen for a moment before moving in on the target. */
+const LOOK_MS = 1200;
+/** Stay a little after the last word. */
+const REST_MS = 700;
+/** Long enough to see a click land. */
+const PRESS_MS = 900;
+
+type Props = {
+  lessonId: string;
+  role: string | null;
+  steps: Step[];
+  instructor: Instructor;
+  live: "off" | "sandbox" | "live";
+  /** Marks the lesson complete and opens the next page. */
+  complete: () => Promise<void>;
+  completed: boolean;
+  /** The next topic's title, unless this is the last one. */
+  next: string | null;
+};
+
+/**
+ * One lesson. In Watch, the instructor narrates every step. In Try it, the learner makes each click
+ * themselves.
+ */
+export function LessonPlayer(props: Props) {
+  const { lessonId, role, steps, instructor, live, complete, completed, next } = props;
+  const { videoRef, ...avatar } = useLiveAvatar(lessonId);
+  const onAir = avatar.status === "live";
+
+  const [mode, setMode] = useState<"watch" | "try">("watch");
+  const [index, setIndex] = useState(0);
+  const [playing, setPlaying] = useState(false);
+  const [started, setStarted] = useState(false);
+  const [finished, setFinished] = useState(false);
+  const [speed, setSpeed] = useState(1);
+  const [muted, setMuted] = useState(false);
+  const [canFillScreen, setCanFillScreen] = useState(false);
+  /** The step that has been on screen long enough to move in on its target. */
+  const [focused, setFocused] = useState<number | null>(null);
+  /** The step that has been narrated, or whose target was clicked. */
+  const [done, setDone] = useState<number | null>(null);
+  /** Try it: wrong clicks and help on each step. A step without an entry hasn't been tried. */
+  const [tries, setTries] = useState<Record<number, { misses: number; helped: boolean }>>({});
+
+  const player = useRef<HTMLDivElement>(null);
+
+  const step = steps[index];
+  const last = index === steps.length - 1;
+  const watching = mode === "watch";
+  const clicks = steps.filter((s) => s.kind === "CLICK").length;
+  const toClick = !watching && step.kind === "CLICK";
+  const attempt = tries[index] ?? { misses: 0, helped: false };
+  // Moving in again on a screen that is already there would only be dizzying.
+  const sameScreen = index > 0 && steps[index - 1].screenshot?.src === step.screenshot?.src;
+  const focus = toClick ? attempt.helped : sameScreen || focused === index;
+  const narrating = watching && playing && done !== index && !onAir;
+
+  const { mediaRef, mediaProps, part } = useNarration({
+    step,
+    playing: narrating,
+    speed,
+    muted,
+    onEnd: () => setDone(index),
+    onBlocked: () => setPlaying(false),
+  });
+
+  /** Bullets appear as they are mentioned, but only while someone is listening. */
+  const heard = watching && !onAir && done !== index && (playing || part > 0) ? part : null;
+
+  function open(to: number) {
+    if (to < 0 || to >= steps.length) return;
+    setIndex(to);
+    setStarted(true);
+    setFinished(false);
+    setDone(null);
+    setFocused(null);
+    if (onAir) avatar.speak(steps[to].narration);
+  }
+
+  const goOn = useEffectEvent(() => {
+    if (!last) return open(index + 1);
+    setPlaying(false);
+    setFinished(true);
+  });
+
+  useEffect(() => {
+    const timer = setTimeout(() => setFocused(index), LOOK_MS);
+    return () => clearTimeout(timer);
+  }, [index]);
+
+  // After the narration, or the learner's own click, go to the next step.
+  const moveOn = done === index && !finished && (playing || !watching);
+  const pause = step.kind === "CLICK" ? PRESS_MS : REST_MS;
+  useEffect(() => {
+    if (!moveOn) return;
+    const timer = setTimeout(goOn, pause);
+    return () => clearTimeout(timer);
+  }, [moveOn, pause, index]);
+
+  // Next keeps pages it has left in memory. Don't start talking again when the learner comes back.
+  useEffect(() => () => setPlaying(false), []);
+
+  // NOVI is on this page too, and only one of them should talk.
+  const talking = narrating || onAir;
+  useEffect(() => {
+    if (talking) startsTalking("lesson");
+  }, [talking]);
+  useEffect(() => whenTalking("novi", () => setPlaying(false)), []);
+
+  useEffect(() => {
+    const src = steps[index + 1]?.screenshot?.src;
+    if (src) new Image().src = src;
+  }, [steps, index]);
+
+  function play() {
+    setStarted(true);
+    if (onAir) return avatar.speak(step.narration);
+    if (finished) open(0);
+    setPlaying(finished || !playing);
+  }
+
+  function change(to: "watch" | "try") {
+    if (to === mode) return;
+    setMode(to);
+    setPlaying(false);
+    setStarted(true);
+    setDone(null);
+    if (to === "try") {
+      setTries({});
+      open(0);
+    } else if (finished) {
+      open(0);
+    }
+  }
+
+  function tried(hit: boolean) {
+    if (done === index) return;
+    if (hit) setDone(index);
+    setTries({ ...tries, [index]: hit ? attempt : { ...attempt, misses: attempt.misses + 1 } });
+  }
+
+  function fillScreen() {
+    if (document.fullscreenElement) void document.exitFullscreen();
+    else void player.current?.requestFullscreen();
+  }
+
+  const onKey = useEffectEvent((event: KeyboardEvent) => {
+    if (event.metaKey || event.ctrlKey || event.altKey) return;
+    if ((event.target as HTMLElement).closest("input, textarea, select, [data-novi]")) return;
+    const onButton = (event.target as HTMLElement).closest("button, a");
+    if (event.key === "ArrowRight") open(index + 1);
+    else if (event.key === "ArrowLeft") open(index - 1);
+    else if (event.key === " " && !onButton && watching) play();
+    else if (event.key === "m") setMuted(!muted);
+    else if (event.key === "f" && canFillScreen) fillScreen();
+    else return;
+    event.preventDefault();
+  });
+  useEffect(() => {
+    const listener = (event: KeyboardEvent) => onKey(event);
+    window.addEventListener("keydown", listener);
+    // Phones can't always fill the screen. The server can't know, so find out here.
+    const check = setTimeout(() => setCanFillScreen(document.fullscreenEnabled === true));
+    return () => {
+      window.removeEventListener("keydown", listener);
+      clearTimeout(check);
+    };
+  }, []);
+
+  const firstTime = steps.filter(
+    (s, i) => s.kind === "CLICK" && tries[i]?.misses === 0 && !tries[i].helped,
+  ).length;
+
+  const completeLabel = completed
+    ? next
+      ? "Next topic"
+      : "Finish"
+    : next
+      ? "Complete and continue"
+      : "Complete and finish";
+
+  return (
+    <div className="mt-3">
+      <div ref={player} className={styles.player}>
+        <Stage
+          step={step}
+          instructor={instructor}
+          media={{ ref: mediaRef, ...mediaProps }}
+          role={role}
+          speaking={narrating || (onAir && avatar.speaking)}
+          heard={heard}
+          focus={focus}
+          pointer={watching && started && step.kind === "CLICK"}
+          pressed={step.kind === "CLICK" && done === index}
+          onTry={toClick && done !== index ? tried : undefined}
+        >
+          {!started && watching && !onAir && (
+            <button type="button" className={styles.start} onClick={play} aria-label="Play lesson">
+              <span>{icons.play}</span>
+            </button>
+          )}
+          {finished && (
+            <div className={styles.overlay}>
+              <h2 className="text-2xl font-bold sm:text-3xl">
+                {watching ? "That's the end of this topic" : "Practice complete"}
+              </h2>
+              {!watching && clicks > 0 && (
+                <p className="sm:text-lg">
+                  You clicked the right place first time on {firstTime} of {clicks}{" "}
+                  {clicks === 1 ? "step" : "steps"}.
+                </p>
+              )}
+              <div className="flex flex-wrap justify-center gap-3">
+                {watching && clicks > 0 && (
+                  <button type="button" className="btn-quiet" onClick={() => change("try")}>
+                    Try it yourself
+                  </button>
+                )}
+                <button
+                  type="button"
+                  className="btn-quiet"
+                  onClick={() => {
+                    setTries({});
+                    open(0);
+                    setPlaying(watching);
+                  }}
+                >
+                  {watching ? "Watch again" : "Try again"}
+                </button>
+                <form action={complete}>
+                  <button className="btn">{completeLabel}</button>
+                </form>
+              </div>
+              {next && <p className="text-white/80">Next: {next}</p>}
+            </div>
+          )}
+        </Stage>
+
+        <div className="mt-2 flex gap-1" aria-hidden="true">
+          {steps.map((s, i) => (
+            <button
+              key={s.id}
+              type="button"
+              tabIndex={-1}
+              title={s.title}
+              onClick={() => open(i)}
+              className="group min-w-0 flex-1 cursor-pointer py-1.5"
+            >
+              <span className="block h-1.5 overflow-hidden rounded-full bg-line group-hover:bg-field">
+                <span
+                  className="block h-full origin-left rounded-full bg-brand"
+                  style={{
+                    transform: `scaleX(${
+                      i < index || finished ? 1 : i > index ? 0 : done === i || !watching ? 1 : part
+                    })`,
+                    transition: i === index ? "transform 0.25s linear" : undefined,
+                  }}
+                />
+              </span>
+            </button>
+          ))}
+        </div>
+
+        <div className="mt-1 flex flex-wrap items-center gap-x-1 gap-y-2">
+          <button
+            type="button"
+            className={control}
+            onClick={() => open(index - 1)}
+            disabled={index === 0}
+            aria-label="Previous step"
+          >
+            {icons.previous}
+          </button>
+          {watching && (
+            <button
+              type="button"
+              className="grid size-11 cursor-pointer place-items-center rounded-full bg-brand text-white hover:bg-brand-strong"
+              onClick={play}
+              aria-label={onAir ? "Teach this step" : playing ? "Pause" : "Play"}
+            >
+              {playing && !onAir ? icons.pause : icons.play}
+            </button>
+          )}
+          <button
+            type="button"
+            className={control}
+            onClick={() => open(index + 1)}
+            disabled={last}
+            aria-label="Next step"
+          >
+            {icons.next}
+          </button>
+          <p className="mr-auto px-2 text-muted tabular-nums">
+            Step {index + 1} of {steps.length}
+          </p>
+
+          <div role="group" aria-label="How to learn" className="flex rounded-full bg-line/70 p-1">
+            {(["watch", "try"] as const).map((m) => (
+              <button
+                key={m}
+                type="button"
+                aria-pressed={mode === m}
+                disabled={m === "try" && clicks === 0}
+                title={m === "try" && clicks === 0 ? "This topic has nothing to click" : undefined}
+                onClick={() => change(m)}
+                className="min-h-9 cursor-pointer rounded-full px-4 font-semibold disabled:cursor-not-allowed disabled:opacity-50 aria-pressed:bg-surface aria-pressed:text-brand aria-pressed:shadow-sm"
+              >
+                {m === "watch" ? "Watch" : "Try it"}
+              </button>
+            ))}
+          </div>
+          {watching && !onAir && (
+            <>
+              <select
+                aria-label="Speed"
+                value={speed}
+                onChange={(event) => setSpeed(Number(event.target.value))}
+                className="h-11 cursor-pointer rounded-lg bg-transparent px-2 font-semibold hover:bg-line/60"
+              >
+                {SPEEDS.map((s) => (
+                  <option key={s} value={s}>
+                    {s}×
+                  </option>
+                ))}
+              </select>
+              <button
+                type="button"
+                className={control}
+                onClick={() => setMuted(!muted)}
+                aria-label={muted ? "Turn sound on" : "Turn sound off"}
+              >
+                {muted ? icons.muted : icons.sound}
+              </button>
+            </>
+          )}
+          {canFillScreen && (
+            <button type="button" className={control} onClick={fillScreen} aria-label="Full screen">
+              {icons.fullScreen}
+            </button>
+          )}
+        </div>
+
+        <section aria-labelledby="step-title" className="mt-3 min-h-28">
+          <h2 id="step-title" className="text-xl font-bold">
+            {step.title}
+          </h2>
+          <p className="mt-1 max-w-4xl text-lg leading-relaxed">{step.narration}</p>
+          {step.screenshot && step.bullets.length > 0 && (
+            <ul className="mt-2 flex flex-wrap gap-2">
+              {step.bullets.map((point) => (
+                <li key={point} className="rounded-lg bg-brand-soft px-3 py-1 text-brand-strong">
+                  {point}
+                </li>
+              ))}
+            </ul>
+          )}
+          {step.note && (step.screenshot || step.layout !== "POINTS") && (
+            <p className="mt-3 max-w-4xl rounded-lg border border-line bg-surface px-4 py-2">
+              <strong>Good to know:</strong> {step.note}
+            </p>
+          )}
+
+          {!watching && !finished && (
+            <div className="mt-4 flex flex-wrap items-center gap-4">
+              {toClick ? (
+                <>
+                  <button
+                    type="button"
+                    className="btn-quiet"
+                    disabled={done === index}
+                    onClick={() =>
+                      attempt.helped
+                        ? tried(true)
+                        : setTries({ ...tries, [index]: { ...attempt, helped: true } })
+                    }
+                  >
+                    {attempt.helped ? "Click it for me" : "Show me"}
+                  </button>
+                  <p role="status">
+                    {done === index
+                      ? "That's right."
+                      : attempt.helped
+                        ? "Click the highlighted place."
+                        : attempt.misses === 0
+                          ? "Your turn: click the right place on the screenshot."
+                          : attempt.misses === 1
+                            ? "Not there. Have another look."
+                            : `Not there. Look ${whereIs(step.target!)}.`}
+                  </p>
+                </>
+              ) : (
+                <button
+                  type="button"
+                  className="btn"
+                  onClick={() => (last ? setFinished(true) : open(index + 1))}
+                >
+                  {last ? "Finish" : "Continue"}
+                </button>
+              )}
+            </div>
+          )}
+        </section>
+      </div>
+
+      {live !== "off" && (
+        <div className="mt-5 max-w-xl">
+          <LiveInstructor
+            name={instructor.name}
+            sandbox={live === "sandbox"}
+            avatar={avatar}
+            videoRef={videoRef}
+          />
+        </div>
+      )}
+
+      <div className="mt-5 flex flex-wrap items-start gap-3 border-t border-line pt-4">
+        <details className="min-w-0 flex-1 basis-80">
+          <summary className="flex min-h-11 w-fit cursor-pointer items-center font-semibold text-brand">
+            All {steps.length} steps in this topic
+          </summary>
+          <ol className="mt-1 grid gap-x-4 sm:grid-cols-2 2xl:grid-cols-3">
+            {steps.map((s, i) => (
+              <li key={s.id}>
+                <button
+                  type="button"
+                  onClick={() => open(i)}
+                  aria-current={i === index ? "step" : undefined}
+                  className="flex min-h-10 w-full cursor-pointer items-center gap-3 rounded-lg px-2 py-1 text-left leading-snug hover:bg-brand-soft aria-[current=step]:bg-brand-soft aria-[current=step]:font-semibold"
+                >
+                  <span className="w-5 shrink-0 text-right text-muted tabular-nums">{i + 1}</span>
+                  <span className="min-w-0">{s.title}</span>
+                  {s.kind === "CLICK" && (
+                    <span className="shrink-0 text-muted" title="A step to click">
+                      {icons.click}
+                    </span>
+                  )}
+                </button>
+              </li>
+            ))}
+          </ol>
+        </details>
+        <form action={complete}>
+          <button className="btn-quiet">{completeLabel}</button>
+        </form>
+      </div>
+    </div>
+  );
+}
+
+const control =
+  "grid size-11 cursor-pointer place-items-center rounded-full hover:bg-line/60 disabled:cursor-not-allowed disabled:opacity-40";

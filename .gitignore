@@ -44,3 +44,8 @@ next-env.d.ts
 
 # generated Prisma client
 /src/generated/
+
+# Training content is confidential and must stay out of the repository.
+/Product/
+# Screenshots and recordings used by the app
+/storage/

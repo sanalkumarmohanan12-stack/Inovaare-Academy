@@ -1,5 +1,6 @@
 import "server-only";
 import { PRODUCT_NAME } from "./brand";
+import { stepText } from "./courses";
 import { db } from "./db";
 import type { NoviLink } from "./novi-protocol";
 import { listProducts } from "./products";
@@ -20,8 +21,8 @@ const READ_EVERYTHING = 300_000;
 
 const byOrder = { order: "asc" } as const;
 
-async function productGuide(): Promise<Source> {
-  const products = await listProducts();
+async function productGuide(only?: string): Promise<Source> {
+  const products = (await listProducts()).filter((p) => !only || p.id === only);
   return {
     kind: "guide",
     id: "products",
@@ -38,21 +39,21 @@ const APP_GUIDE: Source = {
   id: "app",
   title: `How to use ${PRODUCT_NAME}`,
   link: null,
-  text: `${PRODUCT_NAME} is Inovaare's training app. Each course is taught by an AI instructor.
-The first page after signing in shows the Inovaare products. To take a course, choose a product, choose one of its courses, and select Enroll and start.
-A lesson can be taken live: the instructor speaks each section on video, and learners can interrupt with spoken or typed questions. Every lesson can also be read as text.
-Finishing a lesson opens the next one. My learning shows the courses a person has joined and how many lessons they have completed.
-NOVI is the guide on the products page. NOVI answers questions about the courses and the app, finds lessons, and opens a course when asked.`,
+  text: `${PRODUCT_NAME} is Inovaare's training app. Each course is taught by an instructor.
+The first page after signing in shows the Inovaare products. Choosing a product opens its training: the topics are on the left, and the chosen topic plays on the right. Topics start with the instructor and the background people need, and then walk through each part of the product. People can follow the order or choose any topic.
+A lesson is a series of steps. In Watch, the instructor explains each step and points at the right place on a picture of the real screen. In Try it, the learner makes each click themselves and can ask for hints. The words of every step are also shown as text. People can pause, change the speed, turn the sound off, or go to any step.
+If the live instructor is turned on, a lesson can also be taken live on video, with spoken or typed questions.
+Finishing a lesson opens the next one. My learning shows the courses a person has started and how many lessons they have completed.
+NOVI is the robot guide in the corner of the products page and of each product's training. NOVI answers questions about the courses and the app, finds lessons, and opens a course when asked. In a product's training, NOVI only helps with that product.`,
 };
 
-/** Every published course and lesson, in a fixed order so that Claude's prompt cache can be reused. */
-export async function loadKnowledge(question: string, userId: string): Promise<Source[]> {
+/** Every published course and lesson, of one product if given, in a fixed order so that Claude's prompt cache can be reused. */
+export async function loadKnowledge(question: string, productId?: string): Promise<Source[]> {
   const courses = await db.course.findMany({
-    where: { published: true },
+    where: { published: true, productId },
     orderBy: [byOrder, { id: "asc" }],
     include: {
       instructor: { select: { name: true } },
-      enrollments: { where: { userId }, select: { userId: true } },
       modules: {
         orderBy: byOrder,
         include: {
@@ -62,9 +63,8 @@ export async function loadKnowledge(question: string, userId: string): Promise<S
     },
   });
 
-  const guides = [APP_GUIDE, await productGuide()];
+  const guides = [APP_GUIDE, await productGuide(productId)];
   const sources = courses.flatMap((course): Source[] => {
-    const enrolled = course.enrollments.length > 0;
     const lessons = course.modules.flatMap((m) => m.lessons);
     return [
       {
@@ -86,31 +86,23 @@ export async function loadKnowledge(question: string, userId: string): Promise<S
         id: lesson.id,
         course,
         title: `Lesson: ${lesson.title} (in ${course.title})`,
-        text: [lesson.summary, ...lesson.sections.map((s) => `${s.title}\n${s.narration}`)].join(
+        text: [lesson.summary, ...lesson.sections.map(stepText)].join(
           "\n\n",
         ),
-        link: lessonLink(lesson, course, enrolled),
+        link: lessonLink(lesson, course),
       })),
     ];
   });
 
   const size = sources.reduce((n, s) => n + s.text.length, 0);
   if (size <= READ_EVERYTHING) return [...guides, ...sources];
-  const matches = (await searchLearning(question, userId, 12)) ?? [];
+  const matches = (await searchLearning(question, 12, productId)) ?? [];
   return [...guides, ...sources.filter((s) => matches.some((m) => m.id === s.id))];
 }
 
-/** Lessons only open for people enrolled in the course, so others go to the course page. */
 export function lessonLink(
   lesson: { id: string; title: string },
-  course: { slug: string; title: string },
-  enrolled: boolean,
+  course: { title: string },
 ): NoviLink {
-  return enrolled
-    ? { href: `/lessons/${lesson.id}`, title: lesson.title, detail: `Lesson in ${course.title}` }
-    : {
-        href: `/courses/${course.slug}`,
-        title: lesson.title,
-        detail: `Lesson. Enroll in ${course.title} to open it.`,
-      };
+  return { href: `/lessons/${lesson.id}`, title: lesson.title, detail: `Lesson in ${course.title}` };
 }

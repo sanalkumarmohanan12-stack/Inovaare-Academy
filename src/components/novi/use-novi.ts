@@ -1,5 +1,6 @@
-import { useRouter } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
+import { createNaturalSpeaker, unlockSound } from "@/lib/natural-voice";
 import { takeGreeting } from "@/lib/novi-greeting";
 import {
   MAX_QUESTION,
@@ -9,6 +10,7 @@ import {
   type NoviLink,
   type Turn,
 } from "@/lib/novi-protocol";
+import { startsTalking, whenTalking } from "@/lib/one-voice";
 import {
   canListen,
   createSpeaker,
@@ -42,6 +44,8 @@ export function useNovi({
   greeting,
   hello,
   vocabulary,
+  naturalVoice,
+  product,
   onSpeakFirst,
 }: {
   /** Said once after sign-in. */
@@ -49,10 +53,15 @@ export function useNovi({
   /** The reply to "Hey NOVI". */
   hello: string;
   vocabulary: string[];
+  /** Speak with NOVI's own voice, instead of the browser's. */
+  naturalVoice: boolean;
+  /** The product whose training this is. NOVI then only talks about that product. */
+  product?: string;
   /** NOVI is about to speak without being tapped, so show the panel. */
   onSpeakFirst: () => void;
 }) {
   const router = useRouter();
+  const { lesson } = useParams<{ lesson?: string }>();
   const [messages, setMessages] = useState<Message[]>([]);
   const [phase, setPhase] = useState<Phase>("idle");
   const [words, setWords] = useState("");
@@ -88,10 +97,12 @@ export function useNovi({
     void rest(begin());
   }
 
+  const newSpeaker = naturalVoice ? createNaturalSpeaker : createSpeaker;
+
   /** Says one line. Returns false if the browser refused to play it. */
   async function speak(text: string, signal: AbortSignal) {
     if (mutedNow.current) return true;
-    const speaker = createSpeaker(signal, () => !signal.aborted && setPhase("speaking"));
+    const speaker = newSpeaker(signal, () => !signal.aborted && setPhase("speaking"));
     speaker.say(text);
     return (await speaker.finished()) === "spoken";
   }
@@ -201,7 +212,7 @@ export function useNovi({
         all.at(-1)?.role === "assistant" ? [...all.slice(0, -1), copy] : [...all, copy],
       );
     };
-    const speaker = createSpeaker(signal, () => !signal.aborted && setPhase("speaking"));
+    const speaker = newSpeaker(signal, () => !signal.aborted && setPhase("speaking"));
     const say = (text: string) => {
       if (text.trim() && !mutedNow.current) speaker.say(text.trim());
     };
@@ -210,7 +221,7 @@ export function useNovi({
     let destination: string | null = null;
     let goodbye = false;
     try {
-      for await (const event of ask(history.current, signal)) {
+      for await (const event of ask(history.current, { product, lesson }, signal)) {
         if (event.type === "failed") throw new Error("NOVI could not answer");
         if (event.type === "end") goodbye = true;
         if (event.type === "open") destination = event.href;
@@ -244,8 +255,8 @@ export function useNovi({
     const result = await speaker.finished();
     if (signal.aborted) return false;
     if (destination) {
-      // Leaving the page ends the conversation.
-      stop();
+      // NOVI stays when another topic of the same product opens. Leaving ends the conversation.
+      if (!product || !destination.startsWith(`/products/${product}`)) stop();
       router.push(destination);
       return false;
     }
@@ -297,6 +308,22 @@ export function useNovi({
     }
   });
 
+  // In a product's training there is also a lesson that talks.
+  const busy = phase !== "idle" && phase !== "waiting";
+  useEffect(() => {
+    if (busy) startsTalking("novi");
+  }, [busy]);
+  const makeWay = useEffectEvent(() => {
+    if (busy) settle();
+  });
+  useEffect(() => whenTalking("lesson", () => makeWay()), []);
+
+  useEffect(() => {
+    if (!naturalVoice) return;
+    addEventListener("pointerdown", unlockSound, { once: true });
+    return () => removeEventListener("pointerdown", unlockSound);
+  }, [naturalVoice]);
+
   useEffect(() => {
     const timer = setTimeout(() => arrive(), 500);
     const silence = () => {
@@ -347,11 +374,16 @@ function save(key: string, value: boolean) {
 }
 
 /** Sends the conversation and yields the answer as it arrives. */
-async function* ask(history: Turn[], signal: AbortSignal): AsyncGenerator<NoviEvent> {
+async function* ask(
+  history: Turn[],
+  place: { product?: string; lesson?: string },
+  signal: AbortSignal,
+): AsyncGenerator<NoviEvent> {
   const response = await fetch("/api/novi", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
+      ...place,
       turns: history.slice(-MAX_TURNS),
       timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
     }),

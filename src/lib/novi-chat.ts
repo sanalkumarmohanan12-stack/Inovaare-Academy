@@ -3,13 +3,14 @@ import { PRODUCT_NAME } from "./brand";
 import { listCourses, listEnrolledCourses } from "./courses";
 import { fixNames } from "./novi-name";
 import type { NoviEvent, Turn } from "./novi-protocol";
-import { listProducts } from "./products";
+import { outside, progressIn, type Scope } from "./novi-scope";
+import { describeProduct, listProducts } from "./products";
 import { topicOf } from "./search";
 
 // NOVI's conversation library: everyday talk that needs no AI. To teach NOVI something new, add a rule.
 // A rule has to match everything the person said, so real questions pass through to the courses.
 
-type Person = { id: string; name: string; timeZone?: string };
+export type Person = { id: string; name: string; timeZone?: string; scope: Scope | null };
 type Rule = {
   /** What people say, in lower case without "NOVI", "please" or punctuation. */
   says: RegExp;
@@ -17,6 +18,8 @@ type Rule = {
   reply: string[] | ((person: Person) => string | Promise<string>);
   /** Stop listening after this reply, until someone says "Hey NOVI" again. */
   ends?: boolean;
+  /** Nothing to do with a product's training, so NOVI doesn't talk about it there. */
+  general?: true;
 };
 
 const CALL_ME = 'Say "Hey NOVI" whenever you need me.';
@@ -123,6 +126,7 @@ const RULES: Rule[] = [
   {
     says: /(what|which|how many|list|tell me)( all)?( of)?( about)?( the| your)? ?(inovaare )?products( (do you have|does inovaare have|are (there|available|offered|here)|can i (learn|choose)|i can learn|have courses))?( here| now)?|(what|which) (are|is) (the|your) products?/,
     reply: describeProducts,
+    general: true,
   },
   {
     says: /(what|which|how many|list|tell me)( all)?( of)?( the| your)? ?(courses|topics|subjects|lessons|trainings?)( (do you have|are (there|available|offered)|can i (take|learn|do|join)|i can (take|learn|do|join)|have you got|available))?( here| now)?|what can i learn( here)?|what do you (teach|have)|what (can|will) you teach me/,
@@ -131,17 +135,17 @@ const RULES: Rule[] = [
   {
     says: /(what is|tell me about|explain)( this| the)? (app|application|website|site|platform|product|inovaare elavate|elavate|elevate|inovaare elevate)|what (is this|does this app do)|how does (this|the) (app|site|platform)? ?work|how does this work/,
     reply: [
-      `${PRODUCT_NAME} is Inovaare's training app. An AI instructor teaches each lesson, and you can ask questions as you go. Shall I tell you which courses there are?`,
+      `${PRODUCT_NAME} is Inovaare's training app. An instructor teaches each lesson, and you can ask questions as you go. Shall I tell you which courses there are?`,
     ],
   },
   {
     says: /how (do|can) i (enrol|enroll|join|start|take|open|begin|register for) (in |for )?(a |the |any )?(course|lesson|class|training)s?/,
-    reply: ['Just say "open the course" and I\'ll enroll you and take you to the first lesson.'],
+    reply: ['Choose a product, and its topics are on the left. Or tell me what you want to learn, and I\'ll open it.'],
   },
   {
     says: /who (is|are) (the|my|our) (instructor|teacher|trainer|tutor)s?|who (teaches|will teach)( me| us)?( this| the)?( courses?| lessons?)?/,
-    reply: async () => {
-      const courses = await listCourses();
+    reply: async ({ scope }) => {
+      const courses = await listCourses(scope?.product.id);
       const names = [...new Set(courses.map((c) => c.instructor.name))];
       return names.length
         ? `Your AI ${names.length > 1 ? "instructors are" : "instructor is"} ${inWords(names)}.`
@@ -179,24 +183,29 @@ const RULES: Rule[] = [
       "Why was the computer cold? It left its windows open.",
       "I told my battery a joke. It got a real charge out of it.",
     ],
+    general: true,
   },
   {
     says: /(can you |could you )?(sing|dance)( for me| a song| with me)?( a song)?/,
     reply: ["I'd love to, but waving is my best move. I'm much better at finding lessons."],
+    general: true,
   },
   {
     says: /(can you )?(tell me )?(what )?(time is it|is the time|the time)( now| right now| please)?|what time it is/,
     reply: ({ timeZone }) =>
       `It's ${format({ hour: "numeric", minute: "2-digit" }, timeZone)}.`,
+    general: true,
   },
   {
     says: /(can you )?(tell me )?(what )?(day|date|is the date|is the day|is today's date|the date|day is it|date is it|day is today|is today)( today| is it)?( today)?/,
     reply: ({ timeZone }) =>
       `It's ${format({ weekday: "long", day: "numeric", month: "long", year: "numeric" }, timeZone)}.`,
+    general: true,
   },
   {
     says: /(say something|talk to me|speak( to me)?|entertain me)/,
     reply: ["Here's a thought: ten minutes of learning a day adds up to sixty hours in a year. Shall we start today?"],
+    general: true,
   },
 
   // Finishing
@@ -228,7 +237,7 @@ export async function smallTalk(turns: Turn[], person: Person): Promise<NoviEven
     return [{ type: "text", text: before ?? "I haven't said anything yet. How may I help you?" }];
   }
   if (before?.endsWith("which courses there are?") && /^(yes|yeah|yep|sure|ok|okay|go ahead)\b/.test(said)) {
-    return [{ type: "text", text: await describeCourses() }];
+    return [{ type: "text", text: await describeCourses(person) }];
   }
   // "No" after an offer to open something is handled together with "yes".
   if (before?.endsWith("?") && /^(yes|no|nope|ok|okay)( thanks| thank you)?$/.test(said) && /Shall I/.test(before)) {
@@ -239,6 +248,7 @@ export async function smallTalk(turns: Turn[], person: Person): Promise<NoviEven
   const rule =
     COMPILED.find((r) => r.says.test(said)) ?? COMPILED.find((r) => r.says.test(short));
   if (!rule) return null;
+  if (rule.general && person.scope) return outside(person.scope);
   const text = Array.isArray(rule.reply)
     ? rule.reply[Math.floor(Math.random() * rule.reply.length)]
     : await rule.reply(person);
@@ -264,19 +274,23 @@ function withoutExtras(said: string) {
     .replace(/^(hey|hi|hello)( there)? (?=\S)/, "");
 }
 
-async function inviteToLearn() {
+async function inviteToLearn(person: Person) {
+  if (person.scope) {
+    const { next } = await progressIn(person.scope, person.id);
+    if (next) return `Great! Your next topic is "${next.title}". Shall I open it?`;
+  }
   const courses = await listCourses();
-  if (courses.length === 0) return describeCourses();
+  if (courses.length === 0) return describeCourses(person);
   return courses.length === 1
     ? `Great! We have the course "${courses[0].title}". Shall I open it?`
-    : `Great! ${await describeCourses()}`;
+    : `Great! ${await describeCourses(person)}`;
 }
 
 /** The reply to "I'd love to study something new": they want to learn, but haven't said what. */
-export async function offerCourse(text: string) {
+export async function offerCourse(text: string, person: Person) {
   const short = withoutExtras(plain(text));
   if (!WANTS_TO_LEARN.test(short) || topicOf(short.replace(VAGUE, " ")).trim()) return null;
-  return inviteToLearn();
+  return inviteToLearn(person);
 }
 
 /** Lower case, without the name, politeness, punctuation or short forms. */
@@ -299,7 +313,8 @@ function plain(text: string) {
   return words.replace(/^(hey|hi|hello)( there)? (?=\S)(?!there$|again$|buddy$|friend$)/, "") || "hi";
 }
 
-async function describeCourses() {
+async function describeCourses({ scope }: Person) {
+  if (scope) return describeProduct(scope.product);
   const courses = await listCourses();
   if (courses.length === 0) return "No courses are published yet. Check back soon.";
   if (courses.length === 1) {
@@ -321,11 +336,18 @@ async function describeProducts() {
   return `There are ${products.length} products, such as ${some}. ${courses}`;
 }
 
-async function describeProgress({ id }: Person) {
+async function describeProgress(person: Person) {
+  const { id, scope } = person;
+  if (scope) {
+    const { completed, total, next } = await progressIn(scope, id);
+    return next
+      ? `You've completed ${completed} of ${total} topics in ${scope.product.name}. Your next topic is "${next.title}". Say "continue" to open it.`
+      : `You've completed all ${total} topics in ${scope.product.name}. Well done!`;
+  }
   const courses = await listEnrolledCourses(id);
-  if (courses.length === 0) return `You haven't joined a course yet. ${await describeCourses()}`;
+  if (courses.length === 0) return `You haven't completed a lesson yet. ${await describeCourses(person)}`;
   const current = courses.find((c) => c.next);
-  if (!current?.next) return "You've completed every course you joined. Well done!";
+  if (!current?.next) return "You've completed every course you started. Well done!";
   const { completed, total, title, next } = current;
   return `You've completed ${completed} of ${total} lessons in ${title}. Your next lesson is "${next.title}". Say "continue" to open it.`;
 }

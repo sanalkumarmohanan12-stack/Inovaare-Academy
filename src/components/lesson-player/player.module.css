@@ -1,0 +1,575 @@
+.player:fullscreen {
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+  padding: 1rem;
+  background: var(--color-canvas);
+}
+.player:fullscreen .stage {
+  flex: 1 1 20rem;
+  max-height: none;
+  aspect-ratio: auto;
+}
+
+.stage {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  max-height: max(15rem, calc(100dvh - 21rem));
+  border-radius: 0.75rem;
+  color: white;
+  background:
+    radial-gradient(60% 80% at 85% 0%, rgb(76 215 246 / 0.16), transparent),
+    linear-gradient(160deg, var(--color-stage), var(--color-night));
+  container-type: size;
+  user-select: none;
+}
+
+/* A step with words only. Sizes follow the stage, not the window. */
+.card {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: 26cqw minmax(0, 1fr);
+  align-items: center;
+  gap: 6cqw;
+  padding: 3cqh 6cqw;
+}
+.presenter {
+  width: min(26cqw, 60cqh);
+  justify-self: end;
+}
+/*
+ * The instructor on video (wide, with them in the middle) has the full height, so that their hands are in it. They
+ * are on the left, and the room behind them fades into the stage. With points they are further left.
+ */
+.video {
+  position: absolute;
+  display: none;
+  object-fit: cover;
+  object-position: 50% 0;
+}
+.video[data-shown] {
+  --video: min(100cqw, 100cqh * 16 / 9);
+  z-index: -1;
+  top: 50%;
+  left: calc(var(--video) * -0.24);
+  display: block;
+  width: var(--video);
+  aspect-ratio: 16 / 9;
+  transform: translateY(-50%);
+  mask-image: linear-gradient(to right, black 64%, rgb(0 0 0 / 0.3) 72%, transparent 80%);
+}
+.video[data-shown="POINTS"][data-full] {
+  left: calc(var(--video) * -0.12);
+  mask-image: linear-gradient(to right, black 66%, rgb(0 0 0 / 0.35) 77%, transparent 88%);
+}
+.video[data-shown="CHAIN"],
+.video[data-shown="CYCLE"],
+.video[data-shown="GRID"] {
+  z-index: auto;
+  top: 4cqh;
+  left: 4cqw;
+  width: clamp(2.5rem, 6.5cqw, 5.5rem);
+  transform: none;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  mask-image: none;
+}
+.card[data-video] {
+  --video: min(100cqw, 100cqh * 16 / 9);
+  display: flex;
+  padding: 3cqh 3cqw 3cqh calc(var(--video) * 0.665);
+}
+.card[data-video="side"] {
+  padding-left: calc(var(--video) * 0.54);
+}
+.card[data-video] .presenter {
+  display: none;
+}
+.card[data-video="full"] .cardTitle {
+  font-size: clamp(1.1rem, calc(var(--video) * 0.058), 4.5rem);
+}
+.card[data-video="side"] .cardTitle {
+  font-size: clamp(1.1rem, calc(var(--video) * 0.044), 3.25rem);
+}
+.portrait {
+  display: grid;
+  overflow: hidden;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: linear-gradient(160deg, #2b55cf, var(--color-night));
+  box-shadow:
+    0 0 0 0.22em rgb(255 255 255 / 0.9),
+    0 0 0 0.22em rgb(76 215 246 / 0);
+  color: white;
+  font-size: clamp(0.6rem, 1.5cqw, 1.2rem);
+  font-weight: 700;
+  place-items: center;
+  transition: box-shadow 0.4s;
+}
+.portrait img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.portrait span {
+  font-size: 2em;
+}
+.portrait[data-speaking] {
+  box-shadow:
+    0 0 0 0.22em var(--color-glow),
+    0 0 0 0.6em rgb(76 215 246 / 0.3);
+}
+.name {
+  margin-top: 3cqh;
+  font-size: clamp(0.8rem, min(2cqw, 4.6cqh), 1.5rem);
+  font-weight: 600;
+  line-height: 1.2;
+  text-align: center;
+}
+.heading .portrait {
+  font-size: clamp(0.45rem, 0.8cqw, 0.7rem);
+}
+.role {
+  width: fit-content;
+  margin-bottom: 2cqh;
+  border: 1px solid rgb(76 215 246 / 0.5);
+  border-radius: 99px;
+  padding: 0.1em 0.8em;
+  color: var(--color-glow);
+  font-size: clamp(0.75rem, 1.8cqw, 1.1rem);
+  font-weight: 600;
+}
+.cardTitle {
+  font-size: clamp(1.25rem, min(4.6cqw, 10cqh), 3.5rem);
+  font-weight: 700;
+  line-height: 1.12;
+}
+.cardNote {
+  margin-top: 2cqh;
+  color: rgb(255 255 255 / 0.8);
+  font-size: clamp(0.8rem, min(1.9cqw, 4.4cqh), 1.35rem);
+  line-height: 1.35;
+}
+.points {
+  display: grid;
+  gap: 1.6cqh;
+  margin-top: 4cqh;
+  font-size: clamp(0.8rem, min(1.9cqw, 4.2cqh), 1.35rem);
+  line-height: 1.3;
+}
+.points li {
+  position: relative;
+  padding-left: 1.5em;
+}
+/* Bullets and the parts of a diagram arrive when the instructor mentions them. */
+.points li,
+.diagram li {
+  opacity: 0;
+  translate: 0 1rem;
+  transition:
+    opacity 0.5s,
+    translate 0.5s cubic-bezier(0.2, 0.8, 0.2, 1),
+    border-color 0.4s,
+    background-color 0.4s;
+}
+.points li[data-shown],
+.diagram li[data-shown] {
+  opacity: 1;
+  translate: none;
+}
+.points li::before {
+  content: "";
+  position: absolute;
+  left: 0.2em;
+  top: 0.4em;
+  width: 0.5em;
+  height: 0.5em;
+  border-radius: 0.12em;
+  background: var(--color-glow);
+  rotate: 45deg;
+}
+
+/* A card that draws its bullets. */
+.diagram {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: 3cqh;
+  padding: 4cqh 4cqw 5cqh;
+  --text: clamp(0.8rem, min(1.95cqw, 4cqh), 1.6rem);
+}
+.heading {
+  display: flex;
+  align-items: center;
+  gap: 1.8cqw;
+}
+.heading > div {
+  width: clamp(2.5rem, 6.5cqw, 5.5rem);
+}
+.heading h2 {
+  font-size: clamp(1.15rem, min(3.4cqw, 7.5cqh), 2.75rem);
+  font-weight: 700;
+  line-height: 1.1;
+}
+.diagram li {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  justify-content: center;
+  gap: 0.35em;
+  border: 1px solid rgb(255 255 255 / 0.22);
+  border-radius: 0.9em;
+  padding: 0.8em 1em;
+  background: rgb(255 255 255 / 0.09);
+  font-size: var(--text);
+  line-height: 1.28;
+}
+.diagram li[data-now] {
+  border-color: var(--color-glow);
+  background: rgb(76 215 246 / 0.2);
+}
+.diagram li strong {
+  color: var(--color-glow);
+  font-size: 1.2em;
+  line-height: 1.15;
+}
+.chain {
+  display: flex;
+  align-items: center;
+  gap: 4.5cqw;
+}
+.chain li {
+  position: relative;
+  min-height: 42%;
+  flex: 1 1 0;
+  text-align: center;
+}
+.chain li + li::before {
+  content: "";
+  position: absolute;
+  top: calc(50% - 0.65cqw);
+  right: calc(100% + 1.7cqw);
+  width: 1.3cqw;
+  height: 1.3cqw;
+  border: solid var(--color-glow);
+  border-width: 0.3cqw 0.3cqw 0 0;
+  rotate: 45deg;
+}
+.grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-auto-rows: minmax(0, 1fr);
+  gap: 2cqw;
+}
+.grid[data-count="2"],
+.grid[data-count="4"] {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.grid[data-count="7"],
+.grid[data-count="8"] {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.grid:is([data-count="2"], [data-count="3"]) {
+  align-items: center;
+}
+.grid:is([data-count="2"], [data-count="3"]) li {
+  min-height: 55%;
+}
+.diagram[data-layout="CYCLE"] .heading h2 {
+  position: absolute;
+  clip-path: inset(50%);
+}
+.diagram[data-layout="CYCLE"] .heading {
+  position: absolute;
+  top: 4cqh;
+  left: 4cqw;
+}
+.diagram[data-layout="CYCLE"] {
+  grid-template-rows: minmax(0, 1fr);
+}
+.cycle {
+  --rx: 35cqw;
+  --ry: 34cqh;
+  position: relative;
+  top: 1.2cqh;
+}
+.cycle svg {
+  position: absolute;
+  top: calc(50% - var(--ry));
+  left: calc(50% - var(--rx));
+  width: calc(2 * var(--rx));
+  height: calc(2 * var(--ry));
+  overflow: visible;
+  fill: none;
+  stroke: rgb(255 255 255 / 0.2);
+  stroke-width: 3;
+}
+.cycle path {
+  vector-effect: non-scaling-stroke;
+  transition: stroke 0.8s;
+}
+.cycle path[data-shown] {
+  stroke: var(--color-glow);
+}
+.cycle > p {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  width: 34cqw;
+  margin: auto;
+  font-size: clamp(1.1rem, min(3.4cqw, 8cqh), 2.75rem);
+  font-weight: 700;
+  line-height: 1.1;
+  text-align: center;
+  place-items: center;
+}
+.cycle li {
+  position: absolute;
+  top: calc(50% + var(--y) * var(--ry));
+  left: calc(50% + var(--x) * var(--rx));
+  width: 23cqw;
+  background: #17307c;
+  text-align: center;
+  transform: translate(-50%, -50%);
+}
+.cycle li[data-now] {
+  background: #1d5596;
+}
+.number {
+  position: absolute;
+  top: -0.8em;
+  left: calc(50% - 0.8em);
+  width: 1.6em;
+  border-radius: 1em;
+  color: var(--color-night);
+  background: var(--color-glow);
+  font-weight: 700;
+  line-height: 1.6;
+}
+
+/* On a phone, a drawing needs a tall stage to be readable. */
+@media (max-width: 40rem) {
+  .stage[data-card]:not([data-card="POINTS"]),
+  .stage:has(> [data-video="side"]) {
+    max-height: none;
+    aspect-ratio: 4 / 5;
+  }
+  /* The instructor is above the points. */
+  .video[data-shown="POINTS"]:not([data-full]) {
+    top: 0;
+    left: 0;
+    transform: none;
+    mask-image: linear-gradient(black 80%, transparent);
+  }
+  .card[data-video="side"] {
+    align-items: start;
+    padding: calc(var(--video) * 9 / 16 + 1cqh) 5cqw 3cqh;
+  }
+  .card[data-video="side"] .points {
+    margin-top: 2cqh;
+  }
+  .diagram {
+    --text: clamp(0.72rem, 3.5cqw, 1rem);
+  }
+  .heading > div {
+    width: 11cqw;
+  }
+  .heading h2 {
+    font-size: 5.6cqw;
+  }
+  .chain {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 5.5cqh;
+  }
+  .chain li {
+    min-height: 0;
+    flex: 0 1 auto;
+  }
+  .chain {
+    justify-content: center;
+  }
+  .chain li + li::before {
+    top: -4.2cqh;
+    right: calc(50% - 1.25cqw);
+    width: 2.5cqw;
+    height: 2.5cqw;
+    border-width: 0.6cqw 0.6cqw 0 0;
+    rotate: 135deg;
+  }
+  .diagram .grid[data-count] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .diagram .grid:is([data-count="2"], [data-count="3"]) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .diagram .grid li {
+    padding: 0.5em 0.7em;
+  }
+  .cycle {
+    --rx: 29cqw;
+    --ry: 37cqh;
+  }
+  .cycle > p {
+    width: 24cqw;
+    font-size: 5cqw;
+  }
+  .cycle li {
+    width: 34cqw;
+    padding: 0.8em 0.5em 0.6em;
+  }
+}
+
+/* A step with a screenshot. */
+.picture {
+  position: absolute;
+  left: 0;
+  top: 0;
+  overflow: hidden;
+  border-radius: 0.4rem;
+  background: white;
+  transform-origin: 0 0;
+  transition: transform 0.9s cubic-bezier(0.5, 0, 0.2, 1);
+}
+.picture[data-try] {
+  cursor: pointer;
+}
+.picture img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  animation: appear 0.35s;
+}
+.target {
+  position: absolute;
+  border-radius: calc(5 * var(--px));
+  opacity: 0;
+  outline: calc(3 * var(--px)) solid var(--color-brand);
+  outline-offset: calc(3 * var(--px));
+  box-shadow:
+    0 0 0 calc(9 * var(--px)) rgb(76 215 246 / 0.55),
+    0 0 0 200rem rgb(9 18 48 / 0.42);
+  transition: opacity 0.5s 0.4s;
+  pointer-events: none;
+}
+.target[data-shown] {
+  opacity: 1;
+}
+.target[data-pressed] {
+  opacity: 1;
+  outline-color: #12805c;
+  transition: none;
+}
+.miss,
+.ripple {
+  position: absolute;
+  width: 3rem;
+  height: 3rem;
+  margin: -1.5rem 0 0 -1.5rem;
+  border-radius: 50%;
+  pointer-events: none;
+}
+.miss {
+  border: calc(4 * var(--px)) solid var(--color-danger);
+  scale: calc(var(--px) / 1px);
+  animation: fade 0.6s forwards;
+}
+.ripple {
+  background: rgb(76 215 246 / 0.75);
+  animation: ripple 0.7s forwards ease-out;
+}
+.pointer {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 2.1rem;
+  overflow: visible;
+  fill: white;
+  stroke: var(--color-ink);
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+  filter: drop-shadow(0 3px 5px rgb(0 0 0 / 0.4));
+  transition:
+    transform 1.1s 0.25s cubic-bezier(0.5, 0, 0.2, 1),
+    scale 0.15s;
+  pointer-events: none;
+}
+.pointer[data-pressed] {
+  scale: 0.8;
+}
+
+.overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  padding: 1rem;
+  text-align: center;
+  background: rgb(9 18 48 / 0.94);
+  animation: appear 0.3s;
+}
+.start {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  width: 100%;
+  cursor: pointer;
+  background: rgb(9 18 48 / 0.4);
+  place-items: end center;
+  padding-bottom: 9cqh;
+}
+.start span {
+  display: grid;
+  width: clamp(3.25rem, 16cqh, 5.5rem);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  color: var(--color-night);
+  background: var(--color-glow);
+  box-shadow: 0 0 0 0.6rem rgb(76 215 246 / 0.25);
+  transition: scale 0.2s;
+  place-items: center;
+}
+.start:hover span {
+  scale: 1.08;
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes fade {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes ripple {
+  from {
+    scale: 0.3;
+  }
+  to {
+    opacity: 0;
+    scale: 1.6;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .picture,
+  .pointer,
+  .target,
+  .points li,
+  .diagram li,
+  .cycle path,
+  .picture img {
+    animation: none;
+    transition: none;
+  }
+}

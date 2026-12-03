@@ -1,0 +1,38 @@
+const icon = (path: React.ReactNode, size = 24) => (
+  <svg
+    aria-hidden="true"
+    viewBox="0 0 24 24"
+    width={size}
+    height={size}
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+  >
+    {path}
+  </svg>
+);
+
+const speaker = <path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5Z" fill="currentColor" />;
+
+export const icons = {
+  play: icon(<path d="M8 5.5v13l10.5-6.5Z" fill="currentColor" />),
+  pause: icon(<path d="M8.5 6v12M15.5 6v12" strokeWidth="4" />),
+  previous: icon(<path d="m14.5 6-6 6 6 6" />),
+  next: icon(<path d="m9.5 6 6 6-6 6" />),
+  sound: icon(
+    <>
+      {speaker}
+      <path d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.8 7.8 0 0 1 0 11" />
+    </>,
+  ),
+  muted: icon(
+    <>
+      {speaker}
+      <path d="m16 9.5 5 5m0-5-5 5" />
+    </>,
+  ),
+  fullScreen: icon(<path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5" />),
+  click: icon(<path d="M9 9.5 20 13l-4.6 2.2L13 20ZM8 3v2.5M3 8h2.5M4.5 4.5l1.8 1.8" />, 18),
+};

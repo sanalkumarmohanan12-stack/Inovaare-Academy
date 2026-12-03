@@ -1,42 +1,44 @@
 import Link from "next/link";
-import { notFound } from "next/navigation";
-import { CourseList } from "@/components/course-list";
+import { notFound, redirect } from "next/navigation";
+import { PageBody } from "@/components/page-body";
 import { ProductArt } from "@/components/product-art";
 import { PRODUCT_NAME } from "@/lib/brand";
-import { getProduct } from "@/lib/products";
+import { getOutline, lessonsIn } from "@/lib/courses";
 import { requireUser } from "@/lib/session";
 
+/** Opens the learner's next topic. Stays here if there is none. */
 export default async function ProductPage({ params }: PageProps<"/products/[slug]">) {
   const { slug } = await params;
-  await requireUser();
-  const product = await getProduct(slug);
+  const user = await requireUser();
+  const product = await getOutline(slug, user.id);
   if (!product) notFound();
 
+  const lessons = lessonsIn(product.courses);
+  const next = lessons.find((l) => !l.completed);
+  if (next) redirect(`/products/${slug}/${next.id}`);
+
   return (
-    <>
+    <PageBody>
       <title>{`${product.name} · ${PRODUCT_NAME}`}</title>
-      <Link href="/welcome" className="font-semibold text-brand underline-offset-4 hover:underline">
-        All products
-      </Link>
-      <div className="mt-5 flex items-center gap-4 sm:gap-5">
+      <div className="flex items-center gap-4 sm:gap-5">
         <div data-play="once">
           <ProductArt slug={product.slug} className="h-20 w-26 shrink-0 sm:h-24 sm:w-31" />
         </div>
         <h1 className="min-w-0 text-3xl font-bold wrap-break-word sm:text-4xl">{product.name}</h1>
       </div>
-      {product.courses.length > 0 ? (
-        <CourseList courses={product.courses} />
-      ) : (
-        <div className="mt-8 rounded-xl border border-line bg-surface p-6 sm:p-8">
-          <h2 className="text-xl font-bold">No courses yet</h2>
-          <p className="mt-2 text-muted">
-            Courses for {product.name} will appear here when they are published.
-          </p>
-          <Link href="/welcome" className="btn mt-6">
-            Choose another product
-          </Link>
-        </div>
-      )}
-    </>
+      <div className="mt-8 rounded-xl border border-line bg-surface p-6 sm:p-8">
+        <h2 className="text-xl font-bold">
+          {lessons.length ? "You've completed this training" : "No courses yet"}
+        </h2>
+        <p className="mt-2 text-muted">
+          {lessons.length
+            ? "Well done! You can come back to any topic in the list whenever you need it."
+            : `Courses for ${product.name} will appear here when they are published.`}
+        </p>
+        <Link href="/welcome" className="btn mt-6">
+          Choose another product
+        </Link>
+      </div>
+    </PageBody>
   );
 }

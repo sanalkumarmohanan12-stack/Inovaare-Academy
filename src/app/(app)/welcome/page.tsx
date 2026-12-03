@@ -1,12 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Novi } from "@/components/novi/novi";
 import { ProductArt } from "@/components/product-art";
 import { PEAKS, PEAKS_VIEWBOX } from "@/lib/brand";
 import { listEnrolledCourses, suggestTopics } from "@/lib/courses";
 import { firstName } from "@/lib/first-name";
 import { listProducts, type Product } from "@/lib/products";
 import { requireUser } from "@/lib/session";
-import { Novi } from "./novi";
+import { hasVoice } from "@/lib/voice";
 import { MotionProvider, MotionToggle, ProductTile, ProductTiles } from "./product-tiles";
 import styles from "./products.module.css";
 
@@ -103,6 +104,7 @@ export default async function WelcomePage() {
 
         <Novi
           name={name}
+          naturalVoice={hasVoice()}
           topics={topics}
           vocabulary={[
             ...products.flatMap((p) => [p.name, ...p.courses.map((c) => c.title)]),
