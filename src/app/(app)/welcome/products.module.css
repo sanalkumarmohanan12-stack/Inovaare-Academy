@@ -1,0 +1,172 @@
+/*
+ * The page is exactly as tall as the window, and the products share the space that is left. There are
+ * 14 of them, so 3 or 5 columns leave the last place empty for NOVI. The page only scrolls if the text
+ * can't fit, for example when someone zooms in.
+ */
+.page {
+  --unit: clamp(0.5rem, 1.7vmin, 1rem);
+  --depth: clamp(3px, 0.9vmin, 9px);
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+}
+
+/* Fine grid lines, fading out towards the text. */
+.grid {
+  background-image:
+    linear-gradient(rgb(76 215 246 / 0.13) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(76 215 246 / 0.13) 1px, transparent 1px);
+  background-size: 28px 28px;
+  mask-image: linear-gradient(90deg, transparent 35%, black);
+}
+
+.tiles {
+  display: grid;
+  flex: 1;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-auto-rows: minmax(min-content, 1fr);
+  /* The tiles' thickness needs room below each row. */
+  gap: calc(var(--unit) + var(--depth)) var(--unit);
+  padding-bottom: var(--depth);
+}
+@media (orientation: landscape) {
+  .tiles {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+}
+
+.place {
+  display: flex;
+  min-width: 0;
+  perspective: 700px;
+}
+
+.tile {
+  --edge: #a9b9da;
+  --edge-low: #8c9fc8;
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: calc(var(--unit) * 0.5);
+  min-width: 0;
+  padding: calc(var(--unit) * 0.8);
+  border-radius: 1rem;
+  background: linear-gradient(165deg, white 35%, #d9e3f8);
+  text-align: center;
+  transform-style: preserve-3d;
+  transform: rotateX(calc(var(--y, 0) * -8deg)) rotateY(calc(var(--x, 0) * 8deg));
+  /* A lit top edge, a solid edge, then a close and a far shadow. */
+  box-shadow:
+    inset 0 2px 0 white,
+    inset 0 0 0 1px #cfdaf0,
+    0 calc(var(--depth) / 2) 0 var(--edge),
+    0 var(--depth) 0 var(--edge-low),
+    0 calc(var(--depth) * 1.6) calc(var(--depth) * 1.4) rgb(10 30 94 / 0.22);
+  transition:
+    transform 0.2s ease-out,
+    box-shadow 0.2s ease-out;
+}
+/* Products with courses. */
+.tile[data-ready="true"] {
+  --edge: #081746;
+  --edge-low: #040b26;
+  background: linear-gradient(165deg, #1c3fa8, var(--color-stage) 45%, var(--color-night));
+  color: white;
+  box-shadow:
+    inset 0 2px 0 rgb(255 255 255 / 0.3),
+    inset 0 0 0 1px rgb(76 215 246 / 0.4),
+    0 calc(var(--depth) / 2) 0 var(--edge),
+    0 var(--depth) 0 var(--edge-low),
+    0 calc(var(--depth) * 1.6) calc(var(--depth) * 1.4) rgb(10 30 94 / 0.35);
+}
+.tile:has(:focus-visible) {
+  outline: 3px solid var(--color-brand);
+  outline-offset: 2px;
+}
+.tile a {
+  outline: none;
+}
+.place:active .tile {
+  transform: translateY(calc(var(--depth) * 0.7));
+  box-shadow:
+    inset 0 0 0 1px #cfdaf0,
+    0 calc(var(--depth) * 0.3) 0 var(--edge-low);
+}
+
+/* The picture fills whatever height the text leaves. */
+.picture {
+  position: relative;
+  flex: 1;
+  min-height: 1.4rem;
+  transform-style: preserve-3d;
+  /* It lifts in front of the tile's link, so let clicks through. */
+  pointer-events: none;
+}
+/* A pool of light behind the picture. */
+.picture::before {
+  content: "";
+  position: absolute;
+  inset: -8% 8%;
+  background: radial-gradient(closest-side, rgb(76 160 246 / 0.28), transparent);
+}
+.picture img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  filter: drop-shadow(0 0.4rem 0.35rem rgb(10 30 94 / 0.28));
+  transition: transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+/* The picture lifts off the tile. */
+.place:hover img {
+  transform: translateZ(40px) scale(1.04);
+}
+
+.name {
+  font-size: clamp(0.78rem, 0.45rem + 1.15vmin, 1.375rem);
+  line-height: 1.2;
+}
+.count {
+  font-size: clamp(0.75rem, 0.5rem + 0.65vmin, 1rem);
+  line-height: 1.35;
+}
+
+/* Phones held upright. */
+@media (max-width: 40rem) and (orientation: portrait) {
+  .tiles {
+    gap: calc(0.35rem + var(--depth)) 0.45rem;
+  }
+  .tile {
+    gap: 0.125rem;
+    padding: 0.3rem;
+    border-radius: 0.75rem;
+  }
+  .name {
+    line-height: 1.12;
+  }
+}
+/* Phones on their side: the picture goes next to the name. */
+@media (max-height: 30rem) and (orientation: landscape) {
+  .tile {
+    flex-direction: row;
+    align-items: center;
+    padding: 0.25rem 0.5rem;
+    text-align: left;
+  }
+  .picture {
+    flex: none;
+    width: 2.25rem;
+    height: 2.25rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tile,
+  .place:active .tile,
+  .place:hover img {
+    transform: none;
+    transition: none;
+  }
+}

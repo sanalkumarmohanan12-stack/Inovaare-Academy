@@ -1,17 +1,19 @@
 @import "tailwindcss";
 
-/* Inovaare brand colours, taken from the logo and inovaare.com. */
+/* The app's colours: dark bars and panels around light pages. The logo keeps Inovaare's red. */
 @theme {
-  --color-canvas: #f7f8fa;
+  --color-canvas: #edf1f8;
   --color-surface: #ffffff;
-  --color-ink: #0f172a;
-  --color-muted: #4f5d73;
-  --color-line: #d5dce8;
-  --color-field: #7b889d;
-  --color-brand: #043cb5;
-  --color-brand-strong: #032b84;
-  --color-brand-soft: #e4ebfb;
-  --color-stage: #0a1e5e;
+  --color-ink: #0d1730;
+  --color-muted: #51607a;
+  --color-line: #d0d9e8;
+  --color-field: #74839b;
+  --color-brand: #1b45b4;
+  --color-brand-strong: #12307f;
+  --color-brand-soft: #e2eafb;
+  --color-night: #091230; /* the top bar */
+  --color-stage: #0c2169; /* dark panels, and half of the sign-in page */
+  --color-glow: #4cd7f6; /* highlights on dark backgrounds only */
   --color-danger: #b42323;
 }
 

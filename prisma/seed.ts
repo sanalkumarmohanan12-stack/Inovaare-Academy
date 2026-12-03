@@ -117,7 +117,8 @@ async function main() {
       summary:
         "Learn to recognise, classify and record member complaints and coverage disputes correctly from the first call.",
       published: true,
-      instructorId: instructor.id,
+      product: { connect: { slug: "appeals-and-grievances" } },
+      instructor: { connect: { id: instructor.id } },
       modules: {
         create: modules.map((m, i) => ({
           title: m.title,

@@ -3,14 +3,17 @@ import { db } from "./db";
 
 const byOrder = { order: "asc" } as const;
 
+/** What a course card shows. */
+export const courseCard = {
+  instructor: { select: { name: true } },
+  modules: { select: { _count: { select: { lessons: true } } } },
+} as const;
+
 export function listCourses() {
   return db.course.findMany({
     where: { published: true },
-    orderBy: byOrder,
-    include: {
-      instructor: { select: { name: true } },
-      modules: { select: { _count: { select: { lessons: true } } } },
-    },
+    orderBy: [{ product: byOrder }, byOrder],
+    include: courseCard,
   });
 }
 
@@ -59,6 +62,7 @@ export async function getCourse(slug: string, userId: string) {
     where: { slug, published: true },
     include: {
       instructor: { select: { name: true, title: true } },
+      product: { select: { slug: true, name: true } },
       enrollments: { ...forUser, select: { userId: true } },
       modules: {
         orderBy: byOrder,
@@ -91,6 +95,26 @@ export async function getCourse(slug: string, userId: string) {
       })),
     })),
   };
+}
+
+/**
+ * Enrolls the user if needed. Returns the page to open: the given lesson, or the first one they
+ * haven't completed. Returns null if the course isn't published.
+ */
+export async function enterCourse(slug: string, userId: string, lessonId?: string) {
+  const course = await getCourse(slug, userId);
+  if (!course) return null;
+  if (!course.enrolled) {
+    const key = { userId, courseId: course.id };
+    await db.enrollment.upsert({
+      where: { userId_courseId: key },
+      create: key,
+      update: {},
+    });
+  }
+  const lessons = course.modules.flatMap((m) => m.lessons);
+  const lesson = lessons.find((l) => l.id === lessonId) ?? lessons.find((l) => !l.completed);
+  return lesson ? `/lessons/${lesson.id}` : `/courses/${course.slug}`;
 }
 
 /** Full lesson content. Returns null unless the user is enrolled in its published course. */

@@ -1,12 +1,15 @@
 import { z } from "zod";
 import { db } from "@/lib/db";
 import { answerWithClaude, answerWithSearch, noviUsesClaude } from "@/lib/novi";
+import { firstName } from "@/lib/first-name";
+import { smallTalk } from "@/lib/novi-chat";
 import { MAX_QUESTION, MAX_TURN_LENGTH, MAX_TURNS, type NoviEvent } from "@/lib/novi-protocol";
 import { getUser } from "@/lib/session";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 const bodySchema = z.object({
+  timeZone: z.string().max(60).optional(),
   turns: z
     .array(
       z.object({
@@ -24,6 +27,10 @@ const bodySchema = z.object({
 
 const fail = (status: number, error: string) => Response.json({ error }, { status });
 
+async function* replay(events: NoviEvent[]) {
+  yield* events;
+}
+
 /** Streams NOVI's answer, so that the browser can start speaking before it is complete. */
 export async function POST(request: Request) {
   const user = await getUser();
@@ -31,9 +38,11 @@ export async function POST(request: Request) {
 
   const body = bodySchema.safeParse(await request.json().catch(() => null));
   if (!body.success) return fail(400, "I didn't get that. Try a shorter question.");
-  const { turns } = body.data;
+  const { turns, timeZone } = body.data;
 
-  const claude = noviUsesClaude();
+  // Everyday talk gets an instant reply and doesn't use up the daily limit.
+  const chat = await smallTalk(turns, { id: user.id, name: firstName(user.name), timeZone });
+  const claude = !chat && noviUsesClaude();
   if (claude) {
     const limit = Number(process.env.NOVI_MAX_QUESTIONS_PER_DAY) || 100;
     const asked = await db.noviQuestion.count({
@@ -47,9 +56,11 @@ export async function POST(request: Request) {
 
   const stop = new AbortController();
   request.signal.addEventListener("abort", () => stop.abort());
-  const events = claude
-    ? answerWithClaude(turns, user.id, stop.signal)
-    : answerWithSearch(turns.at(-1)!.text, user.id);
+  const events = chat
+    ? replay(chat)
+    : claude
+      ? answerWithClaude(turns, user.id, stop.signal)
+      : answerWithSearch(turns, user.id);
 
   const encoder = new TextEncoder();
   const line = (event: NoviEvent) => encoder.encode(JSON.stringify(event) + "\n");

@@ -21,7 +21,7 @@ export function NoviRobot({ phase }: { phase: Phase }) {
           <stop offset="1" stopColor="#071440" />
         </linearGradient>
       </defs>
-      <g className={styles.waves} fill="none" stroke="#043cb5" strokeWidth="3" strokeLinecap="round">
+      <g className={styles.waves} fill="none" stroke="var(--color-brand)" strokeWidth="3" strokeLinecap="round">
         <path d="M5 37q-7 13 0 26M115 37q7 13 0 26" />
         <path d="M-4 31q-10 19 0 38M124 31q10 19 0 38" />
       </g>
@@ -38,16 +38,16 @@ export function NoviRobot({ phase }: { phase: Phase }) {
         </g>
         <circle className={styles.light} cx="60" cy="8" r="5.5" />
         <rect x="27" y="29" width="66" height="43" rx="19" fill="url(#novi-visor)" />
-        <g className={styles.eyes} fill="#8fe3ff">
+        <g className={styles.eyes} fill="var(--color-glow)">
           <rect x="41" y="40" width="9" height="14" rx="4.5" />
           <rect x="70" y="40" width="9" height="14" rx="4.5" />
         </g>
-        <ellipse className={styles.talk} cx="60" cy="62" rx="7" ry="4.5" fill="#8fe3ff" />
+        <ellipse className={styles.talk} cx="60" cy="62" rx="7" ry="4.5" fill="var(--color-glow)" />
         <path
           className={styles.smile}
           d="M53 60q7 5 14 0"
           fill="none"
-          stroke="#8fe3ff"
+          stroke="var(--color-glow)"
           strokeWidth="2.5"
           strokeLinecap="round"
         />

@@ -6,7 +6,7 @@ export function CourseList({ courses }: { courses: Awaited<ReturnType<typeof lis
     return <p className="mt-4 text-muted">No courses are published yet.</p>;
   }
   return (
-    <ul className="mt-6 grid gap-5 md:grid-cols-2">
+    <ul className="mt-6 grid gap-5 md:grid-cols-2 xl:grid-cols-3">
       {courses.map((course) => {
         const lessons = course.modules.reduce((n, m) => n + m._count.lessons, 0);
         return (

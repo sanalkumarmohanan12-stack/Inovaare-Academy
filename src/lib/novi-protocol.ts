@@ -3,6 +3,10 @@ export type NoviLink = { href: string; title: string; detail: string };
 export type NoviEvent =
   | { type: "text"; text: string }
   | { type: "links"; links: NoviLink[] }
+  /** Go to this page once NOVI has finished speaking. */
+  | { type: "open"; href: string }
+  /** The person is finished. Stop listening until they call NOVI again. */
+  | { type: "end" }
   | { type: "failed" };
 
 export type Turn = { role: "user" | "assistant"; text: string };

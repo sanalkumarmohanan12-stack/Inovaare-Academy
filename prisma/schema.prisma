@@ -102,6 +102,18 @@ model Instructor {
   @@map("instructor")
 }
 
+/// An Inovaare product. The migration that adds this table also adds the products.
+model Product {
+  id    String @id @default(cuid())
+  slug  String @unique
+  name  String @unique
+  order Int    @default(0)
+
+  courses Course[]
+
+  @@map("product")
+}
+
 model Course {
   id           String     @id @default(cuid())
   slug         String     @unique
@@ -109,6 +121,8 @@ model Course {
   summary      String
   published    Boolean    @default(false)
   order        Int        @default(0)
+  productId    String
+  product      Product    @relation(fields: [productId], references: [id])
   instructorId String
   instructor   Instructor @relation(fields: [instructorId], references: [id])
   createdAt    DateTime   @default(now())
@@ -117,6 +131,7 @@ model Course {
   modules     Module[]
   enrollments Enrollment[]
 
+  @@index([productId])
   @@map("course")
 }
 

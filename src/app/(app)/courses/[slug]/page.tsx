@@ -18,7 +18,13 @@ export default async function CoursePage({ params }: PageProps<"/courses/[slug]"
     <div className="grid gap-10 lg:grid-cols-[2fr_3fr]">
       <title>{`${course.title} · ${PRODUCT_NAME}`}</title>
       <div>
-        <h1 className="text-3xl font-bold sm:text-4xl">{course.title}</h1>
+        <Link
+          href={`/products/${course.product.slug}`}
+          className="font-semibold text-brand underline-offset-4 hover:underline"
+        >
+          {course.product.name}
+        </Link>
+        <h1 className="mt-3 text-3xl font-bold sm:text-4xl">{course.title}</h1>
         <p className="mt-4 text-lg text-muted">{course.summary}</p>
         <p className="mt-4">
           Taught by <strong>{course.instructor.name}</strong>,{" "}

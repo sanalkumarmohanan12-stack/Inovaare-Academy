@@ -30,7 +30,7 @@ const steps = [
 ];
 
 /**
- * The blue half of the sign-in page: the product name with the parts of learning revolving
+ * The dark blue half of the sign-in page: the product name with the parts of learning revolving
  * around it. Phones show only the blue background, because the card covers it.
  */
 export function BrandPanel() {
@@ -39,7 +39,7 @@ export function BrandPanel() {
     <aside
       aria-label={PRODUCT_NAME}
       data-paused={paused}
-      className={`${styles.panel} absolute inset-x-0 top-0 h-1/2 overflow-hidden bg-brand text-white lg:sticky lg:bottom-auto lg:h-dvh`}
+      className={`${styles.panel} absolute inset-x-0 top-0 h-1/2 overflow-hidden bg-stage text-white lg:sticky lg:bottom-auto lg:h-dvh`}
     >
       <div className={`${styles.stage} hidden lg:block`}>
         <svg aria-hidden="true" viewBox="-50 -50 100 100" className={styles.rings}>

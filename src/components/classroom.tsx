@@ -26,7 +26,7 @@ export function Classroom({ lessonId, instructorName, sections, availability }: 
   return (
     <div className="mt-6 grid gap-8 lg:grid-cols-[5fr_3fr]">
       <div className="min-w-0">
-        <div className="relative aspect-video overflow-hidden rounded-xl bg-stage text-white">
+        <div className="relative aspect-video max-h-[70dvh] w-full overflow-hidden rounded-xl bg-stage text-white">
           <video
             ref={videoRef}
             autoPlay

@@ -15,8 +15,8 @@ export default async function DashboardPage() {
       {courses.length === 0 ? (
         <div className="mt-6">
           <p className="text-muted">You haven&apos;t enrolled in a course yet.</p>
-          <Link href="/courses" className="btn mt-5">
-            Browse courses
+          <Link href="/welcome" className="btn mt-5">
+            Choose a product
           </Link>
         </div>
       ) : (

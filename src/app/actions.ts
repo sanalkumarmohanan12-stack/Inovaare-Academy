@@ -1,24 +1,15 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import { getCourse, getLessonForLearner } from "@/lib/courses";
+import { enterCourse, getCourse, getLessonForLearner } from "@/lib/courses";
 import { db } from "@/lib/db";
 import { requireUser } from "@/lib/session";
 
 export async function enroll(courseSlug: string) {
   const user = await requireUser();
-  const course = await getCourse(courseSlug, user.id);
-  if (!course) throw new Error("Course not found");
-
-  const key = { userId: user.id, courseId: course.id };
-  await db.enrollment.upsert({
-    where: { userId_courseId: key },
-    create: key,
-    update: {},
-  });
-
-  const first = course.modules.flatMap((m) => m.lessons)[0];
-  redirect(first ? `/lessons/${first.id}` : `/courses/${course.slug}`);
+  const href = await enterCourse(courseSlug, user.id);
+  if (!href) throw new Error("Course not found");
+  redirect(href);
 }
 
 /** Marks a lesson complete, then opens the next one (or the course page after the last). */

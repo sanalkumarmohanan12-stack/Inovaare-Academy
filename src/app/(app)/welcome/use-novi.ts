@@ -1,3 +1,4 @@
+import { useRouter } from "next/navigation";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { takeGreeting } from "@/lib/novi-greeting";
 import {
@@ -8,12 +9,21 @@ import {
   type NoviLink,
   type Turn,
 } from "@/lib/novi-protocol";
-import { canListen, createSpeaker, listen, takeSentences, type Heard } from "@/lib/speech";
+import {
+  canListen,
+  createSpeaker,
+  listen,
+  takeSentences,
+  waitForName,
+  type Heard,
+} from "@/lib/speech";
 
 export type Message = Turn & { links?: NoviLink[] };
-export type Phase = "idle" | "asking" | "listening" | "thinking" | "speaking";
+/** "waiting" means the microphone is on, but NOVI ignores everything except its name. */
+export type Phase = "idle" | "waiting" | "asking" | "listening" | "thinking" | "speaking";
 
 const MUTED_KEY = "novi-muted";
+const HANDS_FREE_KEY = "novi-hands-free";
 const FAILED = "Sorry, I couldn't answer that. Please ask me again.";
 const PROBLEMS: Record<NonNullable<Heard["problem"]>, string> = {
   blocked:
@@ -21,16 +31,37 @@ const PROBLEMS: Record<NonNullable<Heard["problem"]>, string> = {
   "no-microphone": "I can't find a microphone. Connect one, or type your question.",
   offline: "This browser couldn't turn your speech into text. Try Chrome, Edge or Safari, or type.",
 };
+const NO_SOUND = "Your browser is keeping me silent. Click anywhere on the page to turn on my voice.";
 const NO_EARS = "This browser can't listen. Use Chrome, Edge or Safari to talk, or type your question.";
 
-/** The conversation with NOVI: greeting, listening, answering aloud, and listening again. */
-export function useNovi({ greeting, onGreet }: { greeting: string; onGreet: () => void }) {
+/**
+ * The conversation with NOVI: greeting, listening, answering aloud, and listening again. When people
+ * go quiet, NOVI waits for "Hey NOVI".
+ */
+export function useNovi({
+  greeting,
+  hello,
+  vocabulary,
+  onSpeakFirst,
+}: {
+  /** Said once after sign-in. */
+  greeting: string;
+  /** The reply to "Hey NOVI". */
+  hello: string;
+  vocabulary: string[];
+  /** NOVI is about to speak without being tapped, so show the panel. */
+  onSpeakFirst: () => void;
+}) {
+  const router = useRouter();
   const [messages, setMessages] = useState<Message[]>([]);
   const [phase, setPhase] = useState<Phase>("idle");
   const [words, setWords] = useState("");
   const [notice, setNotice] = useState<string | null>(null);
   const [muted, setMuted] = useState(false);
   const mutedNow = useRef(false);
+  const [handsFree, setHandsFree] = useState(false);
+  const handsFreeNow = useRef(false);
+  const lateGreeting = useRef<AbortController | null>(null);
   const history = useRef<Turn[]>([]);
   const finishListening = useRef<(() => void) | null>(null);
   // Only one thing happens at a time. Starting something new stops whatever was going on.
@@ -38,6 +69,7 @@ export function useNovi({ greeting, onGreet }: { greeting: string; onGreet: () =
 
   function begin() {
     current.current?.abort();
+    lateGreeting.current?.abort();
     current.current = new AbortController();
     setNotice(null);
     setWords("");
@@ -46,53 +78,116 @@ export function useNovi({ greeting, onGreet }: { greeting: string; onGreet: () =
 
   function stop() {
     current.current?.abort();
+    lateGreeting.current?.abort();
     setPhase("idle");
     setWords("");
   }
 
-  async function greet() {
-    const signal = begin();
-    let result = "spoken";
-    if (!mutedNow.current) {
-      const speaker = createSpeaker(signal, () => !signal.aborted && setPhase("speaking"));
-      speaker.say(greeting);
-      result = await speaker.finished();
-    }
-    if (signal.aborted) return;
-    if (result === "blocked") {
-      // Browsers stay silent until the first click on a page. Greet on that click.
-      setPhase("idle");
-      addEventListener("click", () => void greet(), { once: true, signal });
-      return;
-    }
-    if (mutedNow.current) setPhase("idle");
-    else await converse(signal);
+  /** Stops the conversation and goes back to waiting for "Hey NOVI". */
+  function settle() {
+    void rest(begin());
   }
 
-  /** Listens and answers in turn, until the person stays quiet. */
+  /** Says one line. Returns false if the browser refused to play it. */
+  async function speak(text: string, signal: AbortSignal) {
+    if (mutedNow.current) return true;
+    const speaker = createSpeaker(signal, () => !signal.aborted && setPhase("speaking"));
+    speaker.say(text);
+    return (await speaker.finished()) === "spoken";
+  }
+
+  /** Browsers stay silent until the first click on a page. */
+  function explainSilence() {
+    setNotice(NO_SOUND);
+    addEventListener("click", () => setNotice((n) => (n === NO_SOUND ? null : n)), { once: true });
+  }
+
+  async function greet() {
+    const signal = begin();
+    const heard = await speak(greeting, signal);
+    if (signal.aborted) return;
+    if (!heard) {
+      // Greet on the first click instead, unless they talk to NOVI before that.
+      const late = new AbortController();
+      lateGreeting.current = late;
+      addEventListener("click", () => void greet(), { once: true, signal: late.signal });
+    } else if (!mutedNow.current) {
+      if (!(await converse(signal))) return;
+    }
+    await rest(signal);
+  }
+
+  /** Waits for "Hey NOVI", talks, and waits again. */
+  async function rest(signal: AbortSignal) {
+    while (!signal.aborted) {
+      if (!handsFreeNow.current || !canListen()) return setPhase("idle");
+      setPhase("waiting");
+      const { text, problem, called } = await waitForName({
+        signal,
+        vocabulary,
+        onStart: () => {},
+        onCalled: () => {
+          if (signal.aborted) return;
+          lateGreeting.current?.abort();
+          setNotice(null);
+          setPhase("listening");
+          onSpeakFirst();
+        },
+        onWords: (text) => !signal.aborted && setWords(text),
+      });
+      if (signal.aborted) return;
+      setWords("");
+      if (!called) {
+        if (problem) setNotice(PROBLEMS[problem]);
+        return setPhase("idle");
+      }
+      if (text) {
+        if (!(await answer(text.slice(0, MAX_QUESTION), signal))) continue;
+      } else {
+        const turns: Turn[] = [
+          { role: "user", text: "Hey NOVI" },
+          { role: "assistant", text: hello },
+        ];
+        history.current.push(...turns);
+        setMessages((all) => [...all, ...turns]);
+        if (!(await speak(hello, signal)) && !signal.aborted) explainSilence();
+      }
+      if (!(await converse(signal))) return;
+    }
+  }
+
+  /** Listens and answers in turn, until the person stays quiet. Returns false if it can't go on. */
   async function converse(signal: AbortSignal) {
     while (!signal.aborted) {
       if (!canListen()) {
         setNotice(NO_EARS);
-        break;
+        setPhase("idle");
+        return false;
       }
       setPhase("asking");
       const ear = listen({
         signal,
+        vocabulary,
         onStart: () => !signal.aborted && setPhase("listening"),
         onWords: (text) => !signal.aborted && setWords(text),
       });
       finishListening.current = ear.finish;
       const { text, problem } = await ear.heard;
-      if (signal.aborted) return;
+      finishListening.current = null;
+      if (signal.aborted) return false;
       setWords("");
-      if (problem) setNotice(PROBLEMS[problem]);
-      if (!text) break;
-      await answer(text.slice(0, MAX_QUESTION), signal);
+      if (problem) {
+        setNotice(PROBLEMS[problem]);
+        setPhase("idle");
+        return false;
+      }
+      if (!text) return true;
+      if (!(await answer(text.slice(0, MAX_QUESTION), signal))) return !signal.aborted;
     }
-    if (!signal.aborted) setPhase("idle");
+    return false;
   }
 
+  /** Returns false when the conversation is over: a goodbye, a new page or an interruption. */
   async function answer(question: string, signal: AbortSignal) {
     setPhase("thinking");
     history.current.push({ role: "user", text: question });
@@ -112,9 +207,13 @@ export function useNovi({ greeting, onGreet }: { greeting: string; onGreet: () =
     };
 
     let unsaid = "";
+    let destination: string | null = null;
+    let goodbye = false;
     try {
       for await (const event of ask(history.current, signal)) {
         if (event.type === "failed") throw new Error("NOVI could not answer");
+        if (event.type === "end") goodbye = true;
+        if (event.type === "open") destination = event.href;
         if (event.type === "links") reply.links = event.links;
         if (event.type === "text") {
           reply.text += event.text;
@@ -140,51 +239,70 @@ export function useNovi({ greeting, onGreet }: { greeting: string; onGreet: () =
         });
       }
     }
-    if (signal.aborted) return;
+    if (signal.aborted) return false;
     say(unsaid);
-    await speaker.finished();
+    const result = await speaker.finished();
+    if (signal.aborted) return false;
+    if (destination) {
+      // Leaving the page ends the conversation.
+      stop();
+      router.push(destination);
+      return false;
+    }
+    if (result === "blocked") explainSilence();
+    return !goodbye;
   }
 
   /** The microphone button. */
-  function talk() {
-    if (phase === "asking") stop();
-    else if (phase === "listening") finishListening.current?.();
-    else void converse(begin());
+  async function talk() {
+    if (phase === "asking") return settle();
+    if (phase === "listening" && finishListening.current) return finishListening.current();
+    const signal = begin();
+    if (await converse(signal)) await rest(signal);
   }
 
   async function type(question: string) {
     const signal = begin();
     await answer(question, signal);
-    if (!signal.aborted) setPhase("idle");
+    if (!signal.aborted) await rest(signal);
+  }
+
+  function toggleHandsFree() {
+    const next = !handsFreeNow.current;
+    handsFreeNow.current = next;
+    setHandsFree(next);
+    save(HANDS_FREE_KEY, next);
+    if (phase === "idle" || phase === "waiting") settle();
   }
 
   function toggleMuted() {
     const next = !mutedNow.current;
     mutedNow.current = next;
     setMuted(next);
-    try {
-      localStorage.setItem(MUTED_KEY, String(next));
-    } catch {
-      // The choice lasts until the page is closed.
-    }
-    if (next && phase === "speaking") stop();
+    save(MUTED_KEY, next);
+    if (next && phase === "speaking") settle();
   }
 
   const arrive = useEffectEvent(() => {
-    try {
-      mutedNow.current = localStorage.getItem(MUTED_KEY) === "true";
-      setMuted(mutedNow.current);
-    } catch {
-      // Storage is blocked, so the voice stays on.
+    mutedNow.current = load(MUTED_KEY) ?? false;
+    setMuted(mutedNow.current);
+    // Phones beep or stop each time listening restarts, so there it is off unless people turn it on.
+    handsFreeNow.current = canListen() && (load(HANDS_FREE_KEY) ?? matchMedia("(hover: hover)").matches);
+    setHandsFree(handsFreeNow.current);
+    if (takeGreeting()) {
+      onSpeakFirst();
+      void greet();
+    } else {
+      settle();
     }
-    if (!takeGreeting()) return;
-    onGreet();
-    void greet();
   });
 
   useEffect(() => {
-    const timer = setTimeout(() => arrive(), 900);
-    const silence = () => current.current?.abort();
+    const timer = setTimeout(() => arrive(), 500);
+    const silence = () => {
+      current.current?.abort();
+      lateGreeting.current?.abort();
+    };
     addEventListener("pagehide", silence);
     return () => {
       // Next.js keeps pages in memory after people leave them, so stop talking and listening here.
@@ -196,7 +314,36 @@ export function useNovi({ greeting, onGreet }: { greeting: string; onGreet: () =
     };
   }, []);
 
-  return { messages, phase, words, notice, muted, talk, type, stop, toggleMuted };
+  return {
+    messages,
+    phase,
+    words,
+    notice,
+    muted,
+    handsFree,
+    talk,
+    type,
+    settle,
+    toggleMuted,
+    toggleHandsFree,
+  };
+}
+
+function load(key: string) {
+  try {
+    const value = localStorage.getItem(key);
+    return value === null ? null : value === "true";
+  } catch {
+    return null; // Storage is blocked, so use the default.
+  }
+}
+
+function save(key: string, value: boolean) {
+  try {
+    localStorage.setItem(key, String(value));
+  } catch {
+    // The choice lasts until the page is closed.
+  }
 }
 
 /** Sends the conversation and yields the answer as it arrives. */
@@ -204,7 +351,10 @@ async function* ask(history: Turn[], signal: AbortSignal): AsyncGenerator<NoviEv
   const response = await fetch("/api/novi", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ turns: history.slice(-MAX_TURNS) }),
+    body: JSON.stringify({
+      turns: history.slice(-MAX_TURNS),
+      timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+    }),
     signal,
   });
   if (response.status === 401) {
