@@ -54,6 +54,8 @@ adds the ones that aren't there yet. `--replace` overwrites a course but keeps l
 A card can have a `video` of the instructor, such as a HeyGen clip, instead of `audio`. Make the
 file small first (macOS): `swift scripts/compress-video.swift in.mp4 out.mp4`.
 
+The animated lessons (layout `SCENE`) are made in [`video/`](video/README.md), with Remotion and the free voice.
+
 An instructor is a folder with an `instructor.json` (slug, name, title, persona and photo). Import it the same way,
 before the courses that name it. The instructor teaches the lessons. NOVI is only the robot helper in the corner.
 

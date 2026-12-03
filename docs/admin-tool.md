@@ -57,7 +57,10 @@ A card's bullets can be drawn as a picture (`LessonSection.layout`):
 | `CYCLE` | Boxes around a ring, with the title in the middle | Steps that repeat |
 | `GRID` | Separate boxes | Terms, roles, parts of the product |
 
-In every layout except `POINTS`, write each bullet as `Name – description`. Each box appears when the
+`SCENE` is different: it has no bullets, and its video fills the card. These are the animated lessons made in `video/`.
+The admin tool can show them, move them and replace the file, but the drawing itself is changed in the plan there.
+
+In `CHAIN`, `CYCLE` and `GRID`, write each bullet as `Name – description`. Each box appears when the
 narration says its name, so use the same names, in the same order, in the narration.
 
 A lesson usually opens with a `CARD` that says what the learner will do. Narration is spoken, so it

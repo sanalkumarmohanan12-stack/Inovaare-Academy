@@ -248,7 +248,9 @@ export async function* answerWithSearch(
   const asked = more ? turns.slice(0, -1).findLast((t) => t.role === "user" && !MORE.test(t.text)) : turns.at(-1);
   const passage = asked && (await findPassage(asked.text, scope?.product.id));
   if (passage) {
-    const sentences = passage.narration.match(/[^.!?]+[.!?]+\s*/g) ?? [passage.narration];
+    // Where a lesson asks a question, read the answer. It is on a new line.
+    const words = passage.narration.split("\n").at(-1)!;
+    const sentences = words.match(/[^.!?]+[.!?]+\s*/g) ?? [words];
     // Start where the topic is first mentioned.
     const stems = [
       ...(topicOf(asked.text).toLowerCase().match(/[a-z]{5,}/g)?.map((w) => w.slice(0, 5)) ?? []),

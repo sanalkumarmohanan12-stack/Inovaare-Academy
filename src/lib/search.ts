@@ -24,6 +24,9 @@ export const topicOf = (text: string) =>
 const BACKGROUND =
   /\b(what(?:'?s| is| are| does| do)?|who|why|means?|meaning|define|definition|explain|stands? for|how do(?:es)? .+ work)\b/i;
 
+/** The X in "What is an X?" and "What does X mean?" */
+const TERM = /\bwhat(?:'?s| is| are| does| do)\s+(?:an?\s+|the\s+)?([a-z][a-z -]*?)s?(?:\s+(?:means?|stands? for))?\s*[?.!]*$/i;
+
 const PLURAL = String.raw`\m([b-df-hj-np-tv-xz]{2,})s\M`;
 
 export type Passage = {
@@ -42,6 +45,8 @@ export async function findPassage(question: string, productId: string | null = n
   // PostgreSQL doesn't see that "FDRs" is the plural of "FDR", because the word has no vowel.
   const topic = topicOf(question).replace(/\b([b-df-hj-np-tv-xz]{2,})s\b/gi, "$1");
   const background = BACKGROUND.test(question.replace(/’/g, "'"));
+  const term = question.replace(/’/g, "'").trim().match(TERM)?.[1];
+  const says = term ? String.raw`\m${term}s?\M (is|are|means) (?!a term)` : null;
   const [passage] = await db.$queryRaw<Passage[]>`
     WITH section AS (
       SELECT s.*, regexp_replace(l.title, ${PLURAL}, '\\1', 'gi') AS lesson,
@@ -54,20 +59,23 @@ export async function findPassage(question: string, productId: string | null = n
              ${background}::boolean AND c.kind = 'INTRODUCTION' AS explains,
              to_tsvector('english', s.lesson) @@ q AS about,
              EXISTS (SELECT 1 FROM unnest(s.bullets) b
-                     WHERE plainto_tsquery('english', split_part(b, ' – ', 1)) = q) AS defines,
+                     WHERE plainto_tsquery('english', split_part(b, ' – ', 1)) = q)
+               OR coalesce(s.narration ~* ${says}, false) AS defines,
              ts_rank(s.words, q) AS rank
       FROM section s
       JOIN lesson l ON l.id = s."lessonId"
       JOIN module m ON m.id = l."moduleId"
       JOIN course c ON c.id = m."courseId"
       CROSS JOIN plainto_tsquery('english', ${topic}) q
-      WHERE c.published AND s.words @@ q AND c."productId" = coalesce(${productId}, c."productId")
+      WHERE c.published AND s.words @@ q
+        AND NOT (s.layout = 'SCENE' AND s."order" = 1) -- The title of a topic, which explains nothing.
+        AND c."productId" = coalesce(${productId}, c."productId")
     )
     SELECT narration, "lessonId", "lessonTitle", "courseSlug", "courseTitle"
     FROM found
-    ORDER BY explains DESC, (explains AND about) DESC,
+    ORDER BY explains DESC, (explains AND defines) DESC, (explains AND about) DESC,
              CASE WHEN explains AND about THEN "order" END, -- Read that lesson from its beginning.
-             (explains AND defines) DESC, rank DESC, "order", id
+             rank DESC, "order", id
     LIMIT 1`;
   return passage ?? null;
 }

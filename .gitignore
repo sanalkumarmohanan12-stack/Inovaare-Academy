@@ -47,5 +47,10 @@ next-env.d.ts
 
 # Training content is confidential and must stay out of the repository.
 /Product/
+/Training Doc/
 # Screenshots and recordings used by the app
 /storage/
+
+# Videos made with Remotion
+/video/node_modules/
+/video/cache/

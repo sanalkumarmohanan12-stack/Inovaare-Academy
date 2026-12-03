@@ -192,7 +192,7 @@ enum StepKind {
   CLICK
 }
 
-/// How a card shows its bullets. Except in POINTS, a bullet is a name and a description: "Name – description".
+/// How a card shows its bullets. In CHAIN, CYCLE and GRID, a bullet is a name and a description: "Name – description".
 enum CardLayout {
   /// A list beside the instructor.
   POINTS
@@ -202,6 +202,8 @@ enum CardLayout {
   CYCLE
   /// A grid, for things that belong together.
   GRID
+  /// No bullets: the video is the whole card, like the animated drawings made in `video/`.
+  SCENE
 }
 
 /// One step of a lesson. The instructor speaks `narration` word for word.

@@ -19,16 +19,17 @@ export const stepSchema = z
   .object({
     kind: z.enum(["CARD", "LOOK", "CLICK"]),
     title: line(80),
+    /** In a scene that asks a question, the answer is on a new line. It is shown when the learner has had time to think. */
     narration: line(1000),
     bullets: z.array(line(160)).max(8).default([]),
     /** How a card shows its bullets. See CardLayout in the database schema. */
-    layout: z.enum(["POINTS", "CHAIN", "CYCLE", "GRID"]).default("POINTS"),
+    layout: z.enum(["POINTS", "CHAIN", "CYCLE", "GRID", "SCENE"]).default("POINTS"),
     note: line(400).optional(),
     /** In a package, a path next to course.json. */
     image: z.string().optional(),
     target: targetSchema.optional(),
     audio: z.string().optional(),
-    /** The instructor on video (MP4), saying the narration. It is played instead of the audio. */
+    /** The instructor on video, or an animated scene (MP4), with the narration. It is played instead of the audio. */
     video: z.string().optional(),
     /** Length of the video, or of the audio. */
     audioMs: z.number().int().positive().optional(),
@@ -39,8 +40,13 @@ export const stepSchema = z
     if (step.kind !== "CARD" && !step.image) need("image", "This step needs a screenshot");
     if (step.kind === "CLICK" && !step.target) need("target", "Mark the place to click");
     if (step.video && step.kind !== "CARD") need("video", "Only a card can have a video");
-    if (step.layout !== "POINTS") {
-      if (step.kind !== "CARD") need("layout", "Only a card can have a layout");
+    if (step.layout !== "POINTS" && step.kind !== "CARD") {
+      need("layout", "Only a card can have a layout");
+    }
+    if (step.layout === "SCENE") {
+      if (!step.video) need("video", "A scene needs its video");
+      if (step.bullets.length > 0) need("bullets", "A scene has no bullets");
+    } else if (step.layout !== "POINTS") {
       if (step.bullets.length < 2) need("bullets", "This layout needs at least two bullets");
       if (step.bullets.some((b) => !b.includes(" – "))) {
         need("bullets", "In this layout, write each bullet as: Name – description");

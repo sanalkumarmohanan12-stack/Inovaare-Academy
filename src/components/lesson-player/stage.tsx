@@ -26,12 +26,15 @@ type Props = {
   pressed: boolean;
   /** The learner clicked the screenshot. Leave it out if they don't have to. */
   onTry?: (hit: boolean) => void;
+  /** The video after this one, to load it early. */
+  next?: string | null;
   children?: React.ReactNode;
 };
 
 export function Stage(props: Props) {
-  const { step, media, children } = props;
+  const { step, media, next, children } = props;
   const ref = useRef<HTMLDivElement>(null);
+  const last = useRef<HTMLCanvasElement>(null);
   const [size, setSize] = useState({ width: 0, height: 0 });
 
   useEffect(() => {
@@ -42,12 +45,24 @@ export function Stage(props: Props) {
     return () => observer.disconnect();
   }, []);
 
+  // From scene to scene, the last picture stays until the next video is there, and then it fades.
+  const keep = (event: React.SyntheticEvent<HTMLVideoElement>) => {
+    const video = event.currentTarget;
+    const canvas = last.current;
+    if (step.layout !== "SCENE" || !canvas || video.readyState < 2) return;
+    canvas.width = video.videoWidth;
+    canvas.height = video.videoHeight;
+    canvas.getContext("2d")?.drawImage(video, 0, 0);
+  };
+  const hold = (on: boolean) => last.current?.toggleAttribute("data-held", on);
+
   return (
     <div ref={ref} className={styles.stage} data-card={step.screenshot ? undefined : step.layout}>
       {step.screenshot ? (
         size.width > 0 && <Screenshot {...props} shot={step.screenshot} size={size} />
       ) : (
-        <Card key={step.id} {...props} />
+        // A scene is all video.
+        step.layout !== "SCENE" && <Card key={step.id} {...props} />
       )}
       {/* Always the same element, see useNarration. The caption below the stage has the same words. */}
       <video
@@ -57,7 +72,23 @@ export function Stage(props: Props) {
         className={styles.video}
         data-shown={step.video && !step.screenshot ? step.layout : undefined}
         data-full={step.bullets.length === 0 ? "" : undefined}
+        onTimeUpdate={(event) => {
+          keep(event);
+          media.onTimeUpdate?.(event);
+        }}
+        onEnded={(event) => {
+          keep(event);
+          media.onEnded?.(event);
+        }}
+        onEmptied={() => hold(true)}
+        onLoadedData={() => hold(false)}
+        onError={(event) => {
+          hold(false);
+          media.onError?.(event);
+        }}
       />
+      {step.layout === "SCENE" && <canvas ref={last} aria-hidden="true" className={styles.last} />}
+      {next && <video key={next} src={next} preload="auto" muted hidden />}
       {children}
     </div>
   );

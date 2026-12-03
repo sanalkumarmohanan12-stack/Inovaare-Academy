@@ -68,3 +68,15 @@ export function whereIs([left, top, right, bottom]: NonNullable<Step["target"]>)
   if (row === "middle") return `on the ${column} side of the screen`;
   return `near the ${row} ${column} of the screen`;
 }
+
+/**
+ * The caption when some part (0 to 1) of the narration has been heard. Where a scene asks a question, the answer is on
+ * a new line. The learner gets 4.5 seconds to think (see video/build.ts), and shouldn't read it before that.
+ */
+export function saidBy(narration: string, part: number): string {
+  const [question, answer] = narration.split("\n");
+  if (!answer) return narration;
+  const spoken = (text: string) => text.length * 62;
+  const start = (4800 + spoken(question)) / (5700 + spoken(question) + spoken(answer));
+  return part < start ? question : `${question} ${answer}`;
+}

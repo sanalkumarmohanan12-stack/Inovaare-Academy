@@ -3,7 +3,7 @@
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { startsTalking, whenTalking } from "@/lib/one-voice";
 import { useLiveAvatar } from "../use-live-avatar";
-import { whereIs, type Step } from "./geometry";
+import { saidBy, whereIs, type Step } from "./geometry";
 import { icons } from "./icons";
 import { LiveInstructor } from "./live-instructor";
 import type { Instructor } from "./portrait";
@@ -80,6 +80,8 @@ export function LessonPlayer(props: Props) {
 
   /** Bullets appear as they are mentioned, but only while someone is listening. */
   const heard = watching && !onAir && done !== index && (playing || part > 0) ? part : null;
+
+  const caption = watching && !onAir && done !== index ? saidBy(step.narration, part) : step.narration;
 
   function open(to: number) {
     if (to < 0 || to >= steps.length) return;
@@ -200,6 +202,7 @@ export function LessonPlayer(props: Props) {
           step={step}
           instructor={instructor}
           media={{ ref: mediaRef, ...mediaProps }}
+          next={started ? steps[index + 1]?.video : null}
           role={role}
           speaking={narrating || (onAir && avatar.speaking)}
           heard={heard}
@@ -210,6 +213,8 @@ export function LessonPlayer(props: Props) {
         >
           {!started && watching && !onAir && (
             <button type="button" className={styles.start} onClick={play} aria-label="Play lesson">
+              {/* A scene starts empty. */}
+              {step.layout === "SCENE" && <strong>{step.title}</strong>}
               <span>{icons.play}</span>
             </button>
           )}
@@ -358,7 +363,7 @@ export function LessonPlayer(props: Props) {
           <h2 id="step-title" className="text-xl font-bold">
             {step.title}
           </h2>
-          <p className="mt-1 max-w-4xl text-lg leading-relaxed">{step.narration}</p>
+          <p className="mt-1 max-w-4xl text-lg leading-relaxed">{caption}</p>
           {step.screenshot && step.bullets.length > 0 && (
             <ul className="mt-2 flex flex-wrap gap-2">
               {step.bullets.map((point) => (
