@@ -1,7 +1,8 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
+  // The container (Dockerfile) needs a server that runs on its own. Vercel makes its own kind.
+  output: process.env.BUILD_STANDALONE ? "standalone" : undefined,
   cacheComponents: true,
   partialPrefetching: true,
   // The login page is the landing page. It sends people who are already signed in to /welcome.

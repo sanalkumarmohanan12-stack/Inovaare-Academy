@@ -80,15 +80,7 @@
 }
 /* A scene is drawn on this same colour, so it has no edges, whatever the shape of the stage. */
 .stage[data-card="SCENE"] {
-  background: #f7fafc;
-}
-.stage[data-card="SCENE"]::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border: 1px solid var(--color-line);
-  border-radius: inherit;
-  pointer-events: none;
+  background: #0e2350;
 }
 .video[data-shown="SCENE"] {
   inset: 0;
@@ -576,8 +568,7 @@
   align-content: center;
   gap: 7cqh;
   padding: 0 6cqw;
-  color: #15365c;
-  background: #f7fafc;
+  background: #0e2350;
   place-items: center;
 }
 .start strong {

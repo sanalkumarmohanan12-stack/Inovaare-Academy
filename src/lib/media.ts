@@ -1,11 +1,18 @@
 import "server-only";
 import { createHash } from "node:crypto";
-import { mkdir, rename, writeFile } from "node:fs/promises";
+import { createReadStream } from "node:fs";
+import { mkdir, rename, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
+import { Readable } from "node:stream";
+import { get, put } from "@vercel/blob";
 import sharp from "sharp";
 
 // Screenshots and recordings. They are confidential, so they live outside `public` and only people
 // who are signed in can open them, through /api/media/<name>.
+//
+// They are in a folder, which can be a shared drive such as Azure Files. Vercel has no lasting disk, so there
+// they are in a private Vercel Blob store. Vercel sets these variables when the store is connected.
+const usesBlob = () => Boolean(process.env.BLOB_READ_WRITE_TOKEN || process.env.BLOB_STORE_ID);
 
 const FOLDER = path.resolve(
   /* turbopackIgnore: true */ process.cwd(),
@@ -14,10 +21,45 @@ const FOLDER = path.resolve(
 
 const TYPES: Record<string, string> = { webp: "image/webp", mp3: "audio/mpeg", mp4: "video/mp4" };
 
-/** Where a stored file is and what it is, or null if the name isn't one we could have made. */
-export function findMedia(name: string) {
+/** A stored file, or the part of it that a browser asks for. Null if there is no such file. */
+export async function openMedia(name: string, range: string | null): Promise<Response | null> {
   const [, extension] = /^[0-9a-f]{32}\.(webp|mp3|mp4)$/.exec(name) ?? [];
-  return extension ? { file: path.join(/* turbopackIgnore: true */ FOLDER, name), type: TYPES[extension] } : null;
+  if (!extension) return null;
+  const headers = new Headers({ "content-type": TYPES[extension], "accept-ranges": "bytes" });
+
+  if (usesBlob()) {
+    const found = await get(name, { access: "private", headers: range ? { range } : undefined });
+    if (!found?.stream) return null;
+    for (const key of ["content-length", "content-range"]) {
+      const value = found.headers.get(key);
+      if (value) headers.set(key, value);
+    }
+    return new Response(found.stream, { status: headers.has("content-range") ? 206 : 200, headers });
+  }
+
+  const file = path.join(/* turbopackIgnore: true */ FOLDER, name);
+  const size = (await stat(file).catch(() => null))?.size;
+  if (!size) return null;
+
+  // Safari only plays audio from servers that can send part of a file.
+  const asked = /^bytes=(\d*)-(\d*)$/.exec(range ?? "");
+  let start = 0;
+  let end = size - 1;
+  if (asked && (asked[1] || asked[2])) {
+    if (asked[1]) {
+      start = Number(asked[1]);
+      if (asked[2]) end = Math.min(Number(asked[2]), end);
+    } else {
+      start = Math.max(0, size - Number(asked[2]));
+    }
+    if (start > end) {
+      return new Response(null, { status: 416, headers: { "content-range": `bytes */${size}` } });
+    }
+    headers.set("content-range", `bytes ${start}-${end}/${size}`);
+  }
+  headers.set("content-length", String(end - start + 1));
+  const body = Readable.toWeb(createReadStream(file, { start, end })) as ReadableStream;
+  return new Response(body, { status: headers.has("content-range") ? 206 : 200, headers });
 }
 
 /** Keeps a screenshot as WebP, which is much smaller and still sharp. Throws if it isn't a picture. */
@@ -49,6 +91,15 @@ export async function saveVideo(original: Buffer) {
  */
 async function save(data: Buffer, extension: string) {
   const name = `${createHash("sha256").update(data).digest("hex").slice(0, 32)}.${extension}`;
+  if (usesBlob()) {
+    await put(name, data, {
+      access: "private",
+      contentType: TYPES[extension],
+      addRandomSuffix: false,
+      allowOverwrite: true,
+    });
+    return name;
+  }
   const file = path.join(/* turbopackIgnore: true */ FOLDER, name);
   await mkdir(FOLDER, { recursive: true });
   // Write and then rename, so nobody can open half a file.

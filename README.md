@@ -20,6 +20,8 @@ npm run course:import -- "Product/Delegation Oversight/Training"   # add the cou
 npm run dev                   # http://localhost:3000
 ```
 
+To put it online, see [docs/hosting.md](docs/hosting.md): Vercel for the pilot, then the company's Azure.
+
 ## Turn on the live instructor
 
 1. Get an API key from https://app.liveavatar.com and set `LIVEAVATAR_API_KEY` in `.env`.
@@ -47,7 +49,9 @@ introduction or part of its walkthrough, and cards can show their points as a ch
 Courses are loaded from folders with a `course.json`, screenshots and recordings. `npm run course:import -- "<folder>"`
 adds the ones that aren't there yet. `--replace` overwrites a course but keeps learners' progress.
 `scripts/record-narration.py` records steps without a recording in the voice of the other courses (Microsoft's
-"Ava"). It sends their text to Microsoft, so get approval for each new course first.
+"Ava"). It sends their text to Microsoft, so get approval for each new course first. With `--elevenlabs --again`
+it records the course in the instructor's own voice instead, with the key in `.env`. `scripts/elevenlabs.py check` shows
+the voice and the credits, and `sample` makes a short sample to listen to.
 `src/lib/course-package.ts` has the rules. The admin tool for designing courses in the app is planned in
 [docs/admin-tool.md](docs/admin-tool.md).
 
@@ -60,7 +64,7 @@ An instructor is a folder with an `instructor.json` (slug, name, title, persona 
 before the courses that name it. The instructor teaches the lessons. NOVI is only the robot helper in the corner.
 
 **The content is confidential.** Manuals, screenshots and course folders live in `Product/`, and the app's copies of
-the files in `storage/media` (or `MEDIA_DIR`). Git ignores both, so back them up and copy them to a new computer
+the files in `storage/media` (or `MEDIA_DIR`, or a private Vercel Blob store). Git ignores both, so back them up and copy them to a new computer
 yourself. Only signed-in people can open the files.
 
 ## Turn on NOVI's answers
@@ -138,4 +142,4 @@ administrator on a different email domain in case the IDP is unavailable.
 ## Commands
 
 `npm run dev`, `build`, `start`, `lint`, `typecheck`, `db:migrate` (after changing the schema),
-`db:deploy`, `db:seed`, `db:studio`, `course:import`.
+`db:deploy`, `db:seed`, `db:studio`, `course:import`, `media:upload`.

@@ -2,7 +2,7 @@ import "@fontsource-variable/source-sans-3";
 import { useEffect, useRef, useState } from "react";
 import { AbsoluteFill, Audio, Composition, Sequence, continueRender, delayRender, registerRoot, staticFile, useCurrentFrame, useVideoConfig } from "remotion";
 import { Graph } from "./graph";
-import { INK, MUTED, PAGE, Video, appear, useRise } from "./kit";
+import { CARD, INK, MUTED, PAGE, Video, appear, useRise } from "./kit";
 import type { VideoProps } from "./scene";
 import * as S from "./scenes";
 
@@ -34,7 +34,7 @@ function Title({ scene }: VideoProps) {
     <div style={{ ...appear(progress, 16), position: "absolute", left: 90, right: 90, top: 56, display: "flex", alignItems: "center", gap: 26 }}>
       <div style={{ fontSize: 60, fontWeight: 750, lineHeight: 1.1 }}>{scene.title}</div>
       {scene.tag && (
-        <div style={{ borderRadius: 99, padding: "8px 22px", background: "#e6edf5", color: MUTED, fontSize: 27, fontWeight: 600 }}>
+        <div style={{ borderRadius: 99, padding: "8px 22px", background: CARD, color: MUTED, fontSize: 27, fontWeight: 600 }}>
           {scene.tag}
         </div>
       )}

@@ -34,8 +34,22 @@ computer is busy, it garbles single pictures, and the videos flicker.
 ## The voice
 
 The free voice is Microsoft's Ava, through `edge-tts`. This sends the words to Microsoft. The recordings are in
-`cache/`, each with the time of every word. To use another voice, put its recording there under the same name (an MP3,
-and a JSON file with `text`, `start` and `end` in milliseconds for every word), and the pictures follow it.
+`cache/`, each with the time of every word. The pictures follow the voice, so another one
+needs no other change.
+
+For the instructor's own voice, the lines are recorded with HeyGen and then cut:
+
+1. `npx tsx lines.ts "$C" > /tmp/lines.json` lists the lines of every lesson.
+2. Create speech with HeyGen, with word timings (`with_timestamps`) and an empty line between the lines. Record
+   one lesson at a time, up to about 3,000 characters: one credit or more each. Recordings of 8,000 characters timed
+   out, and may still have been charged. Save the answer as JSON.
+3. `../storage/voice/bin/python ../scripts/heygen-voice.py /tmp/lines.json answer.json` cuts it into `cache/`. The whole
+   recording stays in `storage/heygen`.
+4. Put `VOICE=heygen` before the build. It stops and shows the lines that aren't recorded yet. Without `VOICE=heygen`,
+   the lessons get the free voice again.
+
+ElevenLabs works too, with a key and voice in `.env` and `VOICE=elevenlabs`. It uses one credit for each character, and
+adding `--words` says how many first.
 
 ## Licence
 

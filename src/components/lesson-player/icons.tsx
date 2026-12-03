@@ -16,6 +16,14 @@ const icon = (path: React.ReactNode, size = 24) => (
 
 const speaker = <path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5Z" fill="currentColor" />;
 
+const note = (
+  <>
+    <path d="M9.5 17.5V6l9-2v11.5" />
+    <circle cx="7" cy="17.5" r="2.5" fill="currentColor" />
+    <circle cx="16" cy="15.5" r="2.5" fill="currentColor" />
+  </>
+);
+
 export const icons = {
   play: icon(<path d="M8 5.5v13l10.5-6.5Z" fill="currentColor" />),
   pause: icon(<path d="M8.5 6v12M15.5 6v12" strokeWidth="4" />),
@@ -31,6 +39,13 @@ export const icons = {
     <>
       {speaker}
       <path d="m16 9.5 5 5m0-5-5 5" />
+    </>,
+  ),
+  music: icon(note),
+  noMusic: icon(
+    <>
+      <g opacity="0.55">{note}</g>
+      <path d="m4 4 16 16" />
     </>,
   ),
   fullScreen: icon(<path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5" />),

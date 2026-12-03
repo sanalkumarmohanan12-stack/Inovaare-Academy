@@ -1,4 +1,4 @@
-import { Icon, LINE, MUTED, TONES, appear, ease, glow, useCue, useRise, useTime } from "./kit";
+import { CARD, Icon, LINE, MUTED, PAGE, TONES, appear, ease, glow, useCue, useRise, useTime } from "./kit";
 import type { Edge, Node, Scene } from "./scene";
 
 type Point = [number, number];
@@ -196,7 +196,7 @@ export function Graph({ scene }: { scene: Extract<Scene, { type: "graph" }> }) {
               opacity: Math.max(0, drawn * 2 - 1),
               borderRadius: 10,
               padding: "3px 14px",
-              background: "#f7fafc",
+              background: PAGE,
               color: TONES[edge.tone ?? "grey"].deep,
               fontSize: 31,
               fontWeight: 650,
@@ -302,7 +302,7 @@ function Box({
         border: `3px solid ${node.tone ? tone.main : LINE}`,
         borderRadius: person ? 32 : 20,
         padding: person ? 10 : "8px 18px",
-        background: node.tone ? tone.soft : "white",
+        background: node.tone ? tone.soft : CARD,
         textAlign: person || !node.icon ? "center" : "left",
         boxShadow: glow(time, start, tone.main),
       }}
@@ -320,7 +320,7 @@ function Box({
             gap: 8,
             borderRadius: 99,
             padding: "7px 18px 7px 12px",
-            background: TONES.teal.main,
+            background: TONES.teal.fill,
             color: "white",
             fontSize: 28,
             fontWeight: 650,

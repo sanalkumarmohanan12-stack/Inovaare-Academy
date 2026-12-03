@@ -54,3 +54,6 @@ next-env.d.ts
 # Videos made with Remotion
 /video/node_modules/
 /video/cache/
+
+# Python
+__pycache__/

@@ -1,14 +1,23 @@
-"""Says lines in a free voice and notes when each word is spoken. Used by build.ts.
+"""Says lines and notes when each word is spoken. Used by build.ts.
 
-Reads [{"text", "file"}] from stdin, and writes file.mp3 and file.json next to each other.
-It sends the text to Microsoft's online Read Aloud voices.
+Reads [{"text", "before", "after", "file"}] from stdin, and writes file.mp3 and file.json next to each other.
+It sends the text to Microsoft's online Read Aloud voices, which are free, or to ElevenLabs.
 """
 import asyncio, json, sys
 from pathlib import Path
 
-import edge_tts
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "scripts"))
+import elevenlabs
 
 VOICE = sys.argv[1]
+if VOICE == "--name":  # What to call the voice in the names of the recordings.
+    print(elevenlabs.identity())
+    sys.exit()
+if VOICE.startswith("elevenlabs"):
+    elevenlabs.record_all(json.load(sys.stdin))
+    sys.exit()
+
+import edge_tts
 
 
 async def say(line, limit):

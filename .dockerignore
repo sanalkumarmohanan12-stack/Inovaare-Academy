@@ -1,0 +1,12 @@
+# Secrets and training content never go into the container.
+.env*
+Product
+Training Doc
+storage
+video
+.git
+.next
+node_modules
+src/generated
+docs
+**/.DS_Store

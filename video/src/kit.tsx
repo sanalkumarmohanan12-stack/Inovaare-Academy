@@ -3,19 +3,22 @@ import { createContext, useContext } from "react";
 import { Easing, interpolate, spring, useCurrentFrame, useVideoConfig } from "remotion";
 import { spokenAt, type Item, type Tone, type VideoProps } from "./scene";
 
-// Colours from the training document: navy and teal on white.
-export const INK = "#15365c";
-export const MUTED = "#4d6380";
-export const LINE = "#c9d6e4";
-export const PAGE = "#f7fafc";
+// Light on navy, like the player around it. The player has the PAGE colour too (player.module.css).
+export const INK = "#f3f7ff";
+export const MUTED = "#b6c8e8";
+export const LINE = "#3d5d9c";
+export const PAGE = "#0e2350";
+export const CARD = "#1a3570";
+export const TRACK = "#2b4783";
 
-export const TONES: Record<Tone, { main: string; soft: string; deep: string }> = {
-  navy: { main: "#15365c", soft: "#e6edf5", deep: "#15365c" },
-  teal: { main: "#168b91", soft: "#e0f2f3", deep: "#0c5f64" },
-  amber: { main: "#d98a10", soft: "#fdf0d8", deep: "#85520a" },
-  red: { main: "#c8373b", soft: "#fbe5e5", deep: "#98262a" },
-  green: { main: "#2f8f57", soft: "#e2f3e8", deep: "#1f6a3e" },
-  grey: { main: "#7c8ea3", soft: "#eef2f6", deep: "#4d6380" },
+/** Lines and icons, the background of a panel, words on that panel, and the background of white words. */
+export const TONES: Record<Tone, { main: string; soft: string; deep: string; fill: string }> = {
+  navy: { main: "#82b4ff", soft: "#1e3f80", deep: "#d3e3ff", fill: "#2c5fc6" },
+  teal: { main: "#3fd0d6", soft: "#124a68", deep: "#a6eff1", fill: "#12797f" },
+  amber: { main: "#f7b84a", soft: "#54422a", deep: "#ffdf9f", fill: "#a5640a" },
+  red: { main: "#ff8585", soft: "#4f2a4b", deep: "#ffc6c6", fill: "#c8373b" },
+  green: { main: "#5fd690", soft: "#174c53", deep: "#b5f1cd", fill: "#22804a" },
+  grey: { main: "#90a8cf", soft: "#243f72", deep: "#c8d6ee", fill: "#587099" },
 };
 
 export const Video = createContext<VideoProps>(null!);
@@ -61,7 +64,7 @@ export function appear(progress: number, distance = 34): React.CSSProperties {
 /** The thing that was mentioned last gets a glow for a moment. */
 export function glow(time: number, from: number, color: string) {
   const strength = ease(time, from, 250) * (1 - ease(time, from + 1500, 900));
-  return `0 0 0 ${strength * 7}px ${color}33, 0 10px 30px rgb(21 54 92 / ${0.08 + strength * 0.08})`;
+  return `0 0 0 ${strength * 7}px ${color}4d, 0 10px 30px rgb(4 11 34 / ${0.22 + strength * 0.1})`;
 }
 
 export function Icon({ name, size, color }: { name: string; size: number; color: string }) {
@@ -105,7 +108,7 @@ export function Row({ item, order = 0, size = 39 }: { item: Item; order?: number
         border: `2px solid ${LINE}`,
         borderLeft: `8px solid ${TONES[tone].main}`,
         borderRadius: 18,
-        background: "white",
+        background: CARD,
         boxShadow: glow(time, cue, TONES[tone].main),
       }}
     >

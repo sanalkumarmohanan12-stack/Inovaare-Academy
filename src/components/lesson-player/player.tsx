@@ -9,6 +9,7 @@ import { LiveInstructor } from "./live-instructor";
 import type { Instructor } from "./portrait";
 import styles from "./player.module.css";
 import { Stage } from "./stage";
+import { useMusic } from "./use-music";
 import { useNarration } from "./use-narration";
 
 const SPEEDS = [0.75, 1, 1.25, 1.5, 2];
@@ -77,6 +78,8 @@ export function LessonPlayer(props: Props) {
     onEnd: () => setDone(index),
     onBlocked: () => setPlaying(false),
   });
+
+  const { props: musicProps, ...music } = useMusic(watching && playing && !muted && !onAir);
 
   /** Bullets appear as they are mentioned, but only while someone is listening. */
   const heard = watching && !onAir && done !== index && (playing || part > 0) ? part : null;
@@ -198,6 +201,7 @@ export function LessonPlayer(props: Props) {
   return (
     <div className="mt-3">
       <div ref={player} className={styles.player}>
+        <audio {...musicProps} />
         <Stage
           step={step}
           instructor={instructor}
@@ -280,7 +284,7 @@ export function LessonPlayer(props: Props) {
           ))}
         </div>
 
-        <div className="mt-1 flex flex-wrap items-center gap-x-1 gap-y-2">
+        <div className="mt-1 flex flex-wrap items-center gap-y-2 sm:gap-x-1">
           <button
             type="button"
             className={control}
@@ -322,7 +326,7 @@ export function LessonPlayer(props: Props) {
                 disabled={m === "try" && clicks === 0}
                 title={m === "try" && clicks === 0 ? "This topic has nothing to click" : undefined}
                 onClick={() => change(m)}
-                className="min-h-9 cursor-pointer rounded-full px-4 font-semibold disabled:cursor-not-allowed disabled:opacity-50 aria-pressed:bg-surface aria-pressed:text-brand aria-pressed:shadow-sm"
+                className="min-h-9 cursor-pointer rounded-full px-3 font-semibold sm:px-4 disabled:cursor-not-allowed disabled:opacity-50 aria-pressed:bg-surface aria-pressed:text-brand aria-pressed:shadow-sm"
               >
                 {m === "watch" ? "Watch" : "Try it"}
               </button>
@@ -334,7 +338,7 @@ export function LessonPlayer(props: Props) {
                 aria-label="Speed"
                 value={speed}
                 onChange={(event) => setSpeed(Number(event.target.value))}
-                className="h-11 cursor-pointer rounded-lg bg-transparent px-2 font-semibold hover:bg-line/60"
+                className="h-11 cursor-pointer rounded-lg bg-transparent font-semibold sm:px-2 hover:bg-line/60"
               >
                 {SPEEDS.map((s) => (
                   <option key={s} value={s}>
@@ -349,6 +353,16 @@ export function LessonPlayer(props: Props) {
                 aria-label={muted ? "Turn sound on" : "Turn sound off"}
               >
                 {muted ? icons.muted : icons.sound}
+              </button>
+              <button
+                type="button"
+                className={control}
+                onClick={music.toggle}
+                disabled={muted}
+                title={music.on ? "Turn music off" : "Turn music on"}
+                aria-label={music.on ? "Turn music off" : "Turn music on"}
+              >
+                {music.on ? icons.music : icons.noMusic}
               </button>
             </>
           )}

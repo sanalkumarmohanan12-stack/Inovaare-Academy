@@ -11,8 +11,12 @@ import sharp from "sharp";
 import { cuesOf, spokenAt, type Lesson, type Step, type VideoProps, type Word } from "./src/scene";
 
 const HERE = import.meta.dirname;
-const VOICE = process.env.VOICE || "en-US-AvaNeural";
 const PYTHON = process.env.PYTHON || path.join(HERE, "../storage/voice/bin/python");
+/**
+ * A free Microsoft voice, "heygen" for lines that scripts/heygen-voice.py has cut, or "elevenlabs" for the
+ * voice in .env, which uses credits.
+ */
+const VOICE = process.env.VOICE === "elevenlabs" ? elevenLabs() : process.env.VOICE || "en-US-AvaNeural";
 /** How long a learner gets to think about a question, and how long the last picture stays. */
 const THINK = 4500;
 const REST = 900;
@@ -37,7 +41,7 @@ const sha = (text: string) => createHash("sha1").update(text).digest("hex").slic
 
 /** Spellings that make the voice say our words correctly, as in scripts/record-narration.py. */
 const spoken = (text: string) =>
-  text
+  VOICE === "heygen" ? text : text
     .replaceAll("Inovaare", "Innov air")
     .replace(/\bCAPs\b/g, "caps")
     .replace(/\bCAP\b/g, "cap")
@@ -48,15 +52,28 @@ const spoken = (text: string) =>
 const parts = (step: Step) => step.say.split("|").map((text) => spoken(text.trim()));
 const fileOf = (text: string) => path.join(sound, sha(`${VOICE}|${text}`));
 
+function elevenLabs() {
+  const run = spawnSync(PYTHON, [path.join(HERE, "speak.py"), "--name"], { encoding: "utf8" });
+  if (run.status !== 0) throw new Error(run.stderr);
+  return run.stdout.trim();
+}
+
 const wanted = lessons.filter((l) => !only || only.includes(l.slug));
 if (wanted.length === 0) throw new Error(`No lesson is called ${only}`);
 const missing = wanted
-  .flatMap((l) => l.steps.flatMap(parts))
-  .filter((text, i, all) => all.indexOf(text) === i && !existsSync(`${fileOf(text)}.json`));
+  .flatMap((l) => l.steps.flatMap(parts).map((text, i, all) => ({ text, before: all[i - 1], after: all[i + 1] })))
+  .filter(({ text }, i, all) => all.findIndex((l) => l.text === text) === i && !existsSync(`${fileOf(text)}.json`));
+if (args.includes("--words")) {
+  console.log(`${missing.length} lines to record, ${missing.reduce((n, l) => n + l.text.length, 0)} characters`);
+  process.exit();
+}
+if (missing.length > 0 && VOICE === "heygen") {
+  throw new Error(`Record these with HeyGen first (see README.md):\n\n${missing.map((l) => l.text).join("\n\n")}`);
+}
 if (missing.length > 0) {
   console.log(`Recording ${missing.length} lines`);
   const run = spawnSync(PYTHON, [path.join(HERE, "speak.py"), VOICE], {
-    input: JSON.stringify(missing.map((text) => ({ text, file: fileOf(text) }))),
+    input: JSON.stringify(missing.map((line) => ({ ...line, file: fileOf(line.text) }))),
     stdio: ["pipe", "inherit", "inherit"],
   });
   if (run.status !== 0) throw new Error("The voice didn't work");

@@ -1,6 +1,6 @@
 import { interpolateColors } from "remotion";
 import { useContext } from "react";
-import { Disc, Icon, INK, LINE, MUTED, Row, TONES, Video, appear, ease, glow, useCue, useRise, useTime } from "./kit";
+import { CARD, Disc, Icon, INK, LINE, MUTED, Row, TONES, TRACK, Video, appear, ease, glow, useCue, useRise, useTime } from "./kit";
 import type { Item, Scene } from "./scene";
 
 type Of<T extends Scene["type"]> = { scene: Extract<Scene, { type: T }> };
@@ -42,7 +42,7 @@ export function Cover({ scene }: Of<"cover">) {
             display: "grid",
             placeItems: "center",
             borderRadius: 64,
-            background: INK,
+            background: TONES.navy.fill,
             transform: `scale(${0.5 + 0.5 * a})`,
             opacity: a,
           }}
@@ -96,7 +96,7 @@ function Tile({ item, order, big }: { item: Item; order: number; big: boolean })
         borderTop: `8px solid ${TONES[tone].main}`,
         borderRadius: 22,
         padding: big ? "30px 34px" : "22px 28px",
-        background: "white",
+        background: CARD,
         boxShadow: glow(time, start, TONES[tone].main),
       }}
     >
@@ -185,7 +185,7 @@ export function Layers({ scene }: Of<"layers">) {
               maxWidth: "100%",
               borderRadius: 22,
               padding: "26px 36px",
-              background: tone.main,
+              background: tone.fill,
               color: "white",
               boxShadow: glow(time, start, tone.main),
             }}
@@ -242,7 +242,7 @@ export function Lanes({ scene }: Of<"lanes">) {
                       border: `2px solid ${LINE}`,
                       borderRadius: 16,
                       padding: "18px 14px",
-                      background: "white",
+                      background: CARD,
                       fontSize: 34,
                       fontWeight: 600,
                       lineHeight: 1.15,
@@ -298,7 +298,7 @@ export function Matrix({ scene }: Of<"matrix">) {
                 height: size,
                 border: `3px solid ${mix(color, LINE, tone.main)}`,
                 borderRadius: 20,
-                background: mix(chosen, mix(color, "#ffffff", tone.soft), tone.main),
+                background: mix(chosen, mix(color, CARD, tone.soft), tone.fill),
                 color: mix(chosen, mix(color, MUTED, tone.deep), "#ffffff"),
                 fontSize: 42 + chosen * 22,
                 fontWeight: 700,
@@ -371,7 +371,7 @@ export function Funnel({ scene }: Of<"funnel">) {
                 width: size,
                 height: size,
                 borderRadius: 4 + move * 6,
-                background: pick && time > sample - 200 ? TONES.teal.main : "#a9bbcf",
+                background: pick && time > sample - 200 ? TONES.teal.main : "#5876ad",
                 opacity: on * (pick ? 1 : 1 - 0.45 * ease(time, sample, 600)),
                 zIndex: pick ? 1 : 0,
               }}
@@ -434,7 +434,7 @@ export function Score({ scene }: Of<"score">) {
       </div>
       <div style={{ ...appear(rise(total)), position: "relative", flex: "none", width: 360, height: 360 }}>
         <svg width={360} height={360} style={{ transform: "rotate(-90deg)" }}>
-          <circle cx={180} cy={180} r={150} fill="none" stroke={TONES.red.soft} strokeWidth={36} />
+          <circle cx={180} cy={180} r={150} fill="none" stroke={TONES.red.fill} strokeWidth={36} />
           <circle
             cx={180}
             cy={180}
@@ -481,7 +481,7 @@ export function Gauge({ scene }: Of<"gauge">) {
           <div style={{ color: MUTED, fontSize: 36 }}>{scene.result}</div>
         </div>
         <div style={{ position: "relative", flex: 1, height: 240 }}>
-          <div style={{ position: "absolute", top: 100, left: 0, right: 0, height: 60, borderRadius: 30, background: "#dfe7ef", overflow: "hidden" }}>
+          <div style={{ position: "absolute", top: 100, left: 0, right: 0, height: 60, borderRadius: 30, background: TRACK, overflow: "hidden" }}>
             <div style={{ width: `${place(scene.value) * grown}%`, height: "100%", background: tone.main }} />
           </div>
           <div
@@ -550,7 +550,7 @@ export function Dashboard({ scene }: Of<"dashboard">) {
                 border: `2px solid ${LINE}`,
                 borderRadius: 24,
                 padding: "30px 32px",
-                background: "white",
+                background: CARD,
                 boxShadow: glow(time, start, tone.main),
               }}
             >
@@ -561,7 +561,7 @@ export function Dashboard({ scene }: Of<"dashboard">) {
               <div style={{ margin: "16px 0 14px", color: tone.main, fontSize: 104, fontWeight: 750, lineHeight: 1 }}>
                 {Math.round(parseInt(card.value) * grown)}%
               </div>
-              <div style={{ height: 16, borderRadius: 8, background: "#dfe7ef", overflow: "hidden" }}>
+              <div style={{ height: 16, borderRadius: 8, background: TRACK, overflow: "hidden" }}>
                 <div style={{ width: `${parseInt(card.value) * grown}%`, height: "100%", background: tone.main }} />
               </div>
               <div style={{ marginTop: 18, color: MUTED, fontSize: 33, lineHeight: 1.3 }}>{card.formula}</div>
@@ -580,7 +580,7 @@ export function Dashboard({ scene }: Of<"dashboard">) {
                   flex: 1,
                   borderRadius: 18,
                   padding: "24px 12px",
-                  background: TONES.navy.main,
+                  background: TONES.navy.fill,
                   color: "white",
                   fontSize: 38,
                   fontWeight: 650,
@@ -624,7 +624,7 @@ export function Table({ scene }: Of<"table">) {
               border: `2px solid ${LINE}`,
               borderRadius: 18,
               padding: "18px 28px",
-              background: "white",
+              background: CARD,
               fontSize: 36,
               lineHeight: 1.15,
               boxShadow: glow(time, start, TONES.teal.main),
@@ -662,7 +662,7 @@ export function Example({ scene }: Of<"example">) {
             ...column(26),
             borderRadius: 30,
             padding: 48,
-            background: tone.main,
+            background: tone.fill,
             color: "white",
           }}
         >
@@ -689,7 +689,7 @@ export function Example({ scene }: Of<"example">) {
             boxShadow: glow(time, own, TONES.teal.main),
           }}
         >
-          <svg width={92} height={66} viewBox="0 0 92 66" style={{ flex: "none" }}>
+          <svg width={116} height={90} viewBox="-12 -12 116 90" style={{ flex: "none", borderRadius: 18, background: "white" }}>
             <path d="M6,62L32,12L52,50M38,62L60,8L86,62" fill="none" stroke="#d8232f" strokeWidth={11} strokeLinejoin="miter" />
           </svg>
           <div>
@@ -711,7 +711,7 @@ function Think({ from, to }: { from: number; to: number }) {
     <div style={{ position: "absolute", top: 44, right: 90, display: "flex", alignItems: "center", gap: 22, opacity: on, fontSize: 34, fontWeight: 650 }}>
       What do you think?
       <svg width={100} height={100} style={{ transform: "rotate(-90deg)" }}>
-        <circle cx={50} cy={50} r={42} fill="none" stroke="#dfe7ef" strokeWidth={12} />
+        <circle cx={50} cy={50} r={42} fill="none" stroke={TRACK} strokeWidth={12} />
         <circle
           cx={50}
           cy={50}
@@ -754,7 +754,7 @@ export function Question({ scene }: Of<"question">) {
                 border: `4px solid ${mix(right, LINE, tone.main)}`,
                 borderRadius: 24,
                 padding: "26px 34px",
-                background: mix(right, "#ffffff", tone.soft),
+                background: mix(right, CARD, tone.soft),
                 boxShadow: option.right ? glow(time, to, tone.main) : undefined,
               }}
             >
@@ -766,7 +766,7 @@ export function Question({ scene }: Of<"question">) {
                   width: 72,
                   height: 72,
                   borderRadius: "50%",
-                  background: mix(right, TONES.navy.soft, tone.main),
+                  background: mix(right, TRACK, tone.fill),
                   fontSize: 36,
                   fontWeight: 700,
                 }}
@@ -813,7 +813,7 @@ export function Match({ scene }: Of<"match">) {
     height,
     border: `3px solid ${left ? LINE : TONES.teal.main}`,
     borderRadius: 22,
-    background: left ? "white" : TONES.teal.soft,
+    background: left ? CARD : TONES.teal.soft,
     fontSize: 42,
     fontWeight: 650,
     textAlign: "center",
