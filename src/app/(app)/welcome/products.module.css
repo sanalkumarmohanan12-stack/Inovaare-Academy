@@ -110,18 +110,31 @@
   inset: -8% 8%;
   background: radial-gradient(closest-side, rgb(76 160 246 / 0.28), transparent);
 }
-.picture img {
+.picture > div {
   position: absolute;
   inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-  filter: drop-shadow(0 0.4rem 0.35rem rgb(10 30 94 / 0.28));
   transition: transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 /* The picture lifts off the tile. */
-.place:hover img {
+.place:hover .picture > div {
   transform: translateZ(40px) scale(1.04);
+}
+/* A band of light crosses the tile when someone points at it. */
+.tile::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(115deg, transparent 42%, rgb(255 255 255 / 0.75) 50%, transparent 58%) 130% 0 /
+    260% 100% no-repeat;
+  pointer-events: none;
+}
+.tile[data-ready="true"]::before {
+  opacity: 0.35;
+}
+.place:hover .tile::before {
+  background-position: -30% 0;
+  transition: background-position 0.8s ease-out;
 }
 
 .name {
@@ -131,6 +144,38 @@
 .count {
   font-size: clamp(0.75rem, 0.5rem + 0.65vmin, 1rem);
   line-height: 1.35;
+}
+
+/* How much of the product's courses the person has completed. */
+.progress {
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+  width: min(100%, 14rem);
+  margin-inline: auto;
+  color: var(--color-glow);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.track {
+  flex: 1;
+  overflow: hidden;
+  height: 0.5em;
+  border-radius: 1em;
+  background: rgb(255 255 255 / 0.22);
+}
+.track > div {
+  height: 100%;
+  border-radius: inherit;
+  background: var(--color-glow);
+}
+
+/* Computers and tablets have room for smaller tiles with more space around them. */
+@media (min-width: 48rem) and (min-height: 30.01rem) {
+  .tiles {
+    gap: calc(var(--unit) * 2.4 + var(--depth)) calc(var(--unit) * 3.4);
+    padding-block: 2.5vh calc(2.5vh + var(--depth));
+  }
 }
 
 /* Phones held upright. */
@@ -165,8 +210,11 @@
 @media (prefers-reduced-motion: reduce) {
   .tile,
   .place:active .tile,
-  .place:hover img {
+  .place:hover .picture > div {
     transform: none;
     transition: none;
+  }
+  .tile::before {
+    display: none;
   }
 }

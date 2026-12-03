@@ -1,8 +1,10 @@
 "use client";
 
+import { PageBody } from "@/components/page-body";
+
 export default function ErrorPage() {
   return (
-    <div>
+    <PageBody>
       <h1 className="text-3xl font-bold">This page couldn&apos;t load</h1>
       <p className="mt-3 text-muted">
         Your progress is saved. Reload to try again.
@@ -14,6 +16,6 @@ export default function ErrorPage() {
       >
         Reload page
       </button>
-    </div>
+    </PageBody>
   );
 }

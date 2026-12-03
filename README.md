@@ -31,9 +31,9 @@ Without a key, the app still works and shows lessons as text.
 
 After sign-in, people see the Inovaare products and choose one to see its courses. The `add_products`
 migration adds the products. To rename, reorder or add one, edit the `product` table (`npm run db:studio`).
-Every course belongs to a product. For a new product's picture, add a
-256 by 256 PNG named after its slug to `public/product-icons`, and list the slug in
-`src/components/product-icon.tsx`. The current pictures are Microsoft Fluent Emoji (MIT licence).
+Every course belongs to a product. A new product shows a
+folder until you describe its animated icon in `src/components/product-art.tsx`. The pictures in
+`public/product-icons` are Microsoft Fluent Emoji (MIT licence).
 
 ## Turn on NOVI's answers
 

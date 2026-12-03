@@ -67,7 +67,14 @@ export async function followCommand(turns: Turn[], userId: string): Promise<Novi
   const courses = await listCourses();
   const only = current ?? (courses.length === 1 ? courses[0] : null);
   if (only) return openCourse(only, userId);
-  return [{ type: "text", text: "Which course would you like to open?" }];
+  return [
+    {
+      type: "text",
+      text: courses.length
+        ? "Which course would you like to open?"
+        : "No courses are published yet. Check back soon.",
+    },
+  ];
 }
 
 const topicOf = (text: string) =>

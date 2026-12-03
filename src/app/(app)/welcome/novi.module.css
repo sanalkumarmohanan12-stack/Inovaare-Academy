@@ -150,7 +150,7 @@ button:hover .arm {
   .panel,
   .bubble,
   button:hover .arm {
-    animation: none;
+    animation: none !important;
     transition: none;
   }
 }

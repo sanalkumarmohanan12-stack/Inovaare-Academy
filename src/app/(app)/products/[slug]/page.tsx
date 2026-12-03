@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { CourseList } from "@/components/course-list";
-import { ProductIcon } from "@/components/product-icon";
+import { ProductArt } from "@/components/product-art";
 import { PRODUCT_NAME } from "@/lib/brand";
 import { getProduct } from "@/lib/products";
 import { requireUser } from "@/lib/session";
@@ -19,7 +19,9 @@ export default async function ProductPage({ params }: PageProps<"/products/[slug
         All products
       </Link>
       <div className="mt-5 flex items-center gap-4 sm:gap-5">
-        <ProductIcon slug={product.slug} className="size-20 shrink-0 drop-shadow-lg sm:size-24" />
+        <div data-play="once">
+          <ProductArt slug={product.slug} className="h-20 w-26 shrink-0 sm:h-24 sm:w-31" />
+        </div>
         <h1 className="min-w-0 text-3xl font-bold wrap-break-word sm:text-4xl">{product.name}</h1>
       </div>
       {product.courses.length > 0 ? (

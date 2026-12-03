@@ -5,7 +5,7 @@ import { Logo } from "./logo";
 import { NavLinks } from "./nav-links";
 import { SignOutButton } from "./sign-out-button";
 
-/** Header and page width for everything except the sign-in and sign-up pages. */
+/** Header for everything except the sign-in and sign-up pages. */
 export function AppShell({ children }: { children: React.ReactNode }) {
   return (
     <div className="flex min-h-dvh flex-col">
@@ -17,9 +17,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </Suspense>
         </div>
       </header>
-      <main className="w-full flex-1 px-4 py-6 has-data-full-page:flex has-data-full-page:p-0 sm:px-8 sm:py-8 xl:px-10">
-        {children}
-      </main>
+      <main className="flex flex-1 flex-col">{children}</main>
     </div>
   );
 }
