@@ -30,6 +30,7 @@ model User {
   accounts       Account[]
   enrollments    Enrollment[]
   progress       LessonProgress[]
+  quizAttempts   QuizAttempt[]
   avatarSessions AvatarSession[]
   noviQuestions  NoviQuestion[]
   noviSpeech     NoviSpeech[]
@@ -105,12 +106,22 @@ model Instructor {
   @@map("instructor")
 }
 
-/// An Inovaare product. The migration that adds this table also adds the products.
+enum LibrarySection {
+  /// Trainings that employees need, whatever they work on, such as HIPAA.
+  COMPLIANCE
+  /// Inovaare's products.
+  PRODUCT
+}
+
+/// Something to learn in the library: an Inovaare product or a compliance training. The migrations
+/// `add_products` and `add_library_sections` add them.
 model Product {
-  id    String @id @default(cuid())
-  slug  String @unique
-  name  String @unique
-  order Int    @default(0)
+  id      String         @id @default(cuid())
+  slug    String         @unique
+  name    String         @unique
+  section LibrarySection @default(PRODUCT)
+  /// Its place in its section.
+  order   Int            @default(0)
 
   courses Course[]
 
@@ -169,6 +180,8 @@ model Lesson {
   /// The job role this lesson is about, such as "Network Manager". Empty if it is for everyone.
   role     String?
   order    Int
+  /// The percentage of its questions people have to answer correctly to complete it. Empty if they only practice.
+  passMark Int?
 
   /// LiveAvatar context built from this lesson, and a hash of what it was built from.
   liveAvatarContextId   String?
@@ -176,6 +189,7 @@ model Lesson {
 
   sections       LessonSection[]
   progress       LessonProgress[]
+  attempts       QuizAttempt[]
   avatarSessions AvatarSession[]
 
   @@unique([moduleId, slug])
@@ -190,6 +204,8 @@ enum StepKind {
   LOOK
   /// A screenshot where the learner has to click the target.
   CLICK
+  /// A question. `narration` is the question, and `image` is its picture.
+  QUIZ
 }
 
 /// How a card shows its bullets. In CHAIN, CYCLE and GRID, a bullet is a name and a description: "Name – description".
@@ -238,6 +254,9 @@ model LessonSection {
   /// Length of the video, or of the recording.
   audioMs Int?
 
+  /// Only for a QUIZ: its answers and the explanation. `src/lib/quiz.ts` has the format.
+  quiz Json?
+
   @@unique([lessonId, order])
   @@map("lesson_section")
 }
@@ -264,6 +283,26 @@ model LessonProgress {
 
   @@id([userId, lessonId])
   @@map("lesson_progress")
+}
+
+/// One try at a lesson with a pass mark. It is open until every question has been answered.
+model QuizAttempt {
+  id         String    @id @default(cuid())
+  userId     String
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  lessonId   String
+  lesson     Lesson    @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+  /// For each question that was answered, by its order in the lesson: was the first answer correct?
+  answers    Json      @default("{}")
+  /// The result, when it is finished.
+  correct    Int?
+  total      Int?
+  passed     Boolean   @default(false)
+  startedAt  DateTime  @default(now())
+  finishedAt DateTime?
+
+  @@index([userId, lessonId])
+  @@map("quiz_attempt")
 }
 
 /// One row per live instructor session. Used for the daily limit and usage reporting.

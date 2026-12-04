@@ -68,6 +68,7 @@ export async function findPassage(question: string, productId: string | null = n
       JOIN course c ON c.id = m."courseId"
       CROSS JOIN plainto_tsquery('english', ${topic}) q
       WHERE c.published AND s.words @@ q
+        AND s.kind <> 'QUIZ' -- NOVI doesn't help with the questions.
         AND NOT (s.layout = 'SCENE' AND s."order" = 1) -- The title of a topic, which explains nothing.
         AND c."productId" = coalesce(${productId}, c."productId")
     )
@@ -106,7 +107,7 @@ export async function searchLearning(
              setweight(to_tsvector('english', l.summary), 'B') ||
              to_tsvector('english', coalesce(
                (SELECT string_agg(s.title || ' ' || s.narration, ' ')
-                FROM lesson_section s WHERE s."lessonId" = l.id), ''))
+                FROM lesson_section s WHERE s."lessonId" = l.id AND s.kind <> 'QUIZ'), ''))
       FROM lesson l JOIN module m ON m.id = l."moduleId"
     )
     SELECT item.kind, item.id, item.title, c.title AS "courseTitle", c.slug AS "courseSlug"

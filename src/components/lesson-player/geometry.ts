@@ -1,4 +1,5 @@
 import type { CardLayout, StepKind } from "@/generated/prisma/enums";
+import type { QuizView } from "@/lib/quiz";
 
 export type Step = {
   id: string;
@@ -14,6 +15,8 @@ export type Step = {
   audio: string | null;
   /** The instructor saying the narration. Played instead of the audio. */
   video: string | null;
+  /** Only for a QUIZ. */
+  quiz: QuizView | null;
 };
 
 type Size = { width: number; height: number };

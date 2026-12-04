@@ -25,11 +25,8 @@
 .control:active {
   cursor: grabbing;
 }
-.control:focus-visible {
-  outline-color: white;
-}
 
-/* Turned by people (use-spin.ts), on top of the logo's own movement below. */
+/* Turned by people (use-spin.ts), on top of the logo's own movement below, which happens once. */
 .spin,
 .solid {
   position: absolute;
@@ -37,7 +34,7 @@
   transform-style: preserve-3d;
 }
 .solid {
-  animation: turn 12s ease-in-out infinite alternate;
+  animation: turn 12s ease-in-out forwards;
 }
 .solid svg {
   position: absolute;
@@ -61,7 +58,7 @@
   height: 12%;
   border-radius: 50%;
   background: radial-gradient(closest-side, rgb(2 14 50 / 0.6), transparent);
-  animation: shadow 12s ease-in-out infinite alternate;
+  animation: shadow 12s ease-in-out forwards;
 }
 
 @keyframes turn {
@@ -84,6 +81,13 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .solid {
+    animation: none;
+    transform: rotateX(-8deg) rotateY(-24deg);
+  }
+  .shadow {
+    animation: none;
+  }
   .scene {
     transition: none;
   }

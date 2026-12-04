@@ -3,12 +3,13 @@ import { bundle } from "@remotion/bundler";
 import { openBrowser, renderMedia, renderStill, selectComposition } from "@remotion/renderer";
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { cpus, tmpdir } from "node:os";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 import sharp from "sharp";
-import { cuesOf, spokenAt, type Lesson, type Step, type VideoProps, type Word } from "./src/scene";
+import type { Lesson, Part, Step, VideoProps } from "./cartoon/scene";
+import { cuesOf, spokenAt, type Word } from "./src/scene";
 
 const HERE = import.meta.dirname;
 const PYTHON = process.env.PYTHON || path.join(HERE, "../storage/voice/bin/python");
@@ -29,9 +30,10 @@ const folder = path.resolve(args.find((a) => !a.startsWith("--")) ?? "");
 const only = option("only")?.split(",");
 const stills = option("stills");
 
-const { module: part, lessons }: { module: string; lessons: Lesson[] } = await import(
-  pathToFileURL(path.join(folder, "scenes.ts")).href
-);
+type Plan = Part & { parts?: Part[]; style?: "cartoon" };
+const plan: Plan = await import(pathToFileURL(path.join(folder, "scenes.ts")).href);
+const planned = plan.parts ?? [{ module: plan.module, lessons: plan.lessons }];
+const lessons = planned.flatMap((p) => p.lessons);
 const sound = path.join(HERE, "cache");
 const media = path.join(folder, "media");
 mkdirSync(sound, { recursive: true });
@@ -49,7 +51,8 @@ const spoken = (text: string) =>
     .replace(/\bPHI\b/g, "P.H.I.")
     .replaceAll(" – ", ", ");
 
-const parts = (step: Step) => step.say.split("|").map((text) => spoken(text.trim()));
+const texts = (step: Step) => [step.say, ...(step.quiz ? [step.quiz.because] : [])].map(spoken);
+const parts = (step: Step) => step.quiz ? texts(step) : step.say.split("|").map((text) => spoken(text.trim()));
 const fileOf = (text: string) => path.join(sound, sha(`${VOICE}|${text}`));
 
 function elevenLabs() {
@@ -79,7 +82,12 @@ if (missing.length > 0) {
   if (run.status !== 0) throw new Error("The voice didn't work");
 }
 
+const wordsOf = (text: string): Word[] => JSON.parse(readFileSync(`${fileOf(text)}.json`, "utf8"));
+const lengthOf = (text: string) => wordsOf(text).at(-1)!.end + 300;
+
 function propsOf(step: Step): VideoProps {
+  // The picture for a question doesn't move or speak.
+  if (step.quiz) return { scene: step.scene!, words: [], audio: [], pause: null, length: 1000, bare: true };
   const asks = step.scene.type === "question" || step.scene.type === "match";
   if (parts(step).length !== (asks ? 2 : 1)) {
     throw new Error(`"${step.title}": a question has one "|", and other scenes have none`);
@@ -93,7 +101,7 @@ function propsOf(step: Step): VideoProps {
       pause = [at + 200, at + THINK];
       at += THINK;
     }
-    const own: Word[] = JSON.parse(readFileSync(`${fileOf(text)}.json`, "utf8"));
+    const own = wordsOf(text);
     audio.push({ file: path.basename(`${fileOf(text)}.mp3`), start: at });
     words.push(...own.map((w) => ({ text: w.text, start: w.start + at, end: w.end + at })));
     at = words[words.length - 1].end;
@@ -104,14 +112,22 @@ function propsOf(step: Step): VideoProps {
   return { scene: step.scene, words, audio, pause, length: at + REST };
 }
 
-const jobs = wanted.flatMap((lesson) => lesson.steps.map((step) => ({ lesson, step, props: propsOf(step) })));
-const total = jobs.reduce((ms, j) => ms + j.props.length, 0);
-console.log(`${wanted.length} lessons, ${jobs.length} scenes, ${(total / 60000).toFixed(1)} minutes`);
+const jobs = wanted.flatMap((lesson) =>
+  lesson.steps.filter((s) => s.scene).map((step) => ({ lesson, step, props: propsOf(step) })),
+);
+const total = jobs.reduce((ms, j) => ms + (j.step.quiz ? 0 : j.props.length), 0);
+const questions = wanted.flatMap((l) => l.steps).filter((s) => s.quiz).length;
+console.log(
+  `${wanted.length} lessons, ${jobs.filter((j) => !j.step.quiz).length} scenes, ${(total / 60000).toFixed(1)} minutes, ${questions} questions`,
+);
 if (args.includes("--check")) process.exit();
 
 // A change in the way scenes are drawn makes new videos of all of them.
-const look = readdirSync(path.join(HERE, "src")).sort().map((f) => readFileSync(path.join(HERE, "src", f), "utf8")).join();
-const serveUrl = await bundle({ entryPoint: path.join(HERE, "src/root.tsx"), publicDir: sound });
+const files = (dir: string) => readdirSync(path.join(HERE, dir)).sort().map((f) => `${dir}/${f}`);
+const drawn = plan.style === "cartoon" ? [...files("cartoon"), "src/kit.tsx", "src/scene.ts", "src/scenes.tsx"] : files("src");
+const look = drawn.map((f) => readFileSync(path.join(HERE, f), "utf8")).join();
+const entryPoint = path.join(HERE, plan.style === "cartoon" ? "cartoon/root.tsx" : "src/root.tsx");
+const serveUrl = await bundle({ entryPoint, publicDir: sound });
 // Not the Chrome people use: when it's busy, some of its screenshots are garbled, and the video flickers.
 const browser = await openBrowser("chrome");
 const tight = new Set<string>();
@@ -145,7 +161,7 @@ if (stills) {
   mkdirSync(stills, { recursive: true });
   for (const [i, { lesson, step, props }] of jobs.entries()) {
     const composition = await selectComposition({ ...base, id: "scene", inputProps: props });
-    for (const [k, share] of (option("at") ?? "0.5,0.97").split(",").entries()) {
+    for (const [k, share] of (step.quiz ? "1" : (option("at") ?? "0.5,0.97")).split(",").entries()) {
       await renderStill({
         ...base,
         composition,
@@ -164,9 +180,13 @@ if (stills) {
   const worker = async (puppeteerInstance: typeof browser) => {
     for (let job = queue.shift(); job; job = queue.shift()) {
       const { step, props } = job;
-      const name = `${sha(JSON.stringify(props) + look + "shell")}.mp4`;
+      const name = `${sha(JSON.stringify(props) + look + "shell")}.${step.quiz ? "png" : "mp4"}`;
       const output = path.join(media, name);
-      if (!existsSync(output)) {
+      if (step.quiz && !existsSync(output)) {
+        const own = { ...base, puppeteerInstance };
+        const composition = await selectComposition({ ...own, id: "scene", inputProps: props });
+        await renderStill({ ...own, composition, inputProps: props, frame: composition.durationInFrames - 1, output });
+      } else if (!existsSync(output)) {
         const own = { ...base, puppeteerInstance };
         const composition = await selectComposition({ ...own, id: "scene", inputProps: props });
         const draft = `${output}.part.mp4`;
@@ -200,26 +220,46 @@ if (stills) {
   if (tight.size > 0) throw new Error([...tight].join("\n"));
   const file = path.join(folder, "course.json");
   const course = JSON.parse(readFileSync(file, "utf8"));
-  const target = course.modules.find((m: { title: string }) => m.title === part);
-  if (!target) throw new Error(`course.json has no part called "${part}"`);
-  const before = new Map(target.lessons.map((l: { slug: string }) => [l.slug, l]));
-  target.lessons = lessons.flatMap((lesson) => {
-    if (!wanted.includes(lesson)) return before.get(lesson.slug) ?? [];
-    const { slug, title, summary, steps } = lesson;
+  /** The recording of a text, as a file of the course. */
+  const record = (text: string) => {
+    const name = `${path.basename(fileOf(text))}.mp3`;
+    copyFileSync(`${fileOf(text)}.mp3`, path.join(media, name));
+    return `media/${name}`;
+  };
+  const stepOf = (step: Step) => {
+    const narration = step.say.replace(/\s*\|\s*/g, "\n");
+    if (!step.quiz) {
+      const audioMs = Math.round(jobs.find((j) => j.step === step)!.props.length);
+      return { kind: "CARD", layout: "SCENE", title: step.title, narration, video: `media/${made.get(step)}`, audioMs };
+    }
+    const [question, because] = texts(step);
     return {
-      slug,
-      title,
-      summary,
-      steps: steps.map((step) => ({
-        kind: "CARD",
-        layout: "SCENE",
-        title: step.title,
-        narration: step.say.replace(/\s*\|\s*/g, "\n"),
-        video: `media/${made.get(step)}`,
-        audioMs: Math.round(jobs.find((j) => j.step === step)!.props.length),
-      })),
+      kind: "QUIZ",
+      title: step.title,
+      narration,
+      ...(step.scene && { image: `media/${made.get(step)}` }),
+      audio: record(question),
+      audioMs: Math.round(lengthOf(question)),
+      quiz: { ...step.quiz, audio: record(because) },
     };
-  });
+  };
+  type Made = { slug: string; steps: { layout?: string; kind?: string }[] };
+  type Target = { title: string; lessons: Made[] };
+  for (const { module, lessons } of planned) {
+    let target: Target = course.modules.find((m: Target) => m.title === module);
+    if (!target) course.modules.push((target = { title: module, lessons: [] }));
+    const before = new Map(target.lessons.map((l) => [l.slug, l]));
+    // Lessons that aren't from the plan, like the opening with the instructor on video, stay in front.
+    const own = target.lessons.filter((l) => l.steps.every((s) => s.layout !== "SCENE" && s.kind !== "QUIZ"));
+    target.lessons = [
+      ...own,
+      ...lessons.flatMap((lesson) => {
+        if (!wanted.includes(lesson)) return before.get(lesson.slug) ?? [];
+        const { slug, title, summary, passMark, steps } = lesson;
+        return { slug, title, summary, ...(passMark && { passMark }), steps: steps.map(stepOf) };
+      }),
+    ];
+  }
   writeFileSync(file, JSON.stringify(course, null, 2) + "\n");
   console.log(`Updated ${file}`);
 }

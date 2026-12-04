@@ -1,18 +1,26 @@
 import type { Metadata } from "next";
+import { Outfit } from "next/font/google";
 import Link from "next/link";
 import { Novi } from "@/components/novi/novi";
-import { ProductArt } from "@/components/product-art";
-import { PEAKS, PEAKS_VIEWBOX } from "@/lib/brand";
+import { SubjectIcon } from "@/components/subject-icon";
 import { listEnrolledCourses, suggestTopics } from "@/lib/courses";
 import { firstName } from "@/lib/first-name";
 import { listProducts, type Product } from "@/lib/products";
 import { requireUser } from "@/lib/session";
 import { hasVoice } from "@/lib/voice";
-import { MotionProvider, MotionToggle, ProductTile, ProductTiles } from "./product-tiles";
-import styles from "./products.module.css";
+import styles from "./library.module.css";
 
-export const metadata: Metadata = { title: "Products" };
+export const metadata: Metadata = { title: "Library" };
 
+/** For the names of the subjects. */
+const outfit = Outfit({ subsets: ["latin"] });
+
+const SECTIONS = [
+  { id: "COMPLIANCE", title: "Compliance", unit: "trainings" },
+  { id: "PRODUCT", title: "Product", unit: "products" },
+] as const;
+
+/** The library: compliance trainings on one side, and products on the other. */
 export default async function WelcomePage() {
   const user = await requireUser();
   const [enrolled, products, topics] = await Promise.all([
@@ -32,87 +40,70 @@ export default async function WelcomePage() {
   }
 
   return (
-    <MotionProvider>
-      <div className={styles.page}>
-        <section className="relative overflow-hidden bg-linear-to-r from-stage to-night text-white">
-          <div aria-hidden="true" className={`${styles.grid} absolute inset-0`} />
-          <svg
-            aria-hidden="true"
-            viewBox={PEAKS_VIEWBOX}
-            className="absolute right-72 -bottom-4 hidden w-40 fill-none stroke-glow/50 lg:block"
-            strokeWidth="5"
-          >
-            <path d={PEAKS} />
-          </svg>
-          <div className="relative flex items-center justify-between gap-4 px-4 py-3 sm:px-8 xl:px-10 [@media(min-height:48rem)]:py-5">
-            <div className="min-w-0 items-baseline gap-x-5 [@media(max-height:32rem)]:flex">
-              <h1 className="text-xl font-bold wrap-break-word sm:text-2xl [@media(min-height:48rem)]:sm:text-3xl">
-                Welcome, {name}
-              </h1>
-              <p className="text-sm text-pretty text-white/85 sm:text-base">
-                Choose a product, or tell NOVI what you want to learn.
-              </p>
-            </div>
-            <MotionToggle />
-          </div>
-        </section>
-
-        <section className="flex flex-1 flex-col px-3 py-2 sm:px-8 sm:py-4 xl:px-10 [@media(max-height:30rem)]:sm:py-2">
-          <h2 className="sr-only">Products</h2>
-          <ProductTiles>
-            {products.map((product) => {
-              const { id, slug, name, courses } = product;
-              const ready = courses.length > 0;
-              const progress = progressIn(product);
-              return (
-                <ProductTile key={id} ready={ready}>
-                  <div className={styles.picture}>
-                    <ProductArt slug={slug} />
-                  </div>
-                  <div>
-                    <h3 className={`${styles.name} font-bold wrap-break-word`}>
-                      <Link href={`/products/${slug}`} className="after:absolute after:inset-0">
-                        {name}
-                      </Link>
-                    </h3>
-                    <p
-                      className={`${styles.count} max-sm:sr-only ${ready ? "text-white/85" : "text-muted"}`}
-                    >
-                      {!ready
-                        ? "No courses yet"
-                        : `${courses.length} ${courses.length === 1 ? "course" : "courses"}`}
-                    </p>
-                    {ready && (
-                      <div className={`${styles.count} ${styles.progress}`}>
-                        <div
-                          role="progressbar"
-                          aria-label={`Your progress in ${name}`}
-                          aria-valuenow={progress}
-                          className={styles.track}
-                        >
-                          <div style={{ width: `${progress}%` }} />
-                        </div>
-                        <span aria-hidden="true">{progress}%</span>
+    <>
+      <h1 className="sr-only">Library</h1>
+      <div className={styles.library}>
+        {SECTIONS.map(({ id, title, unit }) => {
+          const items = products.filter((p) => p.section === id);
+          return (
+            <section key={id} aria-labelledby={id} className={styles.section}>
+              <div className={styles.heading}>
+                <h2 id={id} className="text-xl font-bold">
+                  {title}
+                </h2>
+                <p className="text-sm text-white/85">
+                  {items.length} {unit}
+                </p>
+              </div>
+              <ul className={styles.cards}>
+                {items.map((product) => {
+                  const { slug, name, courses } = product;
+                  const ready = courses.length > 0;
+                  const progress = progressIn(product);
+                  return (
+                    <li key={slug} className={styles.card} data-ready={ready}>
+                      <span className={styles.icon}>
+                        <SubjectIcon slug={slug} className="size-5.5" />
+                      </span>
+                      <div className="min-w-0 flex-1 leading-snug">
+                        <h3 className={`${outfit.className} ${styles.name} wrap-break-word`}>
+                          <Link href={`/products/${slug}`}>{name}</Link>
+                        </h3>
+                        {ready ? (
+                          <div className={styles.progress}>
+                            <div
+                              role="progressbar"
+                              aria-label={`Your progress in ${name}`}
+                              aria-valuenow={progress}
+                              className={styles.track}
+                            >
+                              <div style={{ width: `${progress}%` }} />
+                            </div>
+                            <span aria-hidden="true">{progress}%</span>
+                          </div>
+                        ) : (
+                          <p className="sr-only">No courses yet</p>
+                        )}
                       </div>
-                    )}
-                  </div>
-                </ProductTile>
-              );
-            })}
-          </ProductTiles>
-        </section>
-
-        <Novi
-          name={name}
-          naturalVoice={hasVoice()}
-          topics={topics}
-          vocabulary={[
-            ...products.flatMap((p) => [p.name, ...p.courses.map((c) => c.title)]),
-            ...topics,
-            "open enter start product course lesson",
-          ]}
-        />
+                    </li>
+                  );
+                })}
+              </ul>
+            </section>
+          );
+        })}
       </div>
-    </MotionProvider>
+
+      <Novi
+        name={name}
+        naturalVoice={hasVoice()}
+        topics={topics}
+        vocabulary={[
+          ...products.flatMap((p) => [p.name, ...p.courses.map((c) => c.title)]),
+          ...topics,
+          "open enter start library compliance product course lesson",
+        ]}
+      />
+    </>
   );
 }

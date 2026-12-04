@@ -1,3 +1,6 @@
+.player {
+  container-type: inline-size;
+}
 .player:fullscreen {
   display: flex;
   flex-direction: column;
@@ -11,6 +14,12 @@
   aspect-ratio: auto;
 }
 
+.stage,
+.fade {
+  background:
+    radial-gradient(60% 80% at 85% 0%, rgb(76 215 246 / 0.16), transparent),
+    linear-gradient(160deg, var(--color-stage), var(--color-night));
+}
 .stage {
   position: relative;
   isolation: isolate;
@@ -20,11 +29,17 @@
   max-height: max(15rem, calc(100dvh - 21rem));
   border-radius: 0.75rem;
   color: white;
-  background:
-    radial-gradient(60% 80% at 85% 0%, rgb(76 215 246 / 0.16), transparent),
-    linear-gradient(160deg, var(--color-stage), var(--color-night));
   container-type: size;
   user-select: none;
+}
+
+/* A question is at least as high as a video, and higher if it needs more space. */
+.stage[data-card="QUIZ"] {
+  overflow: clip;
+  min-height: min(56.25cqw, max(15rem, calc(100dvh - 21rem)));
+  max-height: none;
+  aspect-ratio: auto;
+  container-type: inline-size;
 }
 
 /* A step with words only. Sizes follow the stage, not the window. */
@@ -42,8 +57,8 @@
   justify-self: end;
 }
 /*
- * The instructor on video (wide, with them in the middle) has the full height, so that their hands are in it. They
- * are on the left, and the room behind them fades into the stage. With points they are further left.
+ * The instructor on video is in the left half, with the whole logo on the wall behind them, and the room fades into
+ * the stage. The video isn't as high as the stage: it's at the bottom, and the wall goes on above it, see .wall.
  */
 .video {
   position: absolute;
@@ -51,29 +66,68 @@
   object-fit: cover;
   object-position: 50% 0;
 }
-.video[data-shown] {
-  --video: min(100cqw, 100cqh * 16 / 9);
-  z-index: -1;
-  top: 50%;
-  left: calc(var(--video) * -0.24);
-  display: block;
-  width: var(--video);
-  aspect-ratio: 16 / 9;
-  transform: translateY(-50%);
-  mask-image: linear-gradient(to right, black 64%, rgb(0 0 0 / 0.3) 72%, transparent 80%);
+.video[data-shown],
+.wall,
+.fade,
+.card[data-video] {
+  --video: min(69cqw, 100cqh * 16 / 9);
+  --left: calc(var(--video) * -0.125);
 }
-.video[data-shown="POINTS"][data-full] {
-  left: calc(var(--video) * -0.12);
-  mask-image: linear-gradient(to right, black 66%, rgb(0 0 0 / 0.35) 77%, transparent 88%);
+.video[data-shown],
+.wall {
+  z-index: -1;
+  left: var(--left);
+  width: var(--video);
+}
+.video[data-shown] {
+  mask-image: linear-gradient(transparent 0.3%, black 2.2%);
+  top: auto;
+  bottom: 0;
+  display: block;
+  height: auto;
+  aspect-ratio: 16 / 9;
+}
+.wall {
+  /* The blur takes the grain out. It needs some space around it, and the end is behind the video. */
+  --height: calc(100cqh - var(--video) * 9 / 16 * 0.97 + 2rem);
+  position: absolute;
+  z-index: -2;
+  top: -2rem;
+  overflow: hidden;
+  height: calc(var(--height) + 2rem);
+  background: #cfcabd;
+  filter: blur(0.75rem);
+}
+/* Its first row is dark and the hair starts at 3%, so this is the strip from 1.2% to 2.4%. */
+.wall video {
+  position: absolute;
+  top: calc(var(--height) * -1 - 2rem);
+  left: 0;
+  width: 100%;
+  max-width: none;
+  height: calc((var(--height) + 2rem) / 0.012);
+  object-fit: fill;
+}
+/* The stage again, over the right edge of the video and the wall. */
+.fade {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  mask-image: linear-gradient(
+    to right,
+    transparent calc(var(--left) + var(--video) * 0.85),
+    rgb(0 0 0 / 0.7) calc(var(--left) + var(--video) * 0.92),
+    black calc(var(--left) + var(--video) * 0.98)
+  );
 }
 .video[data-shown="CHAIN"],
 .video[data-shown="CYCLE"],
 .video[data-shown="GRID"] {
   z-index: auto;
   top: 4cqh;
+  bottom: auto;
   left: 4cqw;
   width: clamp(2.5rem, 6.5cqw, 5.5rem);
-  transform: none;
   aspect-ratio: 1;
   border-radius: 50%;
   mask-image: none;
@@ -87,7 +141,6 @@
   width: 100%;
   height: 100%;
   object-fit: contain;
-  transform: none;
   mask-image: none;
 }
 .last {
@@ -104,22 +157,27 @@
   opacity: 1;
   transition: none;
 }
-.card[data-video] {
-  --video: min(100cqw, 100cqh * 16 / 9);
-  display: flex;
-  padding: 3cqh 3cqw 3cqh calc(var(--video) * 0.665);
+.words {
+  min-width: 0;
 }
-.card[data-video="side"] {
-  padding-left: calc(var(--video) * 0.54);
+/* Words beside the video fill the other half: --room is how wide that is. */
+.card[data-video] {
+  --start: calc(var(--left) + var(--video) * 0.955);
+  --room: calc(100cqw - var(--start) - 3cqw);
+  display: flex;
+  padding: 3cqh 3cqw 3cqh var(--start);
 }
 .card[data-video] .presenter {
   display: none;
 }
 .card[data-video="full"] .cardTitle {
-  font-size: clamp(1.1rem, calc(var(--video) * 0.058), 4.5rem);
+  font-size: max(1.1rem, min(var(--room) * 0.15, 17cqh));
+}
+.card[data-video="full"] .cardNote {
+  font-size: max(0.8rem, min(var(--room) * 0.058, 6.5cqh));
 }
 .card[data-video="side"] .cardTitle {
-  font-size: clamp(1.1rem, calc(var(--video) * 0.044), 3.25rem);
+  font-size: max(1.1rem, min(var(--room) * 0.092, 10.5cqh));
 }
 .portrait {
   display: grid;
@@ -190,6 +248,29 @@
 .points li {
   position: relative;
   padding-left: 1.5em;
+}
+.card[data-video="side"] .points {
+  gap: 2.4cqh;
+  font-size: max(0.8rem, min(var(--room) * 0.0485, 37cqh / var(--count)));
+  line-height: 1.2;
+}
+/* Up to five points have their descriptions on a line of their own. */
+@media (min-width: 40.01rem) {
+  .card[data-video="side"] .points[data-few] {
+    font-size: max(0.8rem, min(var(--room) * 0.06, 7.2cqh, 26.5cqh / var(--count)));
+  }
+  .points[data-few] strong,
+  .points[data-few] .description {
+    display: block;
+  }
+  .points[data-few] .description {
+    margin-top: 0.1em;
+    color: rgb(255 255 255 / 0.85);
+    font-size: 0.84em;
+  }
+  .points[data-few] .dash {
+    display: none;
+  }
 }
 /* Bullets and the parts of a diagram arrive when the instructor mentions them. */
 .points li,
@@ -386,18 +467,31 @@
     aspect-ratio: 4 / 5;
   }
   /* The instructor is above the points. */
+  .video[data-shown="POINTS"]:not([data-full]),
+  .card[data-video="side"] {
+    --video: 100cqw;
+  }
   .video[data-shown="POINTS"]:not([data-full]) {
     top: 0;
+    bottom: auto;
     left: 0;
-    transform: none;
     mask-image: linear-gradient(black 80%, transparent);
+  }
+  .wall:not([data-full]),
+  .wall:not([data-full]) + .fade {
+    display: none;
   }
   .card[data-video="side"] {
     align-items: start;
     padding: calc(var(--video) * 9 / 16 + 1cqh) 5cqw 3cqh;
   }
+  .card[data-video="side"] .cardTitle {
+    font-size: max(1.1rem, 6.6cqw);
+  }
   .card[data-video="side"] .points {
+    gap: 1.6cqh;
     margin-top: 2cqh;
+    font-size: max(0.8rem, min(4.5cqw, 17cqh / var(--count)));
   }
   .diagram {
     --text: clamp(0.72rem, 3.5cqw, 1rem);
@@ -543,6 +637,25 @@
   background: rgb(9 18 48 / 0.94);
   animation: appear 0.3s;
 }
+/* Coloured paper for someone who has passed. */
+.confetti {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.confetti i {
+  position: absolute;
+  top: -1rem;
+  width: 0.6rem;
+  height: 1rem;
+  border-radius: 2px;
+  animation: confetti 3.2s linear forwards;
+}
+.medal {
+  width: clamp(3.5rem, 16cqw, 7rem);
+  animation: medal 0.7s;
+}
 .start {
   position: absolute;
   inset: 0;
@@ -585,6 +698,21 @@
     opacity: 0;
   }
 }
+@keyframes confetti {
+  to {
+    translate: 3rem 48rem;
+    rotate: 3turn 1 0.4 0.3;
+  }
+}
+@keyframes medal {
+  from {
+    opacity: 0;
+    scale: 0.3;
+  }
+  60% {
+    scale: 1.15;
+  }
+}
 @keyframes fade {
   to {
     opacity: 0;
@@ -600,6 +728,10 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
+  .confetti {
+    display: none;
+  }
+  .medal,
   .picture,
   .pointer,
   .target,

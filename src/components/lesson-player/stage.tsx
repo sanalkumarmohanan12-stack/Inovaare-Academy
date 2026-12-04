@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Diagram, mentions } from "./diagram";
+import { Diagram, mentions, nameOf } from "./diagram";
 import { fitScreenshot, zoomTo, type Step } from "./geometry";
 import { Portrait, type Instructor } from "./portrait";
 import styles from "./player.module.css";
@@ -28,13 +28,16 @@ type Props = {
   onTry?: (hit: boolean) => void;
   /** The video after this one, to load it early. */
   next?: string | null;
+  /** Takes the place of the picture or the card. */
+  question?: React.ReactNode;
   children?: React.ReactNode;
 };
 
 export function Stage(props: Props) {
-  const { step, media, next, children } = props;
+  const { step, media, next, question, children } = props;
   const ref = useRef<HTMLDivElement>(null);
   const last = useRef<HTMLCanvasElement>(null);
+  const beside = step.video && !step.screenshot && step.layout === "POINTS";
   const [size, setSize] = useState({ width: 0, height: 0 });
 
   useEffect(() => {
@@ -45,11 +48,16 @@ export function Stage(props: Props) {
     return () => observer.disconnect();
   }, []);
 
-  // From scene to scene, the last picture stays until the next video is there, and then it fades.
+  // The stage is higher than the video. The top of the wall is stretched to fill the rest. It's a video too, because
+  // browsers don't give a picture of a video quite the same colours. One is enough for the lesson.
+  const [wall, setWall] = useState<string | null>(null);
+  if (beside && !wall) setWall(step.video);
+
+  // From video to video, the last picture stays until the next video is there, and then it fades.
   const keep = (event: React.SyntheticEvent<HTMLVideoElement>) => {
     const video = event.currentTarget;
     const canvas = last.current;
-    if (step.layout !== "SCENE" || !canvas || video.readyState < 2) return;
+    if (!canvas || video.readyState < 2) return;
     canvas.width = video.videoWidth;
     canvas.height = video.videoHeight;
     canvas.getContext("2d")?.drawImage(video, 0, 0);
@@ -57,13 +65,17 @@ export function Stage(props: Props) {
   const hold = (on: boolean) => last.current?.toggleAttribute("data-held", on);
 
   return (
-    <div ref={ref} className={styles.stage} data-card={step.screenshot ? undefined : step.layout}>
-      {step.screenshot ? (
-        size.width > 0 && <Screenshot {...props} shot={step.screenshot} size={size} />
-      ) : (
-        // A scene is all video.
-        step.layout !== "SCENE" && <Card key={step.id} {...props} />
-      )}
+    <div
+      ref={ref}
+      className={styles.stage}
+      data-card={question ? "QUIZ" : step.screenshot ? undefined : step.layout}
+    >
+      {question
+        ? question
+        : step.screenshot
+          ? size.width > 0 && <Screenshot {...props} shot={step.screenshot} size={size} />
+          : // A scene is all video.
+            step.layout !== "SCENE" && <Card key={step.id} {...props} />}
       {/* Always the same element, see useNarration. The caption below the stage has the same words. */}
       <video
         {...media}
@@ -87,7 +99,26 @@ export function Stage(props: Props) {
           media.onError?.(event);
         }}
       />
-      {step.layout === "SCENE" && <canvas ref={last} aria-hidden="true" className={styles.last} />}
+      {(beside || step.layout === "SCENE") && (
+        <canvas
+          key={step.layout}
+          ref={last}
+          aria-hidden="true"
+          className={beside ? `${styles.video} ${styles.last}` : styles.last}
+          data-shown={beside ? step.layout : undefined}
+          data-full={step.bullets.length === 0 ? "" : undefined}
+        />
+      )}
+      {beside && (
+        <div
+          aria-hidden="true"
+          className={styles.wall}
+          data-full={step.bullets.length === 0 ? "" : undefined}
+        >
+          {wall && <video src={wall} preload="auto" muted playsInline tabIndex={-1} />}
+        </div>
+      )}
+      {beside && <div className={styles.fade} />}
       {next && <video key={next} src={next} preload="auto" muted hidden />}
       {children}
     </div>
@@ -122,24 +153,40 @@ function Card({ step, instructor, role, speaking, heard }: Props) {
           </>
         )}
       </div>
-      <div className="min-w-0">
+      <div className={styles.words}>
         {role && <p className={styles.role}>{role}</p>}
         <h2 className={styles.cardTitle}>{step.title}</h2>
         {step.note && <p className={styles.cardNote}>{step.note}</p>}
         {step.bullets.length > 0 && (
-          <ul className={styles.points}>
+          <ul
+            className={styles.points}
+            data-few={step.video && step.bullets.length <= 5 ? "" : undefined}
+            style={{ ["--count" as string]: step.bullets.length }}
+          >
             {step.bullets.map((point, i) => (
               <li
                 key={point}
                 data-shown={heard === null || heard >= times[i] - 0.03 ? "" : undefined}
               >
-                {point}
+                <Point text={point} />
               </li>
             ))}
           </ul>
         )}
       </div>
     </div>
+  );
+}
+
+function Point({ text }: { text: string }) {
+  const { name, description } = nameOf(text);
+  if (!description) return text;
+  return (
+    <>
+      <strong>{name}</strong>
+      <span className={styles.dash}> – </span>
+      <span className={styles.description}>{description}</span>
+    </>
   );
 }
 

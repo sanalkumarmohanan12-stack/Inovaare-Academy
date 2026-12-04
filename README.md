@@ -1,6 +1,6 @@
-# Inovaare Elavate
+# Inovaare Elevate
 
-Instructor-led product training. Each lesson walks through the real screens of an Inovaare product: in
+Instructor-led compliance and product training. Each lesson walks through the real screens of an Inovaare product: in
 **Watch** an AI instructor explains every step, and in **Try it** learners make each click themselves.
 With a HeyGen LiveAvatar key, the instructor also joins on video and answers questions.
 
@@ -30,15 +30,16 @@ To put it online, see [docs/hosting.md](docs/hosting.md): Vercel for the pilot, 
 
 Without a key, everything else works. Lessons play with their recordings, or the browser's own voice.
 
-## Products and courses
+## The library
 
-After sign-in, people see the Inovaare products. Choosing one opens its training: all topics on the left, and
+After sign-in, people see the library. It has two sections: Compliance, with the trainings employees need, such as
+HIPAA, and Product, with the Inovaare products. Choosing one opens its training: all topics on the left, and
 the chosen topic's video on the right. The topics start with the instructor, then the subject and the product in
-brief, then the product walkthrough. People come back to the first topic they haven't completed. The `add_products`
-migration adds the products. To rename, reorder or add one, edit the `product` table (`npm run db:studio`).
-Every course belongs to a product. A new product shows a
-folder until you describe its animated icon in `src/components/product-art.tsx`. The pictures in
-`public/product-icons` are Microsoft Fluent Emoji (MIT licence).
+brief, then the product walkthrough. People come back to the first topic they haven't completed. Both
+kinds are rows of the `product` table, and `section` says which kind. The migrations `add_products` and
+`add_library_sections` add them. To rename, reorder or add one, edit the table (`npm run db:studio`).
+Every course belongs to one of them. A new one shows a
+book until you choose its icon in `src/components/subject-icon.tsx`.
 
 ## Training content
 
@@ -58,7 +59,13 @@ the voice and the credits, and `sample` makes a short sample to listen to.
 A card can have a `video` of the instructor, such as a HeyGen clip, instead of `audio`. Make the
 file small first (macOS): `swift scripts/compress-video.swift in.mp4 out.mp4`.
 
-The animated lessons (layout `SCENE`) are made in [`video/`](video/README.md), with Remotion and the free voice.
+The animated lessons (layout `SCENE`) are made in [`video/`](video/README.md), with Remotion and the free voice. It has
+two styles: panels, as in Delegation Oversight, and cartoons, as in the HIPAA training.
+
+A step can also be a question (`QUIZ`): choose answers, sort cards into two groups, or find places in a picture.
+`src/lib/quiz.ts` has the format. The server keeps the answers until the learner has answered, and NOVI doesn't
+read the questions. A lesson with a `passMark` is an assessment. Only the first answer to each question counts, every try
+is a row in `quiz_attempt`, and the lesson is complete when the learner has passed. People can try again at any time.
 
 An instructor is a folder with an `instructor.json` (slug, name, title, persona and photo). Import it the same way,
 before the courses that name it. The instructor teaches the lessons. NOVI is only the robot helper in the corner.
@@ -69,7 +76,7 @@ yourself. Only signed-in people can open the files.
 
 ## Turn on NOVI's answers
 
-NOVI, the robot on the products page, greets people after sign-in, listens, and answers aloud. It is also in each
+NOVI, the robot in the library, greets people after sign-in, listens, and answers aloud. It is also in each
 product's training, where it only talks about that product. `src/lib/novi-scope.ts` sets that limit. There, NOVI
 and the lesson never talk at the same time: one stops when the other starts.
 When people go quiet it waits for "Hey NOVI" (or a sound-alike, such as "hey movie"), then answers.
@@ -117,7 +124,7 @@ administrator on a different email domain in case the IDP is unavailable.
 | `src/lib/auth.ts`, `src/lib/session.ts` | Sign-in and the current user |
 | `src/lib/company-sso.ts` | Company IDP settings and email domains |
 | `src/app/(auth)/` | Sign-in and sign-up pages |
-| `src/app/(app)/welcome/` | Products page (the first page after sign-in) |
+| `src/app/(app)/welcome/` | The library (the first page after sign-in) |
 | `src/app/(app)/products/[slug]/` | One product's training: topics on the left, the chosen topic on the right |
 | `src/components/topics.tsx` | The topics panel |
 | `src/lib/products.ts` | Product queries, and how NOVI recognises a product's name |

@@ -1,0 +1,426 @@
+/* A question on the stage. Its colours are those of the videos. Sizes follow the stage, which is the container. */
+.question {
+  display: flex;
+  min-height: inherit;
+  flex-direction: column;
+  gap: clamp(0.75rem, 1.6cqw, 1.4rem);
+  padding: clamp(0.9rem, 2.4cqw, 2.25rem);
+  background: #0e2350;
+  color: #f3f7ff;
+  font-size: clamp(1rem, 1.75cqw, 1.5rem);
+  line-height: 1.3;
+  animation: appear 0.35s;
+}
+.question button {
+  cursor: pointer;
+}
+.question button:focus-visible {
+  outline: 3px solid var(--color-glow);
+  outline-offset: 2px;
+}
+.question [aria-disabled],
+.question button:disabled {
+  cursor: default;
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  gap: clamp(0.75rem, 1.8cqw, 1.75rem);
+}
+.head > div:first-child {
+  flex: none;
+  width: clamp(3rem, 7cqw, 5.75rem);
+  font-size: clamp(0.45rem, 0.8cqw, 0.7rem);
+}
+.label {
+  color: #ffc65c;
+  font-size: 0.85em;
+  font-weight: 700;
+}
+.head h2 {
+  font-size: clamp(1.2rem, 2.5cqw, 2.1rem);
+  font-weight: 700;
+  line-height: 1.18;
+  text-wrap: balance;
+}
+
+.body {
+  display: grid;
+  flex: 1;
+  align-items: center;
+  gap: clamp(0.75rem, 2cqw, 2rem);
+}
+.picture {
+  width: 100%;
+  border-radius: 1rem;
+  box-shadow: 0 0 0 4px rgb(255 255 255 / 0.14);
+}
+
+.options {
+  display: grid;
+  gap: 0.6em;
+}
+.options button {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 0.8em;
+  border: 2px solid #3d5d9c;
+  border-radius: 0.8em;
+  padding: 0.65em 0.9em;
+  background: #1a3570;
+  font-weight: 600;
+  text-align: left;
+  transition:
+    background-color 0.15s,
+    border-color 0.15s,
+    translate 0.15s;
+}
+.options button:not([aria-disabled]):hover {
+  border-color: #82b4ff;
+  translate: 0.2em 0;
+}
+.options button[aria-pressed="true"] {
+  border-color: var(--color-glow);
+  background: #24509f;
+}
+.options button[data-mark="right"] {
+  border-color: #5fd690;
+  background: #17555a;
+}
+.options button[data-mark="wrong"] {
+  border-color: #ff8585;
+  background: #55294a;
+}
+.options button[data-mark="other"] {
+  opacity: 0.6;
+}
+.letter {
+  display: grid;
+  flex: none;
+  width: 1.9em;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: rgb(255 255 255 / 0.14);
+  font-weight: 750;
+  place-items: center;
+}
+.letter[data-square] {
+  border-radius: 0.45em;
+}
+[aria-pressed="true"] > .letter {
+  background: var(--color-glow);
+  color: var(--color-night);
+}
+[data-mark] > .letter {
+  background: none;
+}
+.letter .mark {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+}
+
+.mark {
+  display: inline-block;
+  flex: none;
+  width: 1.25em;
+  height: 1.25em;
+  margin-right: 0.45em;
+  vertical-align: -0.25em;
+  fill: #e04a4f;
+  animation: pop 0.4s;
+}
+.mark[data-right] {
+  fill: #22a565;
+}
+.mark path {
+  fill: none;
+  stroke: white;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.sort {
+  display: grid;
+  gap: clamp(0.75rem, 1.6cqw, 1.4rem);
+}
+.deck {
+  display: grid;
+  min-height: 4.6em;
+  place-items: center;
+}
+.card {
+  z-index: 1;
+  border-radius: 0.8em;
+  padding: 0.7em 1.4em 0.8em;
+  background: white;
+  box-shadow: 0 0.6em 1.4em rgb(4 11 34 / 0.45);
+  color: #14224a;
+  cursor: grab;
+  font-size: 1.1em;
+  font-weight: 700;
+  text-align: center;
+  text-wrap: balance;
+  touch-action: none;
+  animation: pop 0.3s;
+}
+.card:active {
+  cursor: grabbing;
+}
+.card span {
+  display: block;
+  color: #51607a;
+  font-size: 0.72em;
+  font-weight: 600;
+}
+.groups {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: clamp(0.5rem, 2cqw, 2rem);
+}
+.groups section {
+  position: relative;
+  min-height: 9.5em;
+  border: 2px dashed #5d80c4;
+  border-radius: 1em;
+  padding: 0.7em;
+  background: #15306a;
+  transition: background-color 0.15s;
+}
+.groups section:first-child {
+  --tone: #3fd0d6;
+}
+.groups section:last-child {
+  --tone: #f7b84a;
+}
+.groups section[data-over],
+.groups section:has(h3 button:hover) {
+  border-color: var(--tone);
+  background: #21458f;
+}
+.groups h3 {
+  color: var(--tone);
+  font-size: 1.08em;
+  font-weight: 750;
+  text-align: center;
+}
+/* The whole group is the button, but cards in it can still be clicked. */
+.groups h3 button::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+.groups ul {
+  display: grid;
+  gap: 0.4em;
+  margin-top: 0.5em;
+}
+.groups li button {
+  position: relative;
+  display: flex;
+  width: 100%;
+  border: 1px solid #3d5d9c;
+  border-radius: 0.6em;
+  padding: 0.4em 0.65em;
+  background: #1f4189;
+  font-size: 0.86em;
+  text-align: left;
+  animation: pop 0.25s;
+}
+.groups li button[data-mark="right"] {
+  border-color: #5fd690;
+  background: #17555a;
+}
+.groups li button[data-mark="wrong"] {
+  border-color: #ff8585;
+  background: #55294a;
+}
+.groups em {
+  color: #ffdf9f;
+  font-weight: 700;
+  font-style: normal;
+}
+
+.spot {
+  display: grid;
+  gap: clamp(0.75rem, 1.6cqw, 1.5rem);
+}
+.scene {
+  position: relative;
+  overflow: hidden;
+  width: 100%;
+  border-radius: 1rem;
+  box-shadow: 0 0 0 4px rgb(255 255 255 / 0.14);
+  cursor: crosshair;
+}
+.scene img {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.scene button {
+  position: absolute;
+  border-radius: 0.8em;
+}
+.scene button:not([data-found]) {
+  cursor: crosshair;
+}
+.scene button[data-found] {
+  border: 5px solid #22a565;
+  background: rgb(34 165 101 / 0.16);
+  animation: pop 0.35s;
+}
+.scene b,
+.found b {
+  display: grid;
+  flex: none;
+  width: 1.7em;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: #22a565;
+  color: white;
+  font-weight: 750;
+  place-items: center;
+}
+.scene b {
+  position: absolute;
+  top: -0.2em;
+  left: -0.2em;
+}
+.miss {
+  position: absolute;
+  border-radius: 99px;
+  padding: 0.2em 0.8em;
+  background: #14224a;
+  font-size: 0.85em;
+  font-weight: 650;
+  translate: -50% -120%;
+  white-space: nowrap;
+  pointer-events: none;
+  animation: rise 1.1s forwards;
+}
+.found {
+  display: grid;
+  align-content: center;
+  gap: 0.45em;
+  font-size: 0.86em;
+}
+.found li {
+  display: flex;
+  align-items: center;
+  gap: 0.7em;
+  border: 2px solid #2b4783;
+  border-radius: 0.7em;
+  padding: 0.4em 0.7em;
+  color: #b6c8e8;
+}
+.found li:not([data-found]) b {
+  background: #2b4783;
+}
+.found li[data-found] {
+  background: #17474f;
+  border-color: #2e8f6e;
+  color: #f3f7ff;
+}
+.found li[data-latest] {
+  border-color: #5fd690;
+  animation: pop 0.35s;
+}
+
+.foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.8em 1.5em;
+  border-radius: 1em;
+  color: #b6c8e8;
+}
+.foot > div {
+  flex: 1 1 16em;
+}
+.foot[data-correct] {
+  border: 2px solid #f7b84a;
+  padding: 0.7em 0.9em;
+  background: #40394a;
+  color: #f3f7ff;
+  animation: appear 0.4s;
+}
+.foot[data-correct="true"] {
+  border-color: #5fd690;
+  background: #17474f;
+}
+.foot strong {
+  font-size: 1.08em;
+}
+.go,
+.help {
+  min-height: 2.75rem;
+  border-radius: 0.7em;
+  padding: 0.45em 1.4em;
+  font-weight: 750;
+  transition:
+    background-color 0.15s,
+    opacity 0.15s;
+}
+.go {
+  background: var(--color-glow);
+  color: var(--color-night);
+}
+.go:not(:disabled):hover {
+  background: #8fe8fb;
+}
+.go:disabled {
+  opacity: 0.4;
+}
+.help {
+  border: 2px solid #5d80c4;
+}
+.help:hover {
+  background: #21458f;
+}
+
+@container (width >= 44rem) {
+  .question[data-type="choice"][data-picture] .body {
+    grid-template-columns: minmax(0, 0.95fr) minmax(0, 1fr);
+  }
+  .spot {
+    grid-template-columns: minmax(0, 1.9fr) minmax(0, 1fr);
+    align-items: center;
+  }
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes pop {
+  from {
+    opacity: 0;
+    scale: 0.8;
+  }
+  60% {
+    scale: 1.04;
+  }
+}
+@keyframes rise {
+  30% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+    translate: -50% -200%;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .question,
+  .question * {
+    animation-duration: 0.01s;
+    transition: none;
+  }
+}

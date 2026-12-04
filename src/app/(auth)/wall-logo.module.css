@@ -1,0 +1,109 @@
+.wall {
+  --x: 0;
+  --y: 0;
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-rows: auto 1fr;
+  justify-items: center;
+  padding-top: clamp(2.5rem, 11vh, 7.5rem);
+  container-type: inline-size;
+}
+.shapes {
+  position: absolute;
+  width: 0;
+  height: 0;
+}
+
+.logo {
+  position: relative;
+  width: 86cqw;
+  aspect-ratio: 9190 / 2700;
+}
+.logo svg {
+  position: absolute;
+  inset: 0;
+  overflow: visible;
+}
+
+/*
+ * The fronts stay straight. The slices behind them are each a little further to the right and
+ * down, which shows the thickness. --z is 0 at the wall and 1 at the front. Lengths are in the
+ * units of the drawing. The colors come from the slice.
+ */
+.peaks,
+.letters,
+.name {
+  --back: calc(1 - var(--z));
+  transform: translate(
+    calc(var(--back) * var(--depth) * (1px - var(--x) * 0.35px)),
+    calc(var(--back) * var(--depth) * (0.85px - var(--y) * 0.3px))
+  );
+  transition: transform 0.3s ease-out;
+}
+/* The official shape, and less deep, so the gaps between the mountains stay open. */
+.peaks {
+  --depth: 34;
+  fill: var(--red);
+}
+/* The stroke makes the letters thicker than in the official logo. */
+.letters {
+  --depth: 82;
+  fill: var(--blue);
+  stroke: var(--blue);
+  stroke-width: 24px;
+}
+.registered {
+  fill: var(--gray);
+}
+.name {
+  --depth: 74;
+  fill: var(--navy);
+  font-family: var(--font-source-sans);
+  font-size: 1500px;
+  font-weight: 600;
+  letter-spacing: 0.035em;
+  text-anchor: middle;
+}
+
+/* The thickness, which shows through the front. It lets more light through towards the wall. */
+.body {
+  opacity: 0.72;
+}
+.side {
+  --red: color-mix(in srgb, #a82626 calc(var(--z) * 100%), #f58a84);
+  --blue: color-mix(in srgb, #022f96 calc(var(--z) * 100%), #6b9bff);
+  --navy: color-mix(in srgb, #0c1a56 calc(var(--z) * 100%), #7a92da);
+  --gray: transparent; /* too thin to be solid */
+}
+.face {
+  --red: url("#glass-red");
+  --blue: url("#glass-blue");
+  --navy: url("#glass-navy");
+  --gray: #7c8494;
+}
+/* The shadows on the wall have the color of the glass: a clear one close to the letters, and a soft one further away. */
+.near,
+.far {
+  --red: #d23b3b;
+  --blue: #1a55d6;
+  --navy: #2b469c;
+  --gray: transparent;
+}
+.near {
+  translate: 0.7cqw 0.8cqw;
+  filter: blur(0.45cqw);
+  opacity: 0.42;
+}
+.far {
+  translate: 2.4cqw 3.4cqw;
+  filter: blur(1.7cqw);
+  opacity: 0.32;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wall {
+    --x: 0 !important;
+    --y: 0 !important;
+  }
+}

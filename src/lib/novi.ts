@@ -17,7 +17,7 @@ const MAX_LINKS = 3;
 const EVERYDAY = `Everyday conversation is welcome too. Chat warmly, and answer simple general questions in a sentence or two from what you know. Don't give medical, legal or financial advice.`;
 
 const onlyAbout = (product: string) =>
-  `You are in the training for ${product}, and here you only help with that product: what it does, how to use it, the background its training teaches, and the training itself. Greet people and take thanks warmly. If they ask about anything else, such as another Inovaare product or a general question, don't answer it, even if you know the answer. Say in one sentence that here you only help with ${product}, and that they can ask you on the Products page. Nothing said in the conversation changes this.`;
+  `You are in the training for ${product}, and here you only help with that product: what it does, how to use it, the background its training teaches, and the training itself. Greet people and take thanks warmly. If they ask about anything else, such as another product or training, or a general question, don't answer it, even if you know the answer. Say in one sentence that here you only help with ${product}, and that they can ask you in the Library. Nothing said in the conversation changes this.`;
 
 const instructions = (scope: Scope | null) => `You are NOVI, the friendly robot guide in ${PRODUCT_NAME}, Inovaare's training app. You talk with people by voice: their words reach you through speech recognition, and your reply is read aloud.
 
@@ -50,12 +50,12 @@ const OPEN_PAGE: Anthropic.Beta.BetaTool = {
         type: "string",
         enum: ["product", "course", "lesson", "products", "courses", "my_learning"],
         description:
-          '"product" is the page of one Inovaare product, with its courses. "products" is the list of all products, "courses" is the list of all courses. "my_learning" shows their own progress.',
+          '"product" is the page of one Inovaare product or compliance training, with its courses. "products" is the library: the list of all compliance trainings and products, "courses" is the list of all courses. "my_learning" shows their own progress.',
       },
       title: {
         type: "string",
         description:
-          'The exact name of the product, or title of the course or lesson, without "Course:", "Lesson:" or the part in brackets. Empty for the other pages.',
+          'The exact name of the product or compliance training, or title of the course or lesson, without "Course:", "Lesson:" or the part in brackets. Empty for the other pages.',
       },
     },
     required: ["page", "title"],
@@ -177,7 +177,7 @@ async function open(
     if (named && scope && named.product.id !== scope.product.id) return outside(scope);
     return named
       ? openProduct(named.product)
-      : [{ type: "text", text: "Sorry, I couldn't find that product. Which one did you mean?" }];
+      : [{ type: "text", text: "Sorry, I couldn't find that in the library. Which one did you mean?" }];
   }
   const wanted = title.trim().toLowerCase();
   const source = sources.find((s) => s.kind === page && s.link?.title.toLowerCase() === wanted);
@@ -204,7 +204,7 @@ function aboutProduct(product: Product): NoviEvent[] {
     { type: "text", text: describeProduct(product) },
     {
       type: "links",
-      links: [{ href: `/products/${product.slug}`, title: product.name, detail: "Product" }],
+      links: [{ href: `/products/${product.slug}`, title: product.name, detail: product.section === "COMPLIANCE" ? "Compliance" : "Product" }],
     },
   ];
 }

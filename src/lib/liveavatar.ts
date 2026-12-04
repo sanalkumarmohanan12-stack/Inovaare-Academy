@@ -80,6 +80,7 @@ function buildContext(lesson: LearnerLesson) {
   const { course } = lesson.module;
   const { instructor } = course;
   const material = lesson.sections
+    .filter((s) => s.kind !== "QUIZ") // The instructor shouldn't give the answers.
     .map((s, i) => `${i + 1}. ${stepText(s)}`)
     .join("\n\n");
 

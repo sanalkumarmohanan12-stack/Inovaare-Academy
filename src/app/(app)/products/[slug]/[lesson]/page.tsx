@@ -1,10 +1,12 @@
 import { notFound } from "next/navigation";
-import { completeLesson } from "@/app/actions";
+import { answerQuestion, completeLesson } from "@/app/actions";
 import type { Step } from "@/components/lesson-player/geometry";
 import { LessonPlayer } from "@/components/lesson-player/player";
+import { getAttempts } from "@/lib/assessment";
 import { PRODUCT_NAME } from "@/lib/brand";
 import { getLessonForLearner, getOutline, lessonsIn } from "@/lib/courses";
 import { getLiveAvatarConfig } from "@/lib/liveavatar";
+import { quizSchema, viewOf } from "@/lib/quiz";
 import { requireUser } from "@/lib/session";
 
 export default async function TopicPage({ params }: PageProps<"/products/[slug]/[lesson]">) {
@@ -19,6 +21,8 @@ export default async function TopicPage({ params }: PageProps<"/products/[slug]/
   if (!lesson || position === -1) notFound();
 
   const { course } = lesson.module;
+  const attempts = lesson.passMark ? await getAttempts(lesson.id, user.id) : null;
+  const passed = attempts?.passed;
   const config = getLiveAvatarConfig();
   const media = (name: string) => `/api/media/${name}`;
   const steps = lesson.sections.map((s): Step => ({
@@ -36,6 +40,7 @@ export default async function TopicPage({ params }: PageProps<"/products/[slug]/
     target: s.target.length === 4 ? (s.target as Step["target"]) : null,
     audio: s.audio && media(s.audio),
     video: s.video && media(s.video),
+    quiz: s.quiz ? viewOf(quizSchema.parse(s.quiz)) : null,
   }));
 
   return (
@@ -55,6 +60,14 @@ export default async function TopicPage({ params }: PageProps<"/products/[slug]/
         </p>
       </div>
 
+      {passed && (
+        <p className="mt-2 w-fit rounded-lg border border-line bg-surface px-3 py-1.5">
+          <strong>You have passed</strong> with {passed.correct} of {passed.total} correct answers,
+          on{" "}
+          {passed.finishedAt!.toLocaleDateString("en-US", { dateStyle: "long", timeZone: "UTC" })}.
+        </p>
+      )}
+
       {steps.length > 0 ? (
         <LessonPlayer
           key={lesson.id}
@@ -68,6 +81,13 @@ export default async function TopicPage({ params }: PageProps<"/products/[slug]/
           live={!config ? "off" : config.sandbox ? "sandbox" : "live"}
           complete={completeLesson.bind(null, lesson.id)}
           completed={lesson.progress.length > 0}
+          answer={answerQuestion.bind(null, lesson.id)}
+          passMark={lesson.passMark}
+          answered={Object.fromEntries(
+            lesson.sections
+              .filter((s) => attempts && s.order in attempts.answers)
+              .map((s) => [s.id, attempts!.answers[s.order]]),
+          )}
           next={lessons[position + 1]?.title ?? null}
         />
       ) : (

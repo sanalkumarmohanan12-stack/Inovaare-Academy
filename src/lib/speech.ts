@@ -183,7 +183,7 @@ function likeliest(guesses: string[], known: Set<string>) {
  * "Inovare" and "Innovair" with a long "aaa", just like "Inovaare", so this ends in a real word.
  */
 const speakable = (text: string) =>
-  text.replace(/Inovaare/gi, "Innov air").replace(/Elavate/gi, "Elevate").replace(/NOVI/g, "Novi");
+  text.replace(/Inovaare/gi, "Innov air").replace(/NOVI/g, "Novi");
 
 /** Speaks sentences one after another, so a reply can start before all of it has arrived. */
 export function createSpeaker(signal: AbortSignal, onStart: () => void, rate = 1) {

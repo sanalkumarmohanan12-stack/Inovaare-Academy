@@ -2,7 +2,7 @@
 import re
 
 WORDS = [
-    (r"Inovaare", "Innov air"), (r"Elavate", "Elevate"), (r"\bNOVI\b", "Novee"),
+    (r"Inovaare", "Innov air"), (r"\bNOVI\b", "Novee"),
     (r"\bPre-Del\b", "Pre-Dell"), (r"\bDO Task\b", "D.O. Task"),
     (r"\bCAPs\b", "caps"), (r"\bCAP\b", "cap"), (r" – ", ", "),
 ]

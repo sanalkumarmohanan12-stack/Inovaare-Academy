@@ -13,7 +13,6 @@ export const hasVoice = () =>
 /** Spellings that make the voice say our words correctly, as in scripts/record-narration.py. */
 const SPELLINGS: [RegExp, string][] = [
   [/Inovaare/g, "Innov air"],
-  [/Elavate/g, "Elevate"],
   [/\bNOVI\b/g, "Novee"],
   [/\bPre-Del\b/g, "Pre-Dell"],
   [/\bDO Task\b/g, "D.O. Task"],

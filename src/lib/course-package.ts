@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { quizSchema } from "./quiz";
 
 // The format of a course: what `npm run course:import` reads, and the rules a step has to follow.
 // The admin tool should check its forms with the same schemas. See docs/admin-tool.md.
@@ -17,7 +18,7 @@ export const targetSchema = z
 
 export const stepSchema = z
   .object({
-    kind: z.enum(["CARD", "LOOK", "CLICK"]),
+    kind: z.enum(["CARD", "LOOK", "CLICK", "QUIZ"]),
     title: line(80),
     /** In a scene that asks a question, the answer is on a new line. It is shown when the learner has had time to think. */
     narration: line(1000),
@@ -33,11 +34,16 @@ export const stepSchema = z
     video: z.string().optional(),
     /** Length of the video, or of the audio. */
     audioMs: z.number().int().positive().optional(),
+    /** The answers to a question. The question is the narration, and its picture is the image. */
+    quiz: quizSchema.optional(),
   })
   .superRefine((step, ctx) => {
     const need = (path: string, message: string) =>
       ctx.addIssue({ code: "custom", path: [path], message });
-    if (step.kind !== "CARD" && !step.image) need("image", "This step needs a screenshot");
+    if ((step.kind === "LOOK" || step.kind === "CLICK") && !step.image)
+      need("image", "This step needs a screenshot");
+    if ((step.kind === "QUIZ") !== Boolean(step.quiz)) need("quiz", "Only a question has answers");
+    if (step.quiz?.type === "spot" && !step.image) need("image", "This question needs a picture");
     if (step.kind === "CLICK" && !step.target) need("target", "Mark the place to click");
     if (step.video && step.kind !== "CARD") need("video", "Only a card can have a video");
     if (step.layout !== "POINTS" && step.kind !== "CARD") {
@@ -55,14 +61,32 @@ export const stepSchema = z
     if (step.target && !step.image) need("image", "A target needs a screenshot");
   });
 
-const lessonSchema = z.object({
-  slug,
-  title: line(80),
-  summary: line(200),
-  /** The job role the lesson is about. Leave it out if the lesson is for everyone. */
-  role: line(40).optional(),
-  steps: z.array(stepSchema).min(1),
-});
+const lessonSchema = z
+  .object({
+    slug,
+    title: line(80),
+    summary: line(200),
+    /** The job role the lesson is about. Leave it out if the lesson is for everyone. */
+    role: line(40).optional(),
+    /** For an assessment: the percentage of questions that have to be answered correctly. */
+    passMark: z.number().int().min(1).max(100).optional(),
+    steps: z.array(stepSchema).min(1),
+  })
+  .superRefine(({ passMark, steps }, ctx) => {
+    if (!passMark) return;
+    const quizzes = steps.flatMap((s) => s.quiz ?? []);
+    if (quizzes.length === 0) {
+      ctx.addIssue({ code: "custom", path: ["passMark"], message: "There are no questions" });
+    }
+    // The browser knows the places to find, so it would be easy to cheat.
+    if (quizzes.some((q) => q.type === "spot")) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["steps"],
+        message: "An assessment can't have a spot question",
+      });
+    }
+  });
 
 export const coursePackageSchema = z
   .object({

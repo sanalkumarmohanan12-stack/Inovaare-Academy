@@ -9,7 +9,7 @@ export function PageNotFound() {
         It may have moved, or it may not be published any more.
       </p>
       <Link href="/welcome" className="btn mt-6">
-        See all products
+        Go to the library
       </Link>
     </PageBody>
   );

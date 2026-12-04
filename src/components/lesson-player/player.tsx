@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useEffectEvent, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
+import type { Marked, Score } from "@/lib/quiz";
 import { startsTalking, whenTalking } from "@/lib/one-voice";
 import { useLiveAvatar } from "../use-live-avatar";
 import { saidBy, whereIs, type Step } from "./geometry";
@@ -8,6 +9,7 @@ import { icons } from "./icons";
 import { LiveInstructor } from "./live-instructor";
 import type { Instructor } from "./portrait";
 import styles from "./player.module.css";
+import { Question, type Outcome } from "./question";
 import { Stage } from "./stage";
 import { useMusic } from "./use-music";
 import { useNarration } from "./use-narration";
@@ -29,6 +31,12 @@ type Props = {
   /** Marks the lesson complete and opens the next page. */
   complete: () => Promise<void>;
   completed: boolean;
+  /** Has the server mark an answer. */
+  answer: (sectionId: string, answer: number[]) => Promise<Marked>;
+  /** For an assessment: the percentage that has to be correct. */
+  passMark: number | null;
+  /** The questions of an assessment that were answered on an earlier visit, and if that was correct. */
+  answered: Record<string, boolean>;
   /** The next topic's title, unless this is the last one. */
   next: string | null;
 };
@@ -39,11 +47,19 @@ type Props = {
  */
 export function LessonPlayer(props: Props) {
   const { lessonId, role, steps, instructor, live, complete, completed, next } = props;
+  const { answer, passMark, answered } = props;
   const { videoRef, ...avatar } = useLiveAvatar(lessonId);
   const onAir = avatar.status === "live";
 
   const [mode, setMode] = useState<"watch" | "try">("watch");
-  const [index, setIndex] = useState(0);
+  const [index, setIndex] = useState(() =>
+    Object.keys(answered).length > 0
+      ? Math.max(
+          0,
+          steps.findIndex((s) => s.quiz && !(s.id in answered)),
+        )
+      : 0,
+  );
   const [playing, setPlaying] = useState(false);
   const [started, setStarted] = useState(false);
   const [finished, setFinished] = useState(false);
@@ -57,6 +73,14 @@ export function LessonPlayer(props: Props) {
   /** Try it: wrong clicks and help on each step. A step without an entry hasn't been tried. */
   const [tries, setTries] = useState<Record<number, { misses: number; helped: boolean }>>({});
 
+  const [outcomes, setOutcomes] = useState<Record<string, Outcome>>(() =>
+    Object.fromEntries(Object.entries(answered).map(([id, earlier]) => [id, { earlier }])),
+  );
+  /** Counts the times the learner has started again. */
+  const [round, setRound] = useState(0);
+  const [score, setScore] = useState<Score | null>(null);
+  const [marking, setMarking] = useState<"no" | "busy" | "failed">("no");
+
   const player = useRef<HTMLDivElement>(null);
 
   const step = steps[index];
@@ -68,10 +92,26 @@ export function LessonPlayer(props: Props) {
   // Moving in again on a screen that is already there would only be dizzying.
   const sameScreen = index > 0 && steps[index - 1].screenshot?.src === step.screenshot?.src;
   const focus = toClick ? attempt.helped : sameScreen || focused === index;
-  const narrating = watching && playing && done !== index && !onAir;
+  const outcome = outcomes[step.id] ?? null;
+  const explanation = outcome && "marked" in outcome ? outcome.marked : null;
+  const narrating =
+    watching && playing && done !== index && !onAir && (!outcome || explanation !== null);
+  /** After an answer, the instructor explains it. */
+  const said = useMemo(
+    () =>
+      explanation
+        ? {
+            ...step,
+            id: `${step.id} explained`,
+            narration: explanation.because,
+            audio: explanation.audio,
+          }
+        : step,
+    [step, explanation],
+  );
 
   const { mediaRef, mediaProps, part } = useNarration({
-    step,
+    step: said,
     playing: narrating,
     speed,
     muted,
@@ -84,7 +124,8 @@ export function LessonPlayer(props: Props) {
   /** Bullets appear as they are mentioned, but only while someone is listening. */
   const heard = watching && !onAir && done !== index && (playing || part > 0) ? part : null;
 
-  const caption = watching && !onAir && done !== index ? saidBy(step.narration, part) : step.narration;
+  const caption =
+    watching && !onAir && done !== index ? saidBy(step.narration, part) : step.narration;
 
   function open(to: number) {
     if (to < 0 || to >= steps.length) return;
@@ -93,6 +134,7 @@ export function LessonPlayer(props: Props) {
     setFinished(false);
     setDone(null);
     setFocused(null);
+    setMarking("no");
     if (onAir) avatar.speak(steps[to].narration);
   }
 
@@ -108,7 +150,7 @@ export function LessonPlayer(props: Props) {
   }, [index]);
 
   // After the narration, or the learner's own click, go to the next step.
-  const moveOn = done === index && !finished && (playing || !watching);
+  const moveOn = step.kind !== "QUIZ" && done === index && !finished && (playing || !watching);
   const pause = step.kind === "CLICK" ? PRESS_MS : REST_MS;
   useEffect(() => {
     if (!moveOn) return;
@@ -158,6 +200,39 @@ export function LessonPlayer(props: Props) {
     setTries({ ...tries, [index]: hit ? attempt : { ...attempt, misses: attempt.misses + 1 } });
   }
 
+  async function mark(given: number[]) {
+    setStarted(true);
+    setMarking("busy");
+    try {
+      const marked = await answer(step.id, given);
+      setOutcomes((all) => ({ ...all, [step.id]: { answer: given, marked } }));
+      if (marked.score) setScore(marked.score);
+      setDone(null);
+      setMarking("no");
+    } catch {
+      setMarking("failed");
+    }
+  }
+
+  function afterQuestion() {
+    if (last) {
+      setPlaying(false);
+      return setFinished(true);
+    }
+    open(index + 1);
+    setPlaying(watching);
+  }
+
+  /** Starts again. An assessment starts with its first question. */
+  function again() {
+    setTries({});
+    setOutcomes({});
+    setRound(round + 1);
+    setScore(null);
+    open(passMark ? steps.findIndex((s) => s.quiz) : 0);
+    setPlaying(watching);
+  }
+
   function fillScreen() {
     if (document.fullscreenElement) void document.exitFullscreen();
     else void player.current?.requestFullscreen();
@@ -190,6 +265,15 @@ export function LessonPlayer(props: Props) {
     (s, i) => s.kind === "CLICK" && tries[i]?.misses === 0 && !tries[i].helped,
   ).length;
 
+  const questions = steps.filter((s) => s.quiz);
+  const openQuestion = steps.findIndex((s) => s.quiz && !outcomes[s.id]);
+  const correct = questions.filter((s) => {
+    const o = outcomes[s.id];
+    return o && ("marked" in o ? o.marked.correct : o.earlier);
+  }).length;
+  /** An assessment has to be passed first. */
+  const locked = passMark !== null && !completed && !score?.passed;
+
   const completeLabel = completed
     ? next
       ? "Next topic"
@@ -214,6 +298,21 @@ export function LessonPlayer(props: Props) {
           pointer={watching && started && step.kind === "CLICK"}
           pressed={step.kind === "CLICK" && done === index}
           onTry={toClick && done !== index ? tried : undefined}
+          question={
+            step.quiz && (
+              <Question
+                key={`${step.id} ${round}`}
+                step={step}
+                instructor={instructor}
+                speaking={narrating}
+                outcome={outcome}
+                busy={marking === "busy"}
+                failed={marking === "failed"}
+                onAnswer={mark}
+                onContinue={afterQuestion}
+              />
+            )
+          }
         >
           {!started && watching && !onAir && (
             <button type="button" className={styles.start} onClick={play} aria-label="Play lesson">
@@ -224,9 +323,33 @@ export function LessonPlayer(props: Props) {
           )}
           {finished && (
             <div className={styles.overlay}>
+              {score?.passed && <Celebration />}
               <h2 className="text-2xl font-bold sm:text-3xl">
-                {watching ? "That's the end of this topic" : "Practice complete"}
+                {score
+                  ? score.passed
+                    ? "Congratulations, you passed!"
+                    : "Not yet, but you're learning"
+                  : passMark && openQuestion >= 0
+                    ? "Some questions are still open"
+                    : watching
+                      ? "That's the end of this topic"
+                      : "Practice complete"}
               </h2>
+              {score ? (
+                <p className="sm:text-lg">
+                  You answered {score.correct} of {score.total} questions correctly.
+                  {!score.passed &&
+                    ` You need ${Math.ceil((score.total * passMark!) / 100)}. Look at the topics again, or try again now.`}
+                </p>
+              ) : (
+                !passMark &&
+                questions.length > 0 && (
+                  <p className="sm:text-lg">
+                    You answered {correct} of {questions.length}{" "}
+                    {questions.length === 1 ? "question" : "questions"} correctly.
+                  </p>
+                )
+              )}
               {!watching && clicks > 0 && (
                 <p className="sm:text-lg">
                   You clicked the right place first time on {firstTime} of {clicks}{" "}
@@ -239,22 +362,29 @@ export function LessonPlayer(props: Props) {
                     Try it yourself
                   </button>
                 )}
-                <button
-                  type="button"
-                  className="btn-quiet"
-                  onClick={() => {
-                    setTries({});
-                    open(0);
-                    setPlaying(watching);
-                  }}
-                >
-                  {watching ? "Watch again" : "Try again"}
-                </button>
-                <form action={complete}>
-                  <button className="btn">{completeLabel}</button>
-                </form>
+                {passMark && !score && openQuestion >= 0 ? (
+                  <button
+                    type="button"
+                    className={locked ? "btn" : "btn-quiet"}
+                    onClick={() => {
+                      open(openQuestion);
+                      setPlaying(watching);
+                    }}
+                  >
+                    Go to the next question
+                  </button>
+                ) : (
+                  <button type="button" className={locked ? "btn" : "btn-quiet"} onClick={again}>
+                    {watching && !passMark ? "Watch again" : "Try again"}
+                  </button>
+                )}
+                {!locked && (
+                  <form action={complete}>
+                    <button className="btn">{completeLabel}</button>
+                  </form>
+                )}
               </div>
-              {next && <p className="text-white/80">Next: {next}</p>}
+              {next && !locked && <p className="text-white/80">Next: {next}</p>}
             </div>
           )}
         </Stage>
@@ -324,7 +454,9 @@ export function LessonPlayer(props: Props) {
                 type="button"
                 aria-pressed={mode === m}
                 disabled={m === "try" && clicks === 0}
-                title={m === "try" && clicks === 0 ? "This topic has nothing to click" : undefined}
+                title={
+                  m === "try" && clicks === 0 ? "This topic has no screens to click" : undefined
+                }
                 onClick={() => change(m)}
                 className="min-h-9 cursor-pointer rounded-full px-3 font-semibold sm:px-4 disabled:cursor-not-allowed disabled:opacity-50 aria-pressed:bg-surface aria-pressed:text-brand aria-pressed:shadow-sm"
               >
@@ -377,7 +509,8 @@ export function LessonPlayer(props: Props) {
           <h2 id="step-title" className="text-xl font-bold">
             {step.title}
           </h2>
-          <p className="mt-1 max-w-4xl text-lg leading-relaxed">{caption}</p>
+          {/* A question is on the stage, with its explanation. */}
+          {!step.quiz && <p className="mt-1 max-w-4xl text-lg leading-relaxed">{caption}</p>}
           {step.screenshot && step.bullets.length > 0 && (
             <ul className="mt-2 flex flex-wrap gap-2">
               {step.bullets.map((point) => (
@@ -393,7 +526,7 @@ export function LessonPlayer(props: Props) {
             </p>
           )}
 
-          {!watching && !finished && (
+          {!watching && !finished && !step.quiz && (
             <div className="mt-4 flex flex-wrap items-center gap-4">
               {toClick ? (
                 <>
@@ -462,6 +595,11 @@ export function LessonPlayer(props: Props) {
                 >
                   <span className="w-5 shrink-0 text-right text-muted tabular-nums">{i + 1}</span>
                   <span className="min-w-0">{s.title}</span>
+                  {s.quiz && (
+                    <span className="shrink-0 text-muted" title="A question">
+                      {icons.question}
+                    </span>
+                  )}
                   {s.kind === "CLICK" && (
                     <span className="shrink-0 text-muted" title="A step to click">
                       {icons.click}
@@ -472,11 +610,45 @@ export function LessonPlayer(props: Props) {
             ))}
           </ol>
         </details>
-        <form action={complete}>
-          <button className="btn-quiet">{completeLabel}</button>
-        </form>
+        {locked ? (
+          <p className="py-2 text-muted">
+            Answer {Math.ceil((questions.length * passMark!) / 100)} of {questions.length} questions
+            correctly to complete this topic.
+          </p>
+        ) : (
+          <form action={complete}>
+            <button className="btn-quiet">{completeLabel}</button>
+          </form>
+        )}
       </div>
     </div>
+  );
+}
+
+const PAPER = ["#4cd7f6", "#ffc65c", "#5fd690", "#ff8585", "#b39bff"];
+
+function Celebration() {
+  return (
+    <>
+      <div aria-hidden="true" className={styles.confetti}>
+        {Array.from({ length: 36 }, (_, i) => (
+          <i
+            key={i}
+            style={{
+              left: `${(i * 37) % 100}%`,
+              background: PAPER[i % PAPER.length],
+              animationDelay: `${((i * 53) % 100) / 60}s`,
+            }}
+          />
+        ))}
+      </div>
+      <svg aria-hidden="true" viewBox="-60 -68 120 132" className={styles.medal}>
+        <path d="M-30-64-6-10h20L-8-64zM30-64 6-10h-20L8-64z" fill="#2f7df0" />
+        <circle cy="20" r="40" fill="#f7b02c" />
+        <circle cy="20" r="28" fill="#ffd778" />
+        <path d="m0 0 6 14 15 1-12 10 4 14-13-8-13 8 4-14-12-10 15-1z" fill="#de8f17" />
+      </svg>
+    </>
   );
 }
 

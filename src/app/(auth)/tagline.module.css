@@ -1,0 +1,123 @@
+/* In the space below the name, and in line with it. */
+.area {
+  --turn: 2.6s; /* how long each word is strong */
+  place-self: stretch;
+  display: grid;
+  align-items: center;
+  padding: 2vh 0 4vh 25.2cqw;
+}
+.tagline {
+  color: #15286e;
+  font-size: min(10.5cqw, 13vh);
+  line-height: 1.16;
+  letter-spacing: -0.015em;
+}
+.line {
+  position: relative;
+  display: block;
+  width: fit-content;
+  white-space: nowrap;
+  animation: arrive 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  animation-delay: calc(0.3s + var(--i) * 0.35s);
+}
+/* A red bar beside the strong word. */
+.line::before {
+  content: "";
+  position: absolute;
+  top: 20%;
+  left: -0.34em;
+  width: 0.09em;
+  height: 66%;
+  border-radius: 1em;
+  background: #dc4141;
+  scale: 1 0;
+  animation: bar calc(var(--turn) * 3) ease-in-out infinite;
+}
+.word {
+  display: inline-block;
+  font-weight: 300;
+  animation: strong calc(var(--turn) * 3) ease-in-out infinite;
+}
+/* The first word starts after all three have arrived. */
+.line::before,
+.word {
+  animation-delay: calc(1.7s + var(--i) * var(--turn));
+}
+
+.pause {
+  position: absolute;
+  bottom: 1.25rem;
+  left: calc(25.2cqw - 0.75rem);
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 50%;
+  color: #3d4f86;
+  cursor: pointer;
+}
+.pause:hover {
+  background: rgb(27 69 180 / 0.1);
+}
+.pause svg {
+  width: 1.125rem;
+}
+.area[data-paused="true"] .line,
+.area[data-paused="true"] .line::before,
+.area[data-paused="true"] .word {
+  animation-play-state: paused;
+}
+
+@keyframes arrive {
+  from {
+    opacity: 0;
+    translate: 0 0.45em;
+    filter: blur(8px);
+  }
+}
+/* Each word has a third of the time. They overlap a little, so the strength passes on. */
+@keyframes strong {
+  0%,
+  42%,
+  100% {
+    font-weight: 300;
+    color: #15286e;
+    translate: 0;
+  }
+  9%,
+  32% {
+    font-weight: 700;
+    color: #1b45b4;
+    translate: 0.06em 0;
+  }
+}
+@keyframes bar {
+  0%,
+  40%,
+  100% {
+    scale: 1 0;
+  }
+  9%,
+  32% {
+    scale: 1 1;
+  }
+}
+
+/* Still, with each word stronger than the one before, for people who turn motion off. */
+@media (prefers-reduced-motion: reduce) {
+  .line,
+  .line::before,
+  .word {
+    animation: none;
+  }
+  .line:nth-child(2) .word {
+    font-weight: 500;
+  }
+  .line:nth-child(3) .word {
+    color: #1b45b4;
+    font-weight: 700;
+  }
+  .pause {
+    display: none;
+  }
+}

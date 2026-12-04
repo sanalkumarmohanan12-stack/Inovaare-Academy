@@ -16,7 +16,7 @@ export default async function DashboardPage() {
         <div className="mt-6">
           <p className="text-muted">A course appears here when you complete its first lesson.</p>
           <Link href="/welcome" className="btn mt-5">
-            Choose a product
+            Go to the library
           </Link>
         </div>
       ) : (

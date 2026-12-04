@@ -18,7 +18,7 @@ export function mentions({ narration, bullets }: Pick<Step, "narration" | "bulle
   });
 }
 
-const nameOf = (bullet: string) => {
+export const nameOf = (bullet: string) => {
   const [name, ...description] = bullet.split(" – ");
   return { name, description: description.join(" – ") };
 };

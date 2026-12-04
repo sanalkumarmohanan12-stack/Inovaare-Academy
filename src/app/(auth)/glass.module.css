@@ -1,0 +1,84 @@
+/* One pane of glass behind the whole page. Its white melts into dark blue, without an edge. */
+.pane {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  background:
+    /* Light falling across the glass: it brightens the blue and tints the white. */
+    linear-gradient(
+      115deg,
+      transparent 12%,
+      rgb(130 170 255 / 0.13) 12.1% 24%,
+      transparent 24.1% 29%,
+      rgb(130 170 255 / 0.09) 29.1% 33%,
+      transparent 33.1% 62%,
+      rgb(130 170 255 / 0.13) 62.1% 76%,
+      transparent 76.1% 80%,
+      rgb(130 170 255 / 0.1) 80.1% 84%,
+      transparent 84.1%
+    ),
+    radial-gradient(34% 60% at 22% 22%, white, transparent),
+    linear-gradient(
+      80deg in oklab,
+      #fff,
+      #f2f6fe 20%,
+      #dbe6fb 40%,
+      #b9ccf3 50%,
+      #5f80cf 60%,
+      #0c2471 72%,
+      #081850 84%,
+      #040a26
+    );
+}
+
+/* Round pieces of glass, which show the blur of the card in front of them. */
+.disc {
+  position: absolute;
+  aspect-ratio: 1;
+  border: 1px solid rgb(255 255 255 / 0.55);
+  border-radius: 50%;
+  background: linear-gradient(140deg, rgb(255 255 255 / 0.4), rgb(90 135 240 / 0.16));
+  box-shadow:
+    inset 0 2px 10px rgb(255 255 255 / 0.5),
+    0 20px 50px rgb(20 55 160 / 0.14);
+}
+.disc:nth-child(1) {
+  top: 5%;
+  left: 54%;
+  width: 17rem;
+}
+.disc:nth-child(2) {
+  right: 4%;
+  bottom: 4%;
+  width: 21rem;
+  border-color: rgb(255 255 255 / 0.3);
+  background: linear-gradient(140deg, rgb(150 185 255 / 0.3), rgb(90 135 240 / 0.1));
+  box-shadow: inset 0 2px 10px rgb(255 255 255 / 0.25);
+}
+
+/* Phones: the blue is at the bottom, and the card lies over the place where it melts. */
+@media (width < 64rem) {
+  .pane {
+    background:
+      linear-gradient(
+        115deg,
+        transparent 20%,
+        rgb(130 170 255 / 0.14) 20.2% 42%,
+        transparent 42.2% 50%,
+        rgb(130 170 255 / 0.1) 50.2% 58%,
+        transparent 58.2%
+      ),
+      linear-gradient(170deg in oklab, #fff, #dbe6fb 22%, #6c8bd6 48%, #0c2471 72%, #040a26);
+  }
+  .disc:nth-child(1) {
+    top: -3rem;
+    left: 60%;
+    width: 13rem;
+  }
+  .disc:nth-child(2) {
+    right: -5rem;
+    bottom: 2%;
+    width: 15rem;
+  }
+}

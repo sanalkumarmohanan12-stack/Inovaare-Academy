@@ -13,7 +13,7 @@ export const courseCard = {
 export function listCourses(productId?: string) {
   return db.course.findMany({
     where: { published: true, productId },
-    orderBy: [{ product: byOrder }, byOrder],
+    orderBy: [{ product: { section: "asc" } }, { product: byOrder }, byOrder],
     include: courseCard,
   });
 }
@@ -56,9 +56,13 @@ export async function listEnrolledCourses(userId: string) {
   });
 }
 
+/** Time to answer a question, and to hear the explanation. */
+const ANSWER_MS = 22_000;
+
 /** How long a step takes to watch: its recording, or the time to read it aloud, and a short rest. */
-const stepMs = (step: { audioMs: number | null; narration: string }) =>
-  (step.audioMs ?? step.narration.split(/\s+/).length * 400) + 1000;
+const stepMs = (step: { kind: string; audioMs: number | null; narration: string }) =>
+  (step.audioMs ?? step.narration.split(/\s+/).length * 400) +
+  (step.kind === "QUIZ" ? ANSWER_MS : 1000);
 
 /** Everything there is to learn about a product, in teaching order, with the user's progress. */
 export const getOutline = cache(async (productSlug: string, userId: string) => {
@@ -87,7 +91,7 @@ export const getOutline = cache(async (productSlug: string, userId: string) => {
                   id: true,
                   title: true,
                   role: true,
-                  sections: { select: { audioMs: true, narration: true } },
+                  sections: { select: { kind: true, audioMs: true, narration: true } },
                   progress: { where: { userId }, select: { lessonId: true } },
                 },
               },

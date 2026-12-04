@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 
 const links = [
   { href: "/dashboard", label: "My learning", pages: /^\/(dashboard|lessons)/ },
-  { href: "/welcome", label: "Products", pages: /^\/(welcome|products|courses)/ },
+  { href: "/welcome", label: "Library", pages: /^\/(welcome|products|courses)/ },
 ];
 
 export function NavLinks() {
@@ -15,7 +15,7 @@ export function NavLinks() {
       key={href}
       href={href}
       aria-current={pages.test(path) ? "true" : undefined}
-      className="rounded-full px-3 py-1.5 transition-colors hover:bg-white/10 aria-[current]:bg-white/15 aria-[current]:text-glow sm:px-4"
+      className="rounded-full px-3 py-1.5 transition-colors hover:bg-white/60 aria-[current]:text-brand sm:px-4"
     >
       {label}
     </Link>

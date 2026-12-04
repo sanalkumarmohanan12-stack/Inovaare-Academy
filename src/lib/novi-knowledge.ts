@@ -26,10 +26,10 @@ async function productGuide(only?: string): Promise<Source> {
   return {
     kind: "guide",
     id: "products",
-    title: "Inovaare products and their courses",
+    title: "The library: compliance trainings, Inovaare products and their courses",
     link: null,
     text: products
-      .map((p) => `${p.name}: ${p.courses.map((c) => c.title).join("; ") || "no courses yet"}.`)
+      .map((p) => `${p.name} (${p.section === "COMPLIANCE" ? "compliance training" : "product"}): ${p.courses.map((c) => c.title).join("; ") || "no courses yet"}.`)
       .join("\n"),
   };
 }
@@ -40,11 +40,11 @@ const APP_GUIDE: Source = {
   title: `How to use ${PRODUCT_NAME}`,
   link: null,
   text: `${PRODUCT_NAME} is Inovaare's training app. Each course is taught by an instructor.
-The first page after signing in shows the Inovaare products. Choosing a product opens its training: the topics are on the left, and the chosen topic plays on the right. Topics start with the instructor and the background people need, and then walk through each part of the product. People can follow the order or choose any topic.
-A lesson is a series of steps. In Watch, the instructor explains each step and points at the right place on a picture of the real screen. In Try it, the learner makes each click themselves and can ask for hints. The words of every step are also shown as text. People can pause, change the speed, turn the sound off, or go to any step.
+The first page after signing in is the Library. It has two sections: Compliance, with the trainings that employees need, such as HIPAA, and Product, with the Inovaare products. Choosing one opens its training: the topics are on the left, and the chosen topic plays on the right. Topics start with the instructor and the background people need, and then walk through each part of the product. People can follow the order or choose any topic.
+A lesson is a series of steps. In Watch, the instructor explains each step and points at the right place on a picture of the real screen. In Try it, the learner makes each click themselves and can ask for hints. Some trainings, such as HIPAA, have questions between the videos, and end with an assessment that people have to pass. They can try again as often as they like. NOVI does not give the answers. The words of every step are also shown as text. People can pause, change the speed, turn the sound off, or go to any step.
 If the live instructor is turned on, a lesson can also be taken live on video, with spoken or typed questions.
 Finishing a lesson opens the next one. My learning shows the courses a person has started and how many lessons they have completed.
-NOVI is the robot guide in the corner of the products page and of each product's training. NOVI answers questions about the courses and the app, finds lessons, and opens a course when asked. In a product's training, NOVI only helps with that product.`,
+NOVI is the robot guide in the corner of the library and of each training. NOVI answers questions about the courses and the app, finds lessons, and opens a course when asked. In a training, NOVI only helps with its subject.`,
 };
 
 /** Every published course and lesson, of one product if given, in a fixed order so that Claude's prompt cache can be reused. */
@@ -57,7 +57,11 @@ export async function loadKnowledge(question: string, productId?: string): Promi
       modules: {
         orderBy: byOrder,
         include: {
-          lessons: { orderBy: byOrder, include: { sections: { orderBy: byOrder } } },
+          // Without the questions, because NOVI shouldn't help with them.
+          lessons: {
+            orderBy: byOrder,
+            include: { sections: { where: { kind: { not: "QUIZ" } }, orderBy: byOrder } },
+          },
         },
       },
     },

@@ -4,7 +4,7 @@ import { listCourses, listEnrolledCourses } from "./courses";
 import { fixNames } from "./novi-name";
 import type { NoviEvent, Turn } from "./novi-protocol";
 import { outside, progressIn, type Scope } from "./novi-scope";
-import { describeProduct, listProducts } from "./products";
+import { describeProduct, listProducts, type Product } from "./products";
 import { topicOf } from "./search";
 
 // NOVI's conversation library: everyday talk that needs no AI. To teach NOVI something new, add a rule.
@@ -125,7 +125,12 @@ const RULES: Rule[] = [
   // Courses and the app
   {
     says: /(what|which|how many|list|tell me)( all)?( of)?( about)?( the| your)? ?(inovaare )?products( (do you have|does inovaare have|are (there|available|offered|here)|can i (learn|choose)|i can learn|have courses))?( here| now)?|(what|which) (are|is) (the|your) products?/,
-    reply: describeProducts,
+    reply: () => describeSection("PRODUCT"),
+    general: true,
+  },
+  {
+    says: /((what|which|how many|list|tell me)( all)?( of)?( about)?( the| your)? ?)?compliance ?(trainings?|courses?|topics?|subjects?)?( (do you have|are (there|available|offered|here|required|mandatory)|(do|must|should|can) i (need to |have to )?(take|do|learn|need|complete)|i (can|must|should|need to|have to) (take|do|learn|complete)))?( here| now)?/,
+    reply: () => describeSection("COMPLIANCE"),
     general: true,
   },
   {
@@ -133,14 +138,14 @@ const RULES: Rule[] = [
     reply: describeCourses,
   },
   {
-    says: /(what is|tell me about|explain)( this| the)? (app|application|website|site|platform|product|inovaare elavate|elavate|elevate|inovaare elevate)|what (is this|does this app do)|how does (this|the) (app|site|platform)? ?work|how does this work/,
+    says: /(what is|tell me about|explain)( this| the)? (app|application|website|site|platform|product|elevate|inovaare elevate)|what (is this|does this app do)|how does (this|the) (app|site|platform)? ?work|how does this work/,
     reply: [
       `${PRODUCT_NAME} is Inovaare's training app. An instructor teaches each lesson, and you can ask questions as you go. Shall I tell you which courses there are?`,
     ],
   },
   {
     says: /how (do|can) i (enrol|enroll|join|start|take|open|begin|register for) (in |for )?(a |the |any )?(course|lesson|class|training)s?/,
-    reply: ['Choose a product, and its topics are on the left. Or tell me what you want to learn, and I\'ll open it.'],
+    reply: ['Choose a training in the library, and its topics are on the left. Or tell me what you want to learn, and I\'ll open it.'],
   },
   {
     says: /who (is|are) (the|my|our) (instructor|teacher|trainer|tutor)s?|who (teaches|will teach)( me| us)?( this| the)?( courses?| lessons?)?/,
@@ -324,16 +329,17 @@ async function describeCourses({ scope }: Person) {
   return `There are ${courses.length} courses${courses.length > 4 ? ", such as" : ":"} ${inWords(some)}. Which one interests you?`;
 }
 
-async function describeProducts() {
-  const products = await listProducts();
+async function describeSection(section: Product["section"]) {
+  const products = (await listProducts()).filter((p) => p.section === section);
+  const kind = section === "COMPLIANCE" ? "compliance training" : "product";
   const ready = products.filter((p) => p.courses.length > 0).map((p) => p.name);
   const some = inWords(products.slice(0, 3).map((p) => p.name));
   const courses = !ready.length
     ? "None of them has a course yet."
     : ready.length === products.length
       ? "Which one would you like?"
-      : `${ready.length > 4 ? `${ready.length} of them have` : `So far, ${inWords(ready)} ${ready.length > 1 ? "have" : "has"}`} courses. Which product would you like?`;
-  return `There are ${products.length} products, such as ${some}. ${courses}`;
+      : `${ready.length > 4 ? `${ready.length} of them have` : `So far, ${inWords(ready)} ${ready.length > 1 ? "have" : "has"}`} courses. Which ${kind} would you like?`;
+  return `There are ${products.length} ${kind}s, such as ${some}. ${courses}`;
 }
 
 async function describeProgress(person: Person) {

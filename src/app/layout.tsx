@@ -10,7 +10,7 @@ const sourceSans = Source_Sans_3({
 
 export const metadata: Metadata = {
   title: { default: PRODUCT_NAME, template: `%s · ${PRODUCT_NAME}` },
-  description: "Instructor-led training for Inovaare products.",
+  description: "Instructor-led compliance and product training from Inovaare.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

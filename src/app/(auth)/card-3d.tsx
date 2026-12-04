@@ -28,7 +28,7 @@ export function Card3d({ children }: { children: React.ReactNode }) {
     >
       <div
         ref={cardRef}
-        className={`${styles.card} m-auto w-full max-w-md rounded-2xl bg-surface p-6 sm:p-8`}
+        className={`${styles.card} m-auto w-full max-w-md rounded-2xl p-6 sm:p-8`}
       >
         {children}
       </div>

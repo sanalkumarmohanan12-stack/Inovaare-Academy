@@ -31,6 +31,21 @@ the words (`say`) and a scene. `src/scene.ts` has the kinds of scenes.
 The first build downloads the browser that Remotion renders with (140 MB). Don't use the normal Chrome instead: when the
 computer is busy, it garbles single pictures, and the videos flicker.
 
+## Cartoons
+
+A plan with `export const style = "cartoon"` is drawn by `cartoon/` instead of `src/`. It exports `parts`, so that one plan can
+fill several parts of a course. `cartoon/scene.ts` has the kinds of scenes, and the panels `tiles` and `layers` work too.
+
+- `cartoon/people.tsx` draws the people, with poses and moods. `cartoon/things.tsx` has the things, and `cartoon/sets.tsx` the
+  places. All of it is code, so there are no pictures to license.
+- In a `story`, people, things, speech bubbles and notes come and go with the voice (`at`, `untilAt`), and `moves` tells
+  people what to do. The picture is 1740 × 850, and people stand on y = 800.
+- A step with a `quiz` is a question for the player. Its `say` is the question and `because` the explanation. Both are recorded.
+  Its `scene` is a still picture, and can be left out.
+
+A change in `cartoon/`, `src/kit.tsx`, `src/scene.ts` or `src/scenes.tsx` renders all cartoons again (about 20 minutes for
+HIPAA). Old files stay in the course's `media` folder until you delete them.
+
 ## The voice
 
 The free voice is Microsoft's Ava, through `edge-tts`. This sends the words to Microsoft. The recordings are in

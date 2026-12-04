@@ -43,25 +43,34 @@ export async function importCourse(folder: string, { replace = false } = {}) {
     }
     return files.get(full) as Promise<T>;
   };
-  const toSection = async ({ image, audio, video, ...step }: PackageStep, i: number) => ({
+  const toSection = async ({ image, audio, video, quiz, ...step }: PackageStep, i: number) => ({
     ...step,
     order: i + 1,
     ...(image && (await once(image, saveScreenshot))),
     ...(audio && { audio: await once(audio, saveRecording) }),
     ...(video && { video: await once(video, saveVideo) }),
+    ...(quiz && {
+      quiz: { ...quiz, audio: quiz.audio && (await once(quiz.audio, saveRecording)) },
+    }),
   });
   const lessons: {
     slug: string;
     moduleOrder: number;
-    data: { title: string; summary: string; role: string | null; order: number };
+    data: {
+      title: string;
+      summary: string;
+      role: string | null;
+      passMark: number | null;
+      order: number;
+    };
     sections: Awaited<ReturnType<typeof toSection>>[];
   }[] = [];
   for (const [m, { lessons: list }] of modules.entries()) {
-    for (const [l, { slug, title, summary, role, steps }] of list.entries()) {
+    for (const [l, { slug, title, summary, role, passMark, steps }] of list.entries()) {
       lessons.push({
         slug,
         moduleOrder: m + 1,
-        data: { title, summary, role: role ?? null, order: l + 1 },
+        data: { title, summary, role: role ?? null, passMark: passMark ?? null, order: l + 1 },
         sections: await Promise.all(steps.map(toSection)),
       });
     }

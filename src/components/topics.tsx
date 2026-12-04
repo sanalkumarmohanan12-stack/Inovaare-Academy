@@ -4,17 +4,19 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import type { Outline } from "@/lib/courses";
+import { SectionIcon, TopicIcon } from "./topic-icons";
+import styles from "./topics.module.css";
 
 type Course = Outline["courses"][number];
 type Lesson = Course["modules"][number]["lessons"][number];
 
 const lessonsOf = (course: Course) => course.modules.flatMap((m) => m.lessons);
 
-/** Everything there is to learn about a product, in order. */
+/** Everything there is to learn about a product, as a tree. The subsection with the current topic is open. */
 export function Topics({ outline }: { outline: Outline }) {
   const { lesson: current } = useParams<{ lesson?: string }>();
   const [shown, setShown] = useState(false); // On phones, the list starts closed.
-  /** Parts of the walkthrough that were opened or closed by hand. */
+  /** Subsections that were opened or closed by hand. */
   const [opened, setOpened] = useState<Record<string, boolean>>({});
   const panel = useRef<HTMLDivElement>(null);
 
@@ -39,26 +41,71 @@ export function Topics({ outline }: { outline: Outline }) {
         href={`/products/${outline.slug}/${lesson.id}`}
         aria-current={lesson.id === current ? "page" : undefined}
         onClick={() => setShown(false)}
-        className="group flex items-start gap-3 rounded-lg px-3 py-2 leading-snug hover:bg-brand-soft/70 aria-[current]:bg-brand aria-[current]:text-white"
+        className={`${styles.topic} group flex items-start gap-2 rounded-lg px-2 py-2 leading-snug`}
       >
-        <Mark completed={lesson.completed} />
+        <TopicIcon title={lesson.title} />
         <span className="min-w-0 flex-1">
           <span className="block group-aria-[current]:font-semibold">{lesson.title}</span>
-          {lesson.role && (
-            <span className="text-sm text-muted group-aria-[current]:text-white/85">
-              {lesson.role}
-            </span>
-          )}
+          {lesson.role && <span className="text-[0.8125rem] text-muted">{lesson.role}</span>}
         </span>
-        <span className="shrink-0 text-sm text-muted tabular-nums group-aria-[current]:text-white/85">
-          {lesson.minutes} min
+        <span className="shrink-0 text-[0.8125rem] leading-5 text-muted tabular-nums">
+          {lesson.completed ? <Tick /> : `${lesson.minutes} min`}
         </span>
       </Link>
     </li>
   );
 
+  const count = (topics: Lesson[]) => (
+    <span className="text-[0.8125rem] leading-5 font-normal text-muted tabular-nums">
+      {topics.filter((l) => l.completed).length}/{topics.length}
+    </span>
+  );
+
+  /** A section is always open. */
+  const section = (
+    { id, title, topics }: { id: string; title: string; topics: Lesson[] },
+    items = topics.map(topic),
+  ) => (
+    <li key={id}>
+      <h2
+        className={`${styles.section} flex items-start gap-2 rounded-lg px-2 py-2.5 text-[0.9375rem] leading-snug font-bold`}
+      >
+        <SectionIcon title={title} />
+        <span className="min-w-0 flex-1">{title}</span>
+        {count(topics)}
+      </h2>
+      <ol className={styles.branch}>{items}</ol>
+    </li>
+  );
+
+  /** A subsection opens and closes. */
+  const subsection = (course: Course) => {
+    const topics = lessonsOf(course);
+    const open = opened[course.id] ?? topics.some((l) => l.id === current);
+    return (
+      <li key={course.id}>
+        <h3>
+          <button
+            type="button"
+            aria-expanded={open}
+            onClick={() => setOpened({ ...opened, [course.id]: !open })}
+            className={`${styles.subsection} flex w-full cursor-pointer items-start gap-2 rounded-lg px-2 py-2 text-left leading-snug font-semibold`}
+          >
+            <Arrow open={open} />
+            <TopicIcon title={course.title} />
+            <span className="min-w-0 flex-1">{course.title}</span>
+            {count(topics)}
+          </button>
+        </h3>
+        {open && <ol className={styles.branch}>{topics.map(topic)}</ol>}
+      </li>
+    );
+  };
+
   return (
-    <div className="flex shrink-0 flex-col border-line bg-surface max-lg:border-b lg:w-84 lg:border-r">
+    <div
+      className={`${styles.panel} flex shrink-0 flex-col lg:w-92 [&_:focus-visible]:-outline-offset-2`}
+    >
       <div className="border-b border-line px-5 py-4">
         <div className="flex items-center justify-between gap-3">
           <p className="text-xl font-bold">{outline.name}</p>
@@ -67,7 +114,7 @@ export function Topics({ outline }: { outline: Outline }) {
             aria-expanded={shown}
             aria-controls="topics"
             onClick={() => setShown(!shown)}
-            className="btn-quiet shrink-0 px-4 lg:hidden"
+            className="min-h-11 shrink-0 cursor-pointer rounded-lg border border-line px-4 font-semibold hover:border-brand hover:text-brand lg:hidden"
           >
             {shown ? "Close" : "Topics"}
           </button>
@@ -87,97 +134,59 @@ export function Topics({ outline }: { outline: Outline }) {
         id="topics"
         ref={panel}
         aria-label={`Topics in ${outline.name}`}
-        className={`min-h-0 flex-1 overflow-y-auto px-2 pt-3 pb-6 max-lg:max-h-[60dvh] lg:block ${shown ? "" : "hidden"}`}
+        className={`min-h-0 flex-1 overflow-y-auto [scrollbar-color:var(--color-line)_transparent] px-2 pt-3 pb-6 max-lg:max-h-[60dvh] lg:block ${shown ? "" : "hidden"}`}
       >
-        {introduction
-          .flatMap((c) => c.modules)
-          .map((module) => (
-            <section key={module.id} className="mb-4" aria-labelledby={module.id}>
-              <h2 id={module.id} className="px-3 pb-1 font-bold">
-                {module.title}
-              </h2>
-              <ol>{module.lessons.map(topic)}</ol>
-            </section>
-          ))}
-
-        {walkthrough.length > 0 && (
-          <section aria-labelledby="walkthrough">
-            <h2 id="walkthrough" className="px-3 pb-1 font-bold">
-              Product walkthrough
-            </h2>
-            <ol>
-              {walkthrough.map((course) => {
-                const mine = lessonsOf(course);
-                const here = mine.some((l) => l.id === current);
-                const open = opened[course.id] ?? here;
-                const done = mine.filter((l) => l.completed).length;
-                return (
-                  <li key={course.id}>
-                    <h3>
-                      <button
-                        type="button"
-                        aria-expanded={open}
-                        onClick={() => setOpened({ ...opened, [course.id]: !open })}
-                        className="flex min-h-11 w-full cursor-pointer items-center gap-3 rounded-lg px-3 py-2 text-left hover:bg-brand-soft/70"
-                      >
-                        <svg
-                          aria-hidden="true"
-                          viewBox="0 0 20 20"
-                          className={`size-5 shrink-0 text-brand transition-transform ${open ? "rotate-90" : ""}`}
-                        >
-                          <path
-                            d="m7.5 5 5 5-5 5"
-                            fill="none"
-                            stroke="currentColor"
-                            strokeWidth="2.2"
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                          />
-                        </svg>
-                        <span className="min-w-0 flex-1 font-semibold">{course.title}</span>
-                        <span className="text-sm text-muted tabular-nums">
-                          {done}/{mine.length}
-                        </span>
-                      </button>
-                    </h3>
-                    {open && (
-                      <ol className="mb-2 ml-5 border-l border-line pl-1">{mine.map(topic)}</ol>
-                    )}
-                  </li>
-                );
-              })}
-            </ol>
-          </section>
-        )}
+        <ol className="space-y-4 text-sm">
+          {introduction
+            .flatMap((c) => c.modules)
+            .map(({ id, title, lessons }) => section({ id, title, topics: lessons }))}
+          {walkthrough.length > 0 &&
+            section(
+              {
+                id: "walkthrough",
+                title: "Product Walkthrough",
+                topics: walkthrough.flatMap(lessonsOf),
+              },
+              walkthrough.map(subsection),
+            )}
+        </ol>
       </nav>
     </div>
   );
 }
 
-function Mark({ completed }: { completed: boolean }) {
+function Tick() {
   return (
     <svg
       viewBox="0 0 20 20"
-      role={completed ? "img" : undefined}
-      aria-label={completed ? "Complete" : undefined}
-      aria-hidden={completed ? undefined : true}
-      className="mt-px size-5 shrink-0 text-brand group-aria-[current]:text-white"
+      role="img"
+      aria-label="Complete"
+      className="mt-px size-4.5 text-brand"
       fill="none"
       strokeLinecap="round"
       strokeLinejoin="round"
     >
-      {completed ? (
-        <>
-          <circle cx="10" cy="10" r="9" fill="currentColor" />
-          <path
-            d="m6 10.3 2.8 2.7L14 7.4"
-            strokeWidth="2"
-            className="stroke-white group-aria-[current]:stroke-brand"
-          />
-        </>
-      ) : (
-        <circle cx="10" cy="10" r="8" stroke="currentColor" strokeWidth="1.6" opacity="0.5" />
-      )}
+      <circle cx="10" cy="10" r="9" fill="currentColor" />
+      <path d="m6 10.3 2.8 2.7L14 7.4" strokeWidth="2" className="stroke-white" />
+    </svg>
+  );
+}
+
+function Arrow({ open }: { open: boolean }) {
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 20 20"
+      className={`mt-0.5 size-4 shrink-0 transition-transform ${open ? "rotate-90" : ""}`}
+    >
+      <path
+        d="m7.5 5 5 5-5 5"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2.2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
     </svg>
   );
 }

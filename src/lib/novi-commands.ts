@@ -15,7 +15,7 @@ const ENTER =
   /\b(open|enter|start|begin|launch|join|enroll?|continue|resume|take|attend|go (back |in |on )?(in)?to|get (me )?(in)?to|bring up)\b/gi;
 const SHOW = /\b(show|see|view|look at|browse|go to|take me to)\b/i;
 const GO_TO_PRODUCTS =
-  /^(please |can you |could you |i want to |i'd like to )*(show|see|view|look at|browse|open|list|go( back)? to|take me( back)? to)( me)?( all)?( of)?( the| your| my)? (products?( page| list)?|home( page)?)( please)?[.!?]?$/i;
+  /^(please |can you |could you |i want to |i'd like to )*(show|see|view|look at|browse|open|list|go( back)? to|take me( back)? to)( me)?( all)?( of)?( the| your| my)? ((products?|compliance|library)( page| list| section| trainings?)?|home( page)?)( please)?[.!?]?$/i;
 const NEXT_TOPIC =
   /^(please |can you |could you )*((open|go to|start|play|take me to|move to|show( me)?) )?(the )?next( (topic|lesson|one))?( please)?[.!?]?$/i;
 const FILLER = /\b(me|my|can|could|would|you|will|let'?s|let|us|it|that|this|one|first|next|now|today|just|into|in|the|for|with|page|yes|yeah|ok(ay)?|go|back)\b/gi;
@@ -135,7 +135,7 @@ export function openPage(
 ): NoviEvent[] {
   if (scope && page === "products") {
     return [
-      { type: "text", text: "Opening the products." },
+      { type: "text", text: "Opening the library." },
       { type: "open", href: "/welcome" },
     ];
   }
@@ -147,9 +147,9 @@ export function openPage(
       },
     ];
   }
-  // Without a scope, NOVI is on the products page, so people are already there.
+  // Without a scope, NOVI is in the library, so people are already there.
   if (page === "products") {
-    return [{ type: "text", text: "The products are right here on this page. Which one would you like?" }];
+    return [{ type: "text", text: "The compliance trainings and the products are right here on this page. Which one would you like?" }];
   }
   return page === "courses"
     ? [

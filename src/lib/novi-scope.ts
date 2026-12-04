@@ -30,11 +30,11 @@ export function outside({ product }: Scope): NoviEvent[] {
   return [
     {
       type: "text",
-      text: `Here I can only help with ${product.name}. For anything else, ask me on the Products page.`,
+      text: `Here I can only help with ${product.name}. For anything else, ask me in the Library.`,
     },
     {
       type: "links",
-      links: [{ href: "/welcome", title: "Products", detail: "All Inovaare products" }],
+      links: [{ href: "/welcome", title: "Library", detail: "All compliance and product trainings" }],
     },
   ];
 }

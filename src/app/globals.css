@@ -1,6 +1,6 @@
 @import "tailwindcss";
 
-/* The app's colours: dark bars and panels around light pages. The logo keeps Inovaare's red. */
+/* The app's colours: light glass around light pages, and dark panels for the training. The logo keeps Inovaare's red. */
 @theme {
   --color-canvas: #edf1f8;
   --color-surface: #ffffff;
@@ -11,7 +11,7 @@
   --color-brand: #1b45b4;
   --color-brand-strong: #12307f;
   --color-brand-soft: #e2eafb;
-  --color-night: #091230; /* the top bar */
+  --color-night: #091230; /* the darkest blue */
   --color-stage: #0c2169; /* dark panels, and half of the sign-in page */
   --color-glow: #4cd7f6; /* highlights on dark backgrounds only */
   --color-danger: #b42323;

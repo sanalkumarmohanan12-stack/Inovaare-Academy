@@ -1,4 +1,4 @@
-# Where Elavate runs
+# Where Elevate runs
 
 The app is the same everywhere. Only these three things change:
 
@@ -17,7 +17,7 @@ The app chooses by its settings, so moving needs no change in the code.
 | --- | --- | --- |
 | `DATABASE_URL` | Neon's address, with connection pooling | The server's address, ending in `?sslmode=require` |
 | `BETTER_AUTH_SECRET` | Its own random value (`openssl rand -base64 32`) | Another one, kept in Key Vault |
-| `BETTER_AUTH_URL` | `https://….vercel.app` | The company address, such as `https://elavate.example.com` |
+| `BETTER_AUTH_URL` | `https://….vercel.app` | The company address, such as `https://elevate.example.com` |
 | Files | `BLOB_READ_WRITE_TOKEN`, set by Vercel | `MEDIA_DIR`, the mounted folder. Already `/data/media` in the container. Leave the Blob token out |
 
 The optional settings (company sign-in, NOVI, live instructor) are in `.env.example` and are the same everywhere.
@@ -45,10 +45,10 @@ Steps:
 
 1. Build two images from the `Dockerfile`. `az acr build` does it in Azure, so nobody needs Docker:
    ```bash
-   az acr build -r <registry> -t elavate:1 --target app .
-   az acr build -r <registry> -t elavate-migrate:1 --target migrate .
+   az acr build -r <registry> -t elevate:1 --target app .
+   az acr build -r <registry> -t elevate-migrate:1 --target migrate .
    ```
-2. Run `elavate-migrate` once as a Container Apps job with `DATABASE_URL`. It creates the tables. Do this before each
+2. Run `elevate-migrate` once as a Container Apps job with `DATABASE_URL`. It creates the tables. Do this before each
    new version of the app.
 3. Copy `storage/media` to the file share, with Azure Storage Explorer or `azcopy`.
 4. Load the courses, from a computer that has the whole project folder, including `Product`, and can reach the database.
@@ -60,7 +60,7 @@ Steps:
    npm run course:import -- "Product/Delegation Oversight/Training"
    ```
    This should end with 8 courses. It also fills `storage/media`, if that folder wasn't there for step 3.
-5. Run `elavate` with the settings above, port 3000, the share mounted at `/data/media`, and at least one copy running.
+5. Run `elevate` with the settings above, port 3000, the share mounted at `/data/media`, and at least one copy running.
    The app runs as a normal user (ID 1000), which needs to read the share.
 6. Open the app, sign in, play one lesson with a video and one with a screenshot.
 
@@ -69,13 +69,13 @@ Steps:
 1. Tell people, and stop the pilot, so that nothing is added during the move.
 2. Copy the whole database. It has the courses, accounts and progress. The new one has to be empty:
    ```bash
-   pg_dump "<neon address without pooling>" --no-owner --no-acl -Fc -f elavate.dump
-   pg_restore --no-owner --no-acl -d "<azure address>" elavate.dump
+   pg_dump "<neon address without pooling>" --no-owner --no-acl -Fc -f elevate.dump
+   pg_restore --no-owner --no-acl -d "<azure address>" elevate.dump
    ```
    Use a `pg_dump` that is at least as new as Neon's PostgreSQL, and an Azure server that is too.
 3. Do the steps for Azure. The files are the same ones as in `storage/media` on the computer that imports the courses.
 4. Everyone signs in again, with the same password.
-5. After a few good weeks, delete the Vercel project, the Blob store, the Neon project and `elavate.dump`.
+5. After a few good weeks, delete the Vercel project, the Blob store, the Neon project and `elevate.dump`.
 
 ## Tested so far
 

@@ -11,7 +11,11 @@ import { hasVoice } from "@/lib/voice";
 export default function ProductLayout({ children, params }: LayoutProps<"/products/[slug]">) {
   return (
     <div className="flex flex-1 flex-col lg:h-[calc(100dvh-3.5rem)] lg:flex-none lg:flex-row">
-      <Suspense fallback={<div className="hidden w-84 shrink-0 bg-surface lg:block" />}>
+      <Suspense
+        fallback={
+          <div className="mt-3.5 mr-2 mb-6 ml-3.5 hidden w-92 shrink-0 rounded-2xl bg-surface lg:block" />
+        }
+      >
         {params.then(({ slug }) => (
           <ProductTopics slug={slug} />
         ))}

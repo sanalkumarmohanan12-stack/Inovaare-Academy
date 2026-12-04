@@ -25,6 +25,10 @@ const note = (
 );
 
 export const icons = {
+  question: icon(
+    <path d="M9 9.2a3.1 3.1 0 1 1 4.4 2.9c-1 .5-1.4 1.1-1.4 2.1M12 17.6v.1M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0" />,
+    20,
+  ),
   play: icon(<path d="M8 5.5v13l10.5-6.5Z" fill="currentColor" />),
   pause: icon(<path d="M8.5 6v12M15.5 6v12" strokeWidth="4" />),
   previous: icon(<path d="m14.5 6-6 6 6 6" />),

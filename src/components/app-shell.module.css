@@ -1,0 +1,44 @@
+/* Blue light at the top of the page, which melts into the page. The bar's glass lies over it. */
+.page {
+  background:
+    radial-gradient(46rem 17rem at 12% -2rem, #fff, transparent),
+    radial-gradient(60rem 22rem at 88% -5rem, rgb(62 112 232 / 0.2), transparent),
+    linear-gradient(#c6d6f9, #dfe8fb 6rem, var(--color-canvas) 20rem);
+}
+
+.bar {
+  position: relative;
+  isolation: isolate;
+}
+/* The glass: light falls across it, and its lower edge fades away. */
+.bar::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 -1.25rem;
+  z-index: -1;
+  background:
+    linear-gradient(
+      115deg,
+      transparent 16%,
+      rgb(255 255 255 / 0.5) 16.1% 27%,
+      transparent 27.1% 30%,
+      rgb(255 255 255 / 0.35) 30.1% 33%,
+      transparent 33.1% 64%,
+      rgb(255 255 255 / 0.38) 64.1% 76%,
+      transparent 76.1% 79%,
+      rgb(255 255 255 / 0.26) 79.1% 82%,
+      transparent 82.1%
+    ),
+    linear-gradient(rgb(255 255 255 / 0.65), rgb(255 255 255 / 0.2) 55%, rgb(255 255 255 / 0.3));
+  box-shadow: inset 0 1px 0 white;
+  mask-image: linear-gradient(black 45%, transparent);
+  pointer-events: none;
+}
+/* A raised piece of glass for the part of the app that is open. */
+.links a[aria-current] {
+  background: linear-gradient(rgb(255 255 255 / 0.95), rgb(255 255 255 / 0.65));
+  box-shadow:
+    inset 0 0 0 1px white,
+    0 1px 2px rgb(13 23 48 / 0.14),
+    0 4px 10px rgb(27 69 180 / 0.16);
+}

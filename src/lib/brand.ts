@@ -1,6 +1,9 @@
 /** The product name, as shown next to the Inovaare logo. Change it here to rename the product. */
-export const PRODUCT = "Elavate";
+export const PRODUCT = "Elevate";
 export const PRODUCT_NAME = `Inovaare ${PRODUCT}`;
+/** Where people are welcomed to, in the bar at the top of every page. */
+export const STUDIO = "The Learning Studio";
+export const TAGLINE = ["Learn", "Explore", "Master"];
 
 /** The Inovaare peaks, traced from the official artwork. */
 export const PEAKS =

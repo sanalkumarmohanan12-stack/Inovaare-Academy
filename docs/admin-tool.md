@@ -33,13 +33,18 @@ A product should have one introduction and as many walkthroughs as it needs. Lea
 "topics". They pick any topic on the left, and it plays on the right. Nobody has to enroll: completing
 a topic enrolls the person in its course.
 
-A step is one of three kinds:
+A step is one of four kinds:
 
 | Kind | Learner sees | In Try it | Needs |
 | --- | --- | --- | --- |
 | `CARD` | Words on a dark background, with the instructor's photo | Continue | Title, narration |
 | `LOOK` | A screenshot. If there is a target, the player moves in on it | Continue | Title, narration, screenshot. Target is optional |
 | `CLICK` | A screenshot, with the pointer moving to the target | Has to click the target | Title, narration, screenshot, target |
+| `QUIZ` | A question on a dark background, with the instructor's photo | Has to answer it | Title, narration (the question), answers and explanation. A picture is optional |
+
+Questions are in `LessonSection.quiz`, in the format of `src/lib/quiz.ts`: `choice` (one or more right answers), `sort` (two
+groups) or `spot` (places to find in a picture). A lesson with a `passMark` (a percentage) is an assessment, and can't have
+a `spot` question. Learners' tries are in `QuizAttempt`.
 
 Any step can also have **bullets** (up to 8 short points), a **note** (one thing to remember) and a
 **recording**. On a card, the note is the line under the title.

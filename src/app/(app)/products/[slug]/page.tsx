@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { PageBody } from "@/components/page-body";
-import { ProductArt } from "@/components/product-art";
+import { SubjectIcon } from "@/components/subject-icon";
 import { PRODUCT_NAME } from "@/lib/brand";
 import { getOutline, lessonsIn } from "@/lib/courses";
 import { requireUser } from "@/lib/session";
@@ -21,8 +21,8 @@ export default async function ProductPage({ params }: PageProps<"/products/[slug
     <PageBody>
       <title>{`${product.name} · ${PRODUCT_NAME}`}</title>
       <div className="flex items-center gap-4 sm:gap-5">
-        <div data-play="once">
-          <ProductArt slug={product.slug} className="h-20 w-26 shrink-0 sm:h-24 sm:w-31" />
+        <div className="grid size-14 shrink-0 place-items-center rounded-xl bg-brand text-white">
+          <SubjectIcon slug={product.slug} className="size-8" />
         </div>
         <h1 className="min-w-0 text-3xl font-bold wrap-break-word sm:text-4xl">{product.name}</h1>
       </div>
@@ -36,7 +36,7 @@ export default async function ProductPage({ params }: PageProps<"/products/[slug
             : `Courses for ${product.name} will appear here when they are published.`}
         </p>
         <Link href="/welcome" className="btn mt-6">
-          Choose another product
+          Back to the library
         </Link>
       </div>
     </PageBody>
