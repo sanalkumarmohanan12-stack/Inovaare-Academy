@@ -66,6 +66,10 @@ For the instructor's own voice, the lines are recorded with HeyGen and then cut:
 ElevenLabs works too, with a key and voice in `.env` and `VOICE=elevenlabs`. It uses one credit for each character, and
 adding `--words` says how many first.
 
+## The admin page
+
+`make.ts` renders one scene at a time for the admin page ([docs/admin-tool.md](../docs/admin-tool.md)).
+
 ## Licence
 
 Remotion is free for individuals, for companies with up to three employees, for non-profits, and for trying it out. Other

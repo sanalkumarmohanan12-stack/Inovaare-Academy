@@ -3,12 +3,12 @@ import { bundle } from "@remotion/bundler";
 import { openBrowser, renderMedia, renderStill, selectComposition } from "@remotion/renderer";
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from "node:fs";
-import { cpus, tmpdir } from "node:os";
+import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { cpus } from "node:os";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
-import sharp from "sharp";
 import type { Lesson, Part, Step, VideoProps } from "./cartoon/scene";
+import { MAX_JUMP, checkFrames } from "./frames";
 import { cuesOf, spokenAt, type Word } from "./src/scene";
 
 const HERE = import.meta.dirname;
@@ -21,8 +21,6 @@ const VOICE = process.env.VOICE === "elevenlabs" ? elevenLabs() : process.env.VO
 /** How long a learner gets to think about a question, and how long the last picture stays. */
 const THINK = 4500;
 const REST = 900;
-/** How much one picture may differ from the one before, on average, from 0 to 255. */
-const MAX_JUMP = 8;
 
 const args = process.argv.slice(2);
 const option = (name: string) => args.find((a) => a.startsWith(`--${name}=`))?.slice(name.length + 3);
@@ -135,27 +133,6 @@ const onBrowserLog = ({ text }: { text: string }) => {
   if (text.includes("DOESN'T FIT")) tight.add(text);
 };
 const base = { onBrowserLog, serveUrl, puppeteerInstance: browser };
-
-/** Everything here moves gently, so a picture that is very different from the one before is garbled. */
-async function checkFrames(video: string) {
-  const tools = path.join(HERE, `node_modules/@remotion/compositor-${process.platform}-${process.arch}`);
-  const frames = mkdtempSync(path.join(tmpdir(), "frames-"));
-  const run = spawnSync(
-    path.join(tools, "ffmpeg"),
-    ["-v", "error", "-i", video, "-vf", "scale=240:135", "-c:v", "png", path.join(frames, "%05d.png")],
-    { cwd: tools, env: { ...process.env, DYLD_LIBRARY_PATH: tools, LD_LIBRARY_PATH: tools }, encoding: "utf8" },
-  );
-  if (run.status !== 0) throw new Error(`Can't check ${video}: ${run.stderr}`);
-  let before: Buffer | null = null;
-  let worst = 0;
-  for (const file of readdirSync(frames).sort()) {
-    const now = await sharp(path.join(frames, file)).greyscale().raw().toBuffer();
-    if (before) worst = Math.max(worst, now.reduce((sum, v, i) => sum + Math.abs(v - before![i]), 0) / now.length);
-    before = now;
-  }
-  rmSync(frames, { recursive: true });
-  return worst;
-}
 
 if (stills) {
   mkdirSync(stills, { recursive: true });

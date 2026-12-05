@@ -1,7 +1,7 @@
 import "server-only";
 import { createHash } from "node:crypto";
 import { createReadStream } from "node:fs";
-import { mkdir, rename, stat, writeFile } from "node:fs/promises";
+import { mkdir, readFile, rename, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { Readable } from "node:stream";
 import { get, put } from "@vercel/blob";
@@ -34,7 +34,10 @@ export async function openMedia(name: string, range: string | null): Promise<Res
       const value = found.headers.get(key);
       if (value) headers.set(key, value);
     }
-    return new Response(found.stream, { status: headers.has("content-range") ? 206 : 200, headers });
+    return new Response(found.stream, {
+      status: headers.has("content-range") ? 206 : 200,
+      headers,
+    });
   }
 
   const file = path.join(/* turbopackIgnore: true */ FOLDER, name);
@@ -62,6 +65,12 @@ export async function openMedia(name: string, range: string | null): Promise<Res
   return new Response(body, { status: headers.has("content-range") ? 206 : 200, headers });
 }
 
+/** A stored file, for copying it into a training's folder. Null on a host that keeps files in Vercel Blob. */
+export async function readMedia(name: string) {
+  if (usesBlob() || !/^[0-9a-f]{32}\.(webp|mp3|mp4)$/.test(name)) return null;
+  return readFile(path.join(/* turbopackIgnore: true */ FOLDER, name)).catch(() => null);
+}
+
 /** Keeps a screenshot as WebP, which is much smaller and still sharp. Throws if it isn't a picture. */
 export async function saveScreenshot(original: Buffer) {
   const { data, info } = await sharp(original, { limitInputPixels: 40_000_000 })
@@ -81,7 +90,8 @@ export async function saveRecording(original: Buffer) {
 
 /** Keeps a video of the instructor. Throws if it isn't an MP4. */
 export async function saveVideo(original: Buffer) {
-  if (original.subarray(4, 8).toString("latin1") !== "ftyp") throw new Error("This isn't an MP4 video");
+  if (original.subarray(4, 8).toString("latin1") !== "ftyp")
+    throw new Error("This isn't an MP4 video");
   return save(original, "mp4");
 }
 

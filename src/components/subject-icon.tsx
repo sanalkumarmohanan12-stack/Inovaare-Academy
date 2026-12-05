@@ -33,7 +33,15 @@ const ICONS: Record<string, keyof typeof DRAWINGS> = {
   "appeals-and-grievances": "reply",
 };
 
+type Props = {
+  slug: string;
+  /** Chosen on the admin page. */
+  icon?: string | null;
+  className: string;
+};
+
 /** A subject's icon, in the color of the text around it. */
-export function SubjectIcon({ slug, className }: { slug: string; className: string }) {
-  return <LineIcon name={ICONS[slug] ?? "book"} className={className} />;
+export function SubjectIcon({ slug, icon, className }: Props) {
+  const chosen = icon && icon in DRAWINGS ? (icon as keyof typeof DRAWINGS) : null;
+  return <LineIcon name={chosen ?? ICONS[slug] ?? "book"} className={className} />;
 }

@@ -46,6 +46,7 @@ export async function findPassage(question: string, productId: string | null = n
   const topic = topicOf(question).replace(/\b([b-df-hj-np-tv-xz]{2,})s\b/gi, "$1");
   const background = BACKGROUND.test(question.replace(/’/g, "'"));
   const term = question.replace(/’/g, "'").trim().match(TERM)?.[1];
+  const asked = question.toLowerCase().replace(/[^a-z0-9]/g, ""); // Some topics are a question.
   const says = term ? String.raw`\m${term}s?\M (is|are|means) (?!a term)` : null;
   const [passage] = await db.$queryRaw<Passage[]>`
     WITH section AS (
@@ -58,6 +59,7 @@ export async function findPassage(question: string, productId: string | null = n
       SELECT s.*, l.title AS "lessonTitle", c.slug AS "courseSlug", c.title AS "courseTitle",
              ${background}::boolean AND c.kind = 'INTRODUCTION' AS explains,
              to_tsvector('english', s.lesson) @@ q AS about,
+             regexp_replace(lower(l.title), '[^a-z0-9]', '', 'g') = ${asked} AS named,
              EXISTS (SELECT 1 FROM unnest(s.bullets) b
                      WHERE plainto_tsquery('english', split_part(b, ' – ', 1)) = q)
                OR coalesce(s.narration ~* ${says}, false) AS defines,
@@ -69,12 +71,13 @@ export async function findPassage(question: string, productId: string | null = n
       CROSS JOIN plainto_tsquery('english', ${topic}) q
       WHERE c.published AND s.words @@ q
         AND s.kind <> 'QUIZ' -- NOVI doesn't help with the questions.
-        AND NOT (s.layout = 'SCENE' AND s."order" = 1) -- The title of a topic, which explains nothing.
+        -- The title of a topic, which explains nothing. Some topics begin with a longer scene that does.
+        AND NOT (s.layout = 'SCENE' AND s."order" = 1 AND length(s.narration) < 200)
         AND c."productId" = coalesce(${productId}, c."productId")
     )
     SELECT narration, "lessonId", "lessonTitle", "courseSlug", "courseTitle"
     FROM found
-    ORDER BY explains DESC, (explains AND defines) DESC, (explains AND about) DESC,
+    ORDER BY explains DESC, named DESC, (explains AND defines) DESC, (explains AND about) DESC,
              CASE WHEN explains AND about THEN "order" END, -- Read that lesson from its beginning.
              rank DESC, "order", id
     LIMIT 1`;

@@ -1,17 +1,11 @@
 .player {
   container-type: inline-size;
 }
+/* The stage keeps its shape, as large as the screen allows with the buttons below it. */
 .player:fullscreen {
-  display: flex;
-  flex-direction: column;
   overflow-y: auto;
-  padding: 1rem;
+  padding: 1rem max(1rem, (100vw - (100dvh - 7.5rem) * 16 / 9) / 2);
   background: var(--color-canvas);
-}
-.player:fullscreen .stage {
-  flex: 1 1 20rem;
-  max-height: none;
-  aspect-ratio: auto;
 }
 
 .stage,
@@ -20,13 +14,13 @@
     radial-gradient(60% 80% at 85% 0%, rgb(76 215 246 / 0.16), transparent),
     linear-gradient(160deg, var(--color-stage), var(--color-night));
 }
+/* Always the shape of the videos (16:9), so that they fill it. How large it gets is in frame.ts. */
 .stage {
   position: relative;
   isolation: isolate;
   overflow: hidden;
   width: 100%;
   aspect-ratio: 16 / 9;
-  max-height: max(15rem, calc(100dvh - 21rem));
   border-radius: 0.75rem;
   color: white;
   container-type: size;
@@ -36,8 +30,7 @@
 /* A question is at least as high as a video, and higher if it needs more space. */
 .stage[data-card="QUIZ"] {
   overflow: clip;
-  min-height: min(56.25cqw, max(15rem, calc(100dvh - 21rem)));
-  max-height: none;
+  min-height: 56.25cqw;
   aspect-ratio: auto;
   container-type: inline-size;
 }
@@ -132,7 +125,7 @@
   border-radius: 50%;
   mask-image: none;
 }
-/* A scene is drawn on this same colour, so it has no edges, whatever the shape of the stage. */
+/* A scene fills the stage. Behind an uploaded video of another shape is the colour of the scenes. */
 .stage[data-card="SCENE"] {
   background: #0e2350;
 }
@@ -463,7 +456,6 @@
 @media (max-width: 40rem) {
   .stage:is([data-card="CHAIN"], [data-card="CYCLE"], [data-card="GRID"]),
   .stage:has(> [data-video="side"]) {
-    max-height: none;
     aspect-ratio: 4 / 5;
   }
   /* The instructor is above the points. */

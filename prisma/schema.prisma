@@ -122,10 +122,102 @@ model Product {
   section LibrarySection @default(PRODUCT)
   /// Its place in its section.
   order   Int            @default(0)
+  /// A name in `DRAWINGS` (src/components/topic-icons.tsx), for a tile made on the admin page.
+  icon    String?
+  /// Not in the library yet: a new tile whose training isn't published.
+  hidden  Boolean        @default(false)
 
-  courses Course[]
+  courses  Course[]
+  training Training?
 
   @@map("product")
+}
+
+// ---------- Trainings made on the admin page ----------
+
+/// A training that people make in the app. Courses without one were imported, and the admin page leaves them alone.
+model Training {
+  id               String    @id @default(cuid())
+  productId        String    @unique
+  product          Product   @relation(fields: [productId], references: [id])
+  /// What people are working on. `src/lib/studio/draft.ts` has the format. Learners only see it when it is published.
+  draft            Json
+  /// Goes up with every save, so that two people can't overwrite each other's work.
+  version          Int       @default(1)
+  updatedById      String?
+  updatedAt        DateTime  @updatedAt
+  createdAt        DateTime  @default(now())
+  /// The learners' version of it, and the draft it was made from.
+  courseId         String?   @unique
+  course           Course?   @relation(fields: [courseId], references: [id], onDelete: SetNull)
+  publishedVersion Int?
+  publishedAt      DateTime?
+
+  releases TrainingRelease[]
+
+  @@map("training")
+}
+
+/// What was published, when and by whom. It answers which version someone was trained on.
+model TrainingRelease {
+  id            String   @id @default(cuid())
+  trainingId    String
+  training      Training @relation(fields: [trainingId], references: [id], onDelete: Cascade)
+  content       Json
+  publishedById String?
+  createdAt     DateTime @default(now())
+
+  @@index([trainingId, createdAt])
+  @@map("training_release")
+}
+
+enum StudioJobKind {
+  /// Claude suggests sections and topics, or the steps of a topic.
+  PLAN
+  /// A recording of some words.
+  VOICE
+  /// A cartoon, made with Remotion.
+  ANIMATION
+  /// The instructor on video, made by HeyGen.
+  INSTRUCTOR
+}
+
+enum StudioJobStatus {
+  QUEUED
+  RUNNING
+  DONE
+  FAILED
+}
+
+/// Work for `src/lib/studio/worker.ts`, and its result. For everything but a PLAN, the ID is a hash of what it is made
+/// from. The same thing is therefore made only once, and a change in a step asks for a new one.
+model StudioJob {
+  id          String          @id
+  kind        StudioJobKind
+  status      StudioJobStatus @default(QUEUED)
+  trainingId  String?
+  /// For a PLAN: the topic it is for. Empty for the sections of a training.
+  topicId     String?
+  input       Json
+  output      Json?
+  progress    Int             @default(0)
+  /// What went wrong, for the author.
+  error       String?
+  /// The video's ID at HeyGen, so that a restart doesn't pay for a second one.
+  externalId  String?
+  attempts    Int             @default(0)
+  createdById String?
+  createdAt   DateTime        @default(now())
+  startedAt   DateTime?
+  /// Set every few seconds while the worker is busy with it.
+  beatAt      DateTime?
+  finishedAt  DateTime?
+  /// For a PLAN: the author has it in the draft.
+  used        Boolean         @default(false)
+
+  @@index([status, createdAt])
+  @@index([trainingId, kind])
+  @@map("studio_job")
 }
 
 enum CourseKind {
@@ -152,6 +244,7 @@ model Course {
 
   modules     Module[]
   enrollments Enrollment[]
+  training    Training?
 
   @@index([productId])
   @@map("course")

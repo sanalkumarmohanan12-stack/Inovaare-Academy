@@ -13,7 +13,14 @@ type Lesson = Course["modules"][number]["lessons"][number];
 const lessonsOf = (course: Course) => course.modules.flatMap((m) => m.lessons);
 
 /** Everything there is to learn about a product, as a tree. The subsection with the current topic is open. */
-export function Topics({ outline }: { outline: Outline }) {
+export function Topics({
+  outline,
+  base = `/products/${outline.slug}`,
+}: {
+  outline: Pick<Outline, "slug" | "name" | "courses">;
+  /** Where the pages of the topics are. */
+  base?: string;
+}) {
   const { lesson: current } = useParams<{ lesson?: string }>();
   const [shown, setShown] = useState(false); // On phones, the list starts closed.
   /** Subsections that were opened or closed by hand. */
@@ -38,7 +45,7 @@ export function Topics({ outline }: { outline: Outline }) {
   const topic = (lesson: Lesson) => (
     <li key={lesson.id}>
       <Link
-        href={`/products/${outline.slug}/${lesson.id}`}
+        href={`${base}/${lesson.id}`}
         aria-current={lesson.id === current ? "page" : undefined}
         onClick={() => setShown(false)}
         className={`${styles.topic} group flex items-start gap-2 rounded-lg px-2 py-2 leading-snug`}

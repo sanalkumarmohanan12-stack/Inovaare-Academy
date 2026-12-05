@@ -4,6 +4,7 @@ import path from "node:path";
 import { z } from "zod";
 import { coursePackageSchema, instructorPackageSchema, type CoursePackage } from "./course-package";
 import { db } from "./db";
+import { saveCourse, type LessonData } from "./save-course";
 import { saveRecording, saveScreenshot, saveVideo } from "./media";
 
 type PackageStep = CoursePackage["modules"][number]["lessons"][number]["steps"][number];
@@ -19,11 +20,7 @@ export async function importCourse(folder: string, { replace = false } = {}) {
   if (!parsed.success) throw new Error(`${folder}:\n${z.prettifyError(parsed.error)}`);
   const { modules, product, instructor, slug, ...details } = parsed.data;
 
-  const existing = await db.course.findUnique({
-    where: { slug },
-    select: { modules: { select: { lessons: { select: { id: true, slug: true } } } } },
-  });
-  if (existing && !replace) return null;
+  if (!replace && (await db.course.count({ where: { slug } }))) return null;
 
   const files = new Map<string, Promise<unknown>>();
   const once = <T>(file: string, save: (data: Buffer) => Promise<T>) => {
@@ -53,18 +50,7 @@ export async function importCourse(folder: string, { replace = false } = {}) {
       quiz: { ...quiz, audio: quiz.audio && (await once(quiz.audio, saveRecording)) },
     }),
   });
-  const lessons: {
-    slug: string;
-    moduleOrder: number;
-    data: {
-      title: string;
-      summary: string;
-      role: string | null;
-      passMark: number | null;
-      order: number;
-    };
-    sections: Awaited<ReturnType<typeof toSection>>[];
-  }[] = [];
+  const lessons: LessonData[] = [];
   for (const [m, { lessons: list }] of modules.entries()) {
     for (const [l, { slug, title, summary, role, passMark, steps }] of list.entries()) {
       lessons.push({
@@ -76,57 +62,7 @@ export async function importCourse(folder: string, { replace = false } = {}) {
     }
   }
 
-  const kept = new Map(
-    existing?.modules.flatMap((m) => m.lessons).map((l) => [l.slug, l.id]) ?? [],
-  );
-  const removed = [...kept.keys()].filter((old) => !lessons.some((l) => l.slug === old));
-
-  await db.$transaction(
-    async (tx) => {
-      const data = {
-        ...details,
-        product: { connect: { slug: product } },
-        instructor: { connect: { slug: instructor } },
-      };
-      const course = await tx.course.upsert({
-        where: { slug },
-        create: { slug, ...data },
-        update: data,
-      });
-      // New modules first, then move each lesson into its new place, then drop the old modules
-      // with whatever is left in them. The old ones step aside because an order can't repeat.
-      const old = await tx.module.findMany({ where: { courseId: course.id } });
-      for (const { id, order } of old) {
-        await tx.module.update({ where: { id }, data: { order: -1 - order } });
-      }
-      const moduleIds: string[] = [];
-      for (const [i, { title }] of modules.entries()) {
-        const { id } = await tx.module.create({
-          data: { courseId: course.id, title, order: i + 1 },
-        });
-        moduleIds.push(id);
-      }
-      for (const lesson of lessons) {
-        const place = { connect: { id: moduleIds[lesson.moduleOrder - 1] } };
-        const sections = { create: lesson.sections };
-        const id = kept.get(lesson.slug);
-        if (id) {
-          await tx.lessonSection.deleteMany({ where: { lessonId: id } });
-          await tx.lesson.update({
-            where: { id },
-            data: { ...lesson.data, module: place, sections },
-          });
-        } else {
-          await tx.lesson.create({
-            data: { ...lesson.data, slug: lesson.slug, module: place, sections },
-          });
-        }
-      }
-      await tx.module.deleteMany({ where: { id: { in: old.map((m) => m.id) } } });
-    },
-    { timeout: 60_000 },
-  );
-
+  const { removed } = await saveCourse({ slug, product, instructor, ...details }, modules, lessons);
   return {
     title: details.title,
     lessons: lessons.length,

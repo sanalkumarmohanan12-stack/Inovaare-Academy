@@ -314,7 +314,7 @@ export function LessonPlayer(props: Props) {
             )
           }
         >
-          {!started && watching && !onAir && (
+          {!started && !step.quiz && watching && !onAir && (
             <button type="button" className={styles.start} onClick={play} aria-label="Play lesson">
               {/* A scene starts empty. */}
               {step.layout === "SCENE" && <strong>{step.title}</strong>}
@@ -414,7 +414,8 @@ export function LessonPlayer(props: Props) {
           ))}
         </div>
 
-        <div className="mt-1 flex flex-wrap items-center gap-y-2 sm:gap-x-1">
+        {/* NOVI is in the corner at the end of this row. */}
+        <div className="mt-1 flex flex-wrap items-center gap-y-2 sm:gap-x-1 lg:pr-18 lg:in-[:fullscreen]:pr-0">
           <button
             type="button"
             className={control}

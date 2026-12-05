@@ -8,9 +8,11 @@ const links = [
   { href: "/welcome", label: "Library", pages: /^\/(welcome|products|courses)/ },
 ];
 
-export function NavLinks() {
+const admin = { href: "/admin", label: "Admin", pages: /^\/admin/ };
+
+export function NavLinks({ isAdmin }: { isAdmin: boolean }) {
   const path = usePathname();
-  return links.map(({ href, label, pages }) => (
+  return (isAdmin ? [...links, admin] : links).map(({ href, label, pages }) => (
     <Link
       key={href}
       href={href}

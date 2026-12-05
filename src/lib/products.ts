@@ -8,13 +8,17 @@ const withCourses = {
   courses: { where: { published: true }, orderBy: byOrder, include: courseCard },
 } as const;
 
-/** Every compliance training and then every product, with its published courses. */
+/** Every compliance training and then every product in the library, with its published courses. */
 export function listProducts() {
-  return db.product.findMany({ orderBy: [{ section: "asc" }, byOrder], include: withCourses });
+  return db.product.findMany({
+    where: { hidden: false },
+    orderBy: [{ section: "asc" }, byOrder],
+    include: withCourses,
+  });
 }
 
 export function getProduct(slug: string) {
-  return db.product.findUnique({ where: { slug }, include: withCourses });
+  return db.product.findUnique({ where: { slug, hidden: false }, include: withCourses });
 }
 
 export type Product = Awaited<ReturnType<typeof listProducts>>[number];

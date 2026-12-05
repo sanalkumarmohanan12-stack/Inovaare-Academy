@@ -1,6 +1,6 @@
 import "server-only";
 import { headers } from "next/headers";
-import { redirect } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { cache } from "react";
 import { auth } from "./auth";
 
@@ -13,5 +13,12 @@ export const getUser = cache(async () => {
 export async function requireUser() {
   const user = await getUser();
   if (!user) redirect("/sign-in");
+  return user;
+}
+
+/** For every page, action and route of the admin page. For anyone else, they don't exist. */
+export async function requireAdmin() {
+  const user = await requireUser();
+  if (user.role !== "ADMIN") notFound();
   return user;
 }

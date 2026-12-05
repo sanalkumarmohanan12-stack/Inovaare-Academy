@@ -53,7 +53,7 @@ adds the ones that aren't there yet. `--replace` overwrites a course but keeps l
 "Ava"). It sends their text to Microsoft, so get approval for each new course first. With `--elevenlabs --again`
 it records the course in the instructor's own voice instead, with the key in `.env`. `scripts/elevenlabs.py check` shows
 the voice and the credits, and `sample` makes a short sample to listen to.
-`src/lib/course-package.ts` has the rules. The admin tool for designing courses in the app is planned in
+`src/lib/course-package.ts` has the rules. Admins can also make trainings inside the app, see
 [docs/admin-tool.md](docs/admin-tool.md).
 
 A card can have a `video` of the instructor, such as a HeyGen clip, instead of `audio`. Make the
@@ -141,7 +141,9 @@ administrator on a different email domain in case the IDP is unavailable.
 | `src/components/lesson-player/` | Lesson screen: Watch, Try it, and the live instructor |
 | `src/lib/course-package.ts`, `src/lib/import-course.ts` | The course format, and loading courses |
 | `src/lib/media.ts`, `src/app/api/media/` | Storing and showing screenshots and recordings |
-| `docs/admin-tool.md` | Plan for the admin tool |
+| `src/app/(app)/admin/`, `src/components/admin/` | The admin page, where trainings are made |
+| `src/lib/studio/` | Its drafts, jobs and worker, and the connections to Claude and HeyGen |
+| `docs/admin-tool.md` | How the admin page works |
 | `src/lib/brand.ts` | Product name and logo shape |
 | `src/app/(auth)/brand-panel.tsx` | Animated panel on the sign-in page |
 | `src/app/globals.css` | Theme colours |
@@ -149,4 +151,4 @@ administrator on a different email domain in case the IDP is unavailable.
 ## Commands
 
 `npm run dev`, `build`, `start`, `lint`, `typecheck`, `db:migrate` (after changing the schema),
-`db:deploy`, `db:seed`, `db:studio`, `course:import`, `media:upload`.
+`db:deploy`, `db:seed`, `db:studio`, `course:import`, `media:upload`, `admin:add`, `studio:worker`.

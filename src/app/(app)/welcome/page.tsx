@@ -57,13 +57,13 @@ export default async function WelcomePage() {
               </div>
               <ul className={styles.cards}>
                 {items.map((product) => {
-                  const { slug, name, courses } = product;
+                  const { slug, name, icon, courses } = product;
                   const ready = courses.length > 0;
                   const progress = progressIn(product);
                   return (
                     <li key={slug} className={styles.card} data-ready={ready}>
                       <span className={styles.icon}>
-                        <SubjectIcon slug={slug} className="size-5.5" />
+                        <SubjectIcon slug={slug} icon={icon} className="size-5.5" />
                       </span>
                       <div className="min-w-0 flex-1 leading-snug">
                         <h3 className={`${outfit.className} ${styles.name} wrap-break-word`}>

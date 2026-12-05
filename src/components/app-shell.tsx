@@ -48,7 +48,7 @@ async function AccountNav() {
     <nav className={`${styles.links} -ml-3 flex items-center gap-1 font-semibold sm:ml-0 sm:gap-2`}>
       {user ? (
         <>
-          <NavLinks />
+          <NavLinks isAdmin={user.role === "ADMIN"} />
           <SignOutButton />
         </>
       ) : (

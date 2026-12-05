@@ -384,6 +384,12 @@
   background: #21458f;
 }
 
+/* On a narrow stage, the button goes to the left, away from NOVI. */
+@container (width < 44rem) {
+  .foot > div {
+    flex-basis: 100%;
+  }
+}
 @container (width >= 44rem) {
   .question[data-type="choice"][data-picture] .body {
     grid-template-columns: minmax(0, 0.95fr) minmax(0, 1fr);

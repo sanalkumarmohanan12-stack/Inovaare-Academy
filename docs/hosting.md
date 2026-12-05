@@ -64,6 +64,15 @@ Steps:
    The app runs as a normal user (ID 1000), which needs to read the share.
 6. Open the app, sign in, play one lesson with a video and one with a screenshot.
 
+## The admin page when hosted
+
+Learning works everywhere, but making videos needs a computer that can run for minutes: Chrome, Python and some
+processor. Vercel's functions can't do that. Set `STUDIO_WORKER=external` there, and run `npm run studio:worker` in a container
+with the same database and files (on Azure, a second Container App). That container isn't in the `Dockerfile` yet.
+
+Remotion's company licence and Azure Speech instead of the free voice are needed before that. See
+[admin-tool.md](admin-tool.md).
+
 ## Moving from the pilot, with its people
 
 1. Tell people, and stop the pilot, so that nothing is added during the move.

@@ -67,11 +67,12 @@ const stepMs = (step: { kind: string; audioMs: number | null; narration: string 
 /** Everything there is to learn about a product, in teaching order, with the user's progress. */
 export const getOutline = cache(async (productSlug: string, userId: string) => {
   const product = await db.product.findUnique({
-    where: { slug: productSlug },
+    where: { slug: productSlug, hidden: false },
     select: {
       id: true,
       slug: true,
       name: true,
+      icon: true,
       courses: {
         where: { published: true },
         orderBy: [{ kind: "asc" }, byOrder],

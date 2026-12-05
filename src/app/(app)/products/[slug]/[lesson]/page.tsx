@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { answerQuestion, completeLesson } from "@/app/actions";
 import type { Step } from "@/components/lesson-player/geometry";
+import { FRAME } from "@/components/lesson-player/frame";
 import { LessonPlayer } from "@/components/lesson-player/player";
 import { getAttempts } from "@/lib/assessment";
 import { PRODUCT_NAME } from "@/lib/brand";
@@ -48,51 +49,56 @@ export default async function TopicPage({ params }: PageProps<"/products/[slug]/
     // end keeps the last button clear of NOVI.
     <div className="px-4 pt-4 pb-32 sm:px-6 lg:h-full lg:overflow-y-auto xl:px-8">
       <title>{`${lesson.title} · ${PRODUCT_NAME}`}</title>
-      <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
-        <h1 className="text-2xl font-bold">{lesson.title}</h1>
-        {lesson.role && (
-          <p className="rounded-full bg-brand-soft px-3 py-0.5 text-sm font-semibold text-brand-strong">
-            {lesson.role}
-          </p>
-        )}
-        <p className="text-muted sm:ml-auto">
-          {course.kind === "INTRODUCTION" ? lesson.module.title : course.title}
-        </p>
-      </div>
-
-      {passed && (
-        <p className="mt-2 w-fit rounded-lg border border-line bg-surface px-3 py-1.5">
-          <strong>You have passed</strong> with {passed.correct} of {passed.total} correct answers,
-          on{" "}
-          {passed.finishedAt!.toLocaleDateString("en-US", { dateStyle: "long", timeZone: "UTC" })}.
-        </p>
-      )}
-
-      {steps.length > 0 ? (
-        <LessonPlayer
-          key={lesson.id}
-          lessonId={lesson.id}
-          role={lesson.role}
-          steps={steps}
-          instructor={{
-            name: course.instructor.name,
-            photo: course.instructor.photo && media(course.instructor.photo),
-          }}
-          live={!config ? "off" : config.sandbox ? "sandbox" : "live"}
-          complete={completeLesson.bind(null, lesson.id)}
-          completed={lesson.progress.length > 0}
-          answer={answerQuestion.bind(null, lesson.id)}
-          passMark={lesson.passMark}
-          answered={Object.fromEntries(
-            lesson.sections
-              .filter((s) => attempts && s.order in attempts.answers)
-              .map((s) => [s.id, attempts!.answers[s.order]]),
+      <div className={FRAME}>
+        <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
+          <h1 className="text-2xl font-bold">{lesson.title}</h1>
+          {lesson.role && (
+            <p className="rounded-full bg-brand-soft px-3 py-0.5 text-sm font-semibold text-brand-strong">
+              {lesson.role}
+            </p>
           )}
-          next={lessons[position + 1]?.title ?? null}
-        />
-      ) : (
-        <p className="mt-6 text-muted">This topic has no steps yet.</p>
-      )}
+          {passed && (
+            <p className="rounded-lg border border-line bg-surface px-3 py-0.5">
+              <strong>You have passed</strong> with {passed.correct} of {passed.total} correct
+              answers, on{" "}
+              {passed.finishedAt!.toLocaleDateString("en-US", {
+                dateStyle: "long",
+                timeZone: "UTC",
+              })}
+              .
+            </p>
+          )}
+          <p className="text-muted sm:ml-auto">
+            {course.kind === "INTRODUCTION" ? lesson.module.title : course.title}
+          </p>
+        </div>
+
+        {steps.length > 0 ? (
+          <LessonPlayer
+            key={lesson.id}
+            lessonId={lesson.id}
+            role={lesson.role}
+            steps={steps}
+            instructor={{
+              name: course.instructor.name,
+              photo: course.instructor.photo && media(course.instructor.photo),
+            }}
+            live={!config ? "off" : config.sandbox ? "sandbox" : "live"}
+            complete={completeLesson.bind(null, lesson.id)}
+            completed={lesson.progress.length > 0}
+            answer={answerQuestion.bind(null, lesson.id)}
+            passMark={lesson.passMark}
+            answered={Object.fromEntries(
+              lesson.sections
+                .filter((s) => attempts && s.order in attempts.answers)
+                .map((s) => [s.id, attempts!.answers[s.order]]),
+            )}
+            next={lessons[position + 1]?.title ?? null}
+          />
+        ) : (
+          <p className="mt-6 text-muted">This topic has no steps yet.</p>
+        )}
+      </div>
     </div>
   );
 }

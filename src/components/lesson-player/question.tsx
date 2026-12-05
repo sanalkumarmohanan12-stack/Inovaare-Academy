@@ -149,8 +149,9 @@ export function Question(props: Props) {
           <button
             type="button"
             className={styles.help}
-            disabled={busy}
+            aria-disabled={busy || undefined}
             onClick={() => {
+              if (busy) return;
               // If the last answer didn't arrive, send it again.
               if (failed) return onAnswer(answer.filter((i) => !helped.includes(i)));
               find(
@@ -165,8 +166,10 @@ export function Question(props: Props) {
           <button
             type="button"
             className={styles.go}
-            disabled={!ready || busy}
-            onClick={() => onAnswer(answer)}
+            disabled={!ready}
+            // Not disabled while busy, so that it keeps the focus when it turns into "Continue".
+            aria-disabled={busy || undefined}
+            onClick={() => !busy && onAnswer(answer)}
           >
             {busy ? "Checking…" : "Check answer"}
           </button>

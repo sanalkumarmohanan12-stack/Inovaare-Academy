@@ -22,7 +22,7 @@ export default async function ProductPage({ params }: PageProps<"/products/[slug
       <title>{`${product.name} · ${PRODUCT_NAME}`}</title>
       <div className="flex items-center gap-4 sm:gap-5">
         <div className="grid size-14 shrink-0 place-items-center rounded-xl bg-brand text-white">
-          <SubjectIcon slug={product.slug} className="size-8" />
+          <SubjectIcon slug={product.slug} icon={product.icon} className="size-8" />
         </div>
         <h1 className="min-w-0 text-3xl font-bold wrap-break-word sm:text-4xl">{product.name}</h1>
       </div>
