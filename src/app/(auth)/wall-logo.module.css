@@ -1,12 +1,11 @@
 .wall {
   --x: 0;
   --y: 0;
-  position: absolute;
-  inset: 0;
+  position: relative;
+  width: 100%;
   display: grid;
-  grid-template-rows: auto 1fr;
   justify-items: center;
-  padding-top: clamp(2.5rem, 11vh, 7.5rem);
+  padding-bottom: 4vh;
   container-type: inline-size;
 }
 .shapes {

@@ -1,0 +1,362 @@
+/* Behind the whole page: white on the left that fades into dark blue on the right, with soft light in Inovaare's colors that drifts slowly. */
+.backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  background:
+    radial-gradient(45% 65% at 14% 32%, #fff, transparent),
+    linear-gradient(
+      90deg in oklab,
+      #fbfcff,
+      #eef3fd 30%,
+      #dbe5fa 38%,
+      #a9bdee 45%,
+      #4d6cbd 52%,
+      #182f7a 59%,
+      #081a56 67%,
+      #050f38 84%,
+      #02061a
+    );
+}
+/* A fine grid, which fades out towards the edges: blue on the light side, white on the dark. */
+.backdrop::before,
+.backdrop::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-size: 56px 56px;
+}
+.backdrop::before {
+  background-image:
+    linear-gradient(rgb(27 69 180 / 0.05) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(27 69 180 / 0.05) 1px, transparent 1px);
+  mask-image: linear-gradient(90deg, black 20%, transparent 55%);
+}
+.backdrop::after {
+  background-image:
+    linear-gradient(rgb(255 255 255 / 0.05) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(255 255 255 / 0.05) 1px, transparent 1px);
+  mask-image: linear-gradient(90deg, transparent 50%, black 75%, transparent);
+}
+
+/* Light falling across the dark blue in bands, as through glass. */
+.streaks {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    115deg,
+    transparent 52%,
+    rgb(140 175 255 / 0.1) 52.2% 60%,
+    transparent 60.2% 64%,
+    rgb(140 175 255 / 0.07) 64.2% 67%,
+    transparent 67.2% 82%,
+    rgb(140 175 255 / 0.09) 82.2% 90%,
+    transparent 90.2%
+  );
+}
+
+/* Frosted panes floating on the dark blue. They blur the light behind them. */
+.pane {
+  position: absolute;
+  border: 1px solid rgb(255 255 255 / 0.22);
+  background: linear-gradient(145deg, rgb(255 255 255 / 0.16), rgb(120 160 255 / 0.04));
+  backdrop-filter: blur(8px) saturate(1.4);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.3),
+    inset 0 0 30px rgb(255 255 255 / 0.05),
+    0 30px 60px rgb(2 8 30 / 0.35);
+  animation: float 14s ease-in-out infinite alternate;
+}
+.round {
+  top: 7%;
+  left: 54%;
+  width: 15rem;
+  aspect-ratio: 1;
+  border-radius: 50%;
+}
+.big {
+  right: 3%;
+  bottom: 6%;
+  width: 19rem;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  animation-duration: 18s;
+  animation-direction: alternate-reverse;
+}
+.tall {
+  top: 12%;
+  right: 4%;
+  width: 9rem;
+  height: 12rem;
+  border-radius: 1.75rem;
+  rotate: 12deg;
+  animation-duration: 16s;
+}
+@keyframes float {
+  to {
+    translate: 0 -1.5rem;
+  }
+}
+
+.light {
+  position: absolute;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  filter: blur(70px);
+  animation: drift 26s ease-in-out infinite alternate;
+}
+/* Blue behind the card, so its glass has something to frost. */
+.light:nth-child(1) {
+  top: 8%;
+  right: 6%;
+  width: 34rem;
+  background: radial-gradient(closest-side, rgb(60 110 240 / 0.42), transparent);
+}
+/* Deep navy below it. */
+.light:nth-child(2) {
+  right: -8rem;
+  bottom: -10rem;
+  width: 38rem;
+  background: radial-gradient(closest-side, rgb(90 144 255 / 0.28), transparent);
+  animation-duration: 32s;
+  animation-direction: alternate-reverse;
+}
+/* A touch of the red of the peaks. */
+.light:nth-child(3) {
+  top: 2%;
+  right: 30%;
+  width: 18rem;
+  background: radial-gradient(closest-side, rgb(236 90 85 / 0.14), transparent);
+  animation-duration: 22s;
+}
+/* Pale blue behind the name. */
+.light:nth-child(4) {
+  bottom: -6rem;
+  left: 8%;
+  width: 30rem;
+  background: radial-gradient(closest-side, rgb(90 144 255 / 0.22), transparent);
+  animation-duration: 36s;
+}
+
+@keyframes drift {
+  to {
+    translate: -3rem 2.5rem;
+    scale: 1.08;
+  }
+}
+
+/* Peaks rising up the page and fading, for Elevate. */
+.rise {
+  position: absolute;
+  bottom: -8rem;
+  fill: none;
+  stroke: rgb(27 69 180 / 0.16);
+  stroke-width: 6;
+  opacity: 0;
+  animation: rise 26s linear infinite;
+}
+.rise[data-dark] {
+  stroke: rgb(255 255 255 / 0.13);
+}
+.rise:nth-of-type(3n) {
+  stroke: rgb(220 65 65 / 0.14);
+}
+@keyframes rise {
+  10%,
+  70% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+    translate: 0 -115dvh;
+  }
+}
+
+/* The peaks on the card draw their outline, then fill with red. */
+.draw {
+  fill: #ee2c38;
+  fill-opacity: 0;
+  stroke: #ee2c38;
+  stroke-width: 10;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation:
+    outline 1.4s cubic-bezier(0.6, 0, 0.3, 1) 0.2s forwards,
+    fill 0.6s ease-out 1.3s forwards;
+}
+@keyframes outline {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes fill {
+  to {
+    fill-opacity: 1;
+    stroke-width: 0;
+  }
+}
+
+/* Frosted glass with a thin lit rim. It lies flat. */
+.stage {
+  perspective: 1200px;
+}
+
+/*
+ * Frosted glass with a lit rim and a visible thickness, tilted slightly towards the mouse. At
+ * rest it leans a little, so it looks solid.
+ */
+.card {
+  --x: 0;
+  --y: 0;
+  --edge: calc(-4px + var(--x) * -3px); /* the edge shows on the side away from the mouse */
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  transform: rotateY(calc(-4deg + var(--x) * 7deg)) rotateX(calc(2deg + var(--y) * -6deg));
+  transform-style: preserve-3d;
+  transition:
+    transform 0.35s cubic-bezier(0.2, 0.7, 0.2, 1),
+    box-shadow 0.35s ease-out;
+  background: linear-gradient(160deg, rgb(255 255 255 / 0.96), rgb(240 245 255 / 0.9));
+  backdrop-filter: blur(26px) saturate(1.8);
+  border: 1px solid rgb(255 255 255 / 0.9);
+  /* A lit rim, the glass's thickness in two layers, a close and a far shadow, and a blue glow. */
+  box-shadow:
+    inset 0 1px 0 white,
+    inset 0 -2px 6px rgb(27 69 180 / 0.08),
+    var(--edge) 4px 0 rgb(214 226 252 / 0.95),
+    calc(var(--edge) * 2) 8px 0 rgb(150 176 236 / 0.75),
+    calc(var(--edge) * 5) 22px 26px rgb(2 8 30 / 0.45),
+    calc(var(--edge) * 10) 50px 90px rgb(2 8 30 / 0.55),
+    0 0 120px -20px rgb(90 144 255 / 0.5);
+}
+/* Flat while a field is in use, so the form holds still as people type. */
+.card:has(input:focus) {
+  --x: 0 !important;
+  --y: 0 !important;
+  transform: none;
+}
+/* Light from the mouse, gliding over the glass behind the form. */
+.glare {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: radial-gradient(
+    40% 35% at calc(50% + var(--x) * 45%) calc(40% + var(--y) * 45%),
+    rgb(255 255 255 / 0.9),
+    transparent
+  );
+  opacity: 0.7;
+  pointer-events: none;
+}
+/* Light catching the top edge of the glass. */
+.card::before {
+  content: "";
+  position: absolute;
+  inset: 0 12% auto;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, white, transparent);
+}
+/* Now and then a band of light passes across the glass, behind the form. */
+.card::after {
+  content: "";
+  position: absolute;
+  inset: -20% -60%;
+  z-index: -1;
+  background: linear-gradient(
+    105deg,
+    transparent 42%,
+    rgb(255 255 255 / 0.75) 50%,
+    transparent 58%
+  );
+  translate: -60% 0;
+  animation: sheen 9s ease-in-out 2s infinite;
+  pointer-events: none;
+}
+@keyframes sheen {
+  0% {
+    translate: -60% 0;
+  }
+  22%,
+  100% {
+    translate: 60% 0;
+  }
+}
+.card :global(.field) {
+  border-color: rgb(27 69 180 / 0.18);
+  background: rgb(255 255 255 / 0.75);
+  transition:
+    border-color 0.15s,
+    background-color 0.15s;
+}
+.card :global(.field:focus) {
+  border-color: var(--color-brand);
+  background: white;
+}
+.card :global(.btn-quiet) {
+  border-color: rgb(27 69 180 / 0.18);
+  background: rgb(255 255 255 / 0.6);
+}
+
+/* Phones: light at the top fades into dark blue at the bottom, under the card. */
+@media (width < 64rem) {
+  .backdrop {
+    background: linear-gradient(
+      170deg in oklab,
+      #fff,
+      #dbe6fb 20%,
+      #5a77c4 42%,
+      #081a56 64%,
+      #02061a
+    );
+  }
+  .backdrop::before {
+    mask-image: linear-gradient(170deg, black, transparent 40%);
+  }
+  .backdrop::after {
+    mask-image: linear-gradient(170deg, transparent 45%, black 75%);
+  }
+  .light:nth-child(1) {
+    top: 20%;
+    right: -6rem;
+    width: 26rem;
+  }
+  .light:nth-child(3) {
+    right: 50%;
+  }
+  .round,
+  .tall {
+    display: none;
+  }
+  .streaks {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card {
+    transform: none;
+    transition: none;
+  }
+  .pane,
+  .light,
+  .card::after {
+    animation: none;
+  }
+  .rise {
+    display: none;
+  }
+  .draw {
+    animation: none;
+    fill-opacity: 1;
+    stroke-width: 0;
+  }
+}
+/* Solid for people who ask for less transparency. */
+@media (prefers-reduced-transparency: reduce) {
+  .card {
+    background: var(--color-surface);
+    backdrop-filter: none;
+  }
+}

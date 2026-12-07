@@ -1,70 +1,89 @@
-/* In the space below the name, and in line with it. */
+/* One row below the name, starting in line with the E of Elevate. */
 .area {
   --turn: 2.6s; /* how long each word is strong */
   place-self: stretch;
-  display: grid;
+  padding: 4.5cqw 0 0 25.2cqw;
+}
+.row {
+  display: flex;
   align-items: center;
-  padding: 2vh 0 4vh 25.2cqw;
+  gap: 1.2cqw;
 }
 .tagline {
+  display: flex;
+  align-items: center;
+  gap: 2.4cqw;
   color: #15286e;
-  font-size: min(10.5cqw, 13vh);
-  line-height: 1.16;
-  letter-spacing: -0.015em;
+  font-size: 4.4cqw;
+  line-height: 1.2;
+  letter-spacing: 0.01em;
 }
 .line {
   position: relative;
-  display: block;
-  width: fit-content;
+  display: flex;
+  align-items: center;
+  gap: 2.4cqw;
   white-space: nowrap;
   animation: arrive 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) both;
   animation-delay: calc(0.3s + var(--i) * 0.35s);
 }
-/* A red bar beside the strong word. */
-.line::before {
+/* A small dot between the words. */
+.line + .line::after {
   content: "";
-  position: absolute;
-  top: 20%;
-  left: -0.34em;
-  width: 0.09em;
-  height: 66%;
-  border-radius: 1em;
-  background: #dc4141;
-  scale: 1 0;
-  animation: bar calc(var(--turn) * 3) ease-in-out infinite;
+  order: -1;
+  width: 0.18em;
+  height: 0.18em;
+  border-radius: 50%;
+  background: rgb(21 40 110 / 0.35);
 }
 .word {
+  position: relative;
   display: inline-block;
   font-weight: 300;
   animation: strong calc(var(--turn) * 3) ease-in-out infinite;
 }
+/* A red line under the strong word. */
+.word::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -0.16em;
+  height: 0.07em;
+  border-radius: 1em;
+  background: #dc4141;
+  scale: 0 1;
+  transform-origin: left;
+  animation: bar calc(var(--turn) * 3) ease-in-out infinite;
+}
 /* The first word starts after all three have arrived. */
-.line::before,
-.word {
+.word,
+.word::after {
   animation-delay: calc(1.7s + var(--i) * var(--turn));
 }
 
 .pause {
-  position: absolute;
-  bottom: 1.25rem;
-  left: calc(25.2cqw - 0.75rem);
   display: grid;
   place-items: center;
-  width: 2.75rem;
-  height: 2.75rem;
+  width: 2.25rem;
+  height: 2.25rem;
   border-radius: 50%;
   color: #3d4f86;
+  opacity: 0.55;
   cursor: pointer;
+  transition: opacity 0.15s;
 }
-.pause:hover {
-  background: rgb(27 69 180 / 0.1);
+.pause:hover,
+.pause:focus-visible {
+  opacity: 1;
+  background: rgb(27 69 180 / 0.08);
 }
 .pause svg {
-  width: 1.125rem;
+  width: 0.9rem;
 }
 .area[data-paused="true"] .line,
-.area[data-paused="true"] .line::before,
-.area[data-paused="true"] .word {
+.area[data-paused="true"] .word,
+.area[data-paused="true"] .word::after {
   animation-play-state: paused;
 }
 
@@ -82,20 +101,18 @@
   100% {
     font-weight: 300;
     color: #15286e;
-    translate: 0;
   }
   9%,
   32% {
-    font-weight: 700;
+    font-weight: 600;
     color: #1b45b4;
-    translate: 0.06em 0;
   }
 }
 @keyframes bar {
   0%,
   40%,
   100% {
-    scale: 1 0;
+    scale: 0 1;
   }
   9%,
   32% {
@@ -106,16 +123,16 @@
 /* Still, with each word stronger than the one before, for people who turn motion off. */
 @media (prefers-reduced-motion: reduce) {
   .line,
-  .line::before,
-  .word {
+  .word,
+  .word::after {
     animation: none;
   }
   .line:nth-child(2) .word {
-    font-weight: 500;
+    font-weight: 400;
   }
   .line:nth-child(3) .word {
     color: #1b45b4;
-    font-weight: 700;
+    font-weight: 600;
   }
   .pause {
     display: none;

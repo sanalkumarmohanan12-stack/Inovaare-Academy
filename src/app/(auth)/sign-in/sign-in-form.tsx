@@ -1,6 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
+import { SIGN_IN } from "@/lib/page-transitions";
 import { useState } from "react";
 import { PasswordField } from "@/components/password-field";
 import { authClient } from "@/lib/auth-client";
@@ -40,7 +41,7 @@ export function SignInForm({ companyReady, companyFailed }: Props) {
       : await authClient.signIn.username({ username: id, password });
     if (!error) {
       requestGreeting();
-      router.push("/welcome");
+      router.push("/welcome", { transitionTypes: SIGN_IN });
       router.refresh();
       return null;
     }

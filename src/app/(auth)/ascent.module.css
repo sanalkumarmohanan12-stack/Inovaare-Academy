@@ -1,0 +1,17 @@
+/* Under the tagline, starting a little before it. */
+.scene {
+  width: 64cqw;
+  margin: 0 0 0 -9cqw;
+  animation: appear 1s ease-out 1.2s both;
+}
+@keyframes appear {
+  from {
+    opacity: 0;
+    translate: 0 1.5cqw;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .scene {
+    animation: none;
+  }
+}

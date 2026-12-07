@@ -1,7 +1,8 @@
 import Link from "next/link";
-import { Suspense } from "react";
+import { Suspense, ViewTransition } from "react";
 import { STUDIO } from "@/lib/brand";
 import { firstName } from "@/lib/first-name";
+import { APP } from "@/lib/page-transitions";
 import { getUser } from "@/lib/session";
 import { Logo } from "./logo";
 import { NavLinks } from "./nav-links";
@@ -11,20 +12,22 @@ import styles from "./app-shell.module.css";
 /** Header for everything except the sign-in and sign-up pages. */
 export function AppShell({ children }: { children: React.ReactNode }) {
   return (
-    <div className={`${styles.page} flex min-h-dvh flex-col`}>
-      <header className={styles.bar}>
-        <div className="flex min-h-14 flex-wrap items-center justify-between gap-x-4 px-4 py-1.5 sm:px-8 xl:px-10">
-          <Logo />
-          <Suspense fallback={<p className={greeting}>&nbsp;</p>}>
-            <Greeting />
-          </Suspense>
-          <Suspense>
-            <AccountNav />
-          </Suspense>
-        </div>
-      </header>
-      <main className="flex flex-1 flex-col">{children}</main>
-    </div>
+    <ViewTransition {...APP}>
+      <div className={`${styles.page} flex min-h-dvh flex-col`}>
+        <header className={styles.bar}>
+          <div className="flex min-h-14 flex-wrap items-center justify-between gap-x-4 px-4 py-1.5 sm:px-8 xl:px-10">
+            <Logo />
+            <Suspense fallback={<p className={greeting}>&nbsp;</p>}>
+              <Greeting />
+            </Suspense>
+            <Suspense>
+              <AccountNav />
+            </Suspense>
+          </div>
+        </header>
+        <main className="flex flex-1 flex-col">{children}</main>
+      </div>
+    </ViewTransition>
   );
 }
 

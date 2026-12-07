@@ -1,8 +1,9 @@
-import { Suspense } from "react";
+import { Suspense, ViewTransition } from "react";
 import { Loading } from "@/components/loading";
 import { Novi } from "@/components/novi/novi";
 import { Topics } from "@/components/topics";
 import { getOutline, lessonsIn, suggestTopics } from "@/lib/courses";
+import { REVEAL, REVEAL_SIDE, STUDIO_PAGE } from "@/lib/page-transitions";
 import { firstName } from "@/lib/first-name";
 import { requireUser } from "@/lib/session";
 import { hasVoice } from "@/lib/voice";
@@ -10,33 +11,37 @@ import { hasVoice } from "@/lib/voice";
 /** A product's training: its topics on the left, and the chosen one on the right. */
 export default function ProductLayout({ children, params }: LayoutProps<"/products/[slug]">) {
   return (
-    <div className="flex flex-1 flex-col lg:h-[calc(100dvh-3.5rem)] lg:flex-none lg:flex-row">
-      <Suspense
-        fallback={
-          <div className="mt-3.5 mr-2 mb-6 ml-3.5 hidden w-92 shrink-0 rounded-2xl bg-surface lg:block" />
-        }
-      >
-        {params.then(({ slug }) => (
-          <ProductTopics slug={slug} />
-        ))}
-      </Suspense>
-      <div className="min-w-0 flex-1">
+    <ViewTransition {...STUDIO_PAGE}>
+      <div className="flex flex-1 flex-col lg:h-[calc(100dvh-3.5rem)] lg:flex-none lg:flex-row">
         <Suspense
           fallback={
-            <div className="p-8">
-              <Loading />
-            </div>
+            <div className="mt-3.5 mr-2 mb-6 ml-3.5 hidden w-92 shrink-0 rounded-2xl bg-surface lg:block" />
           }
         >
-          {children}
+          {params.then(({ slug }) => (
+            <ViewTransition {...REVEAL_SIDE}>
+              <ProductTopics slug={slug} />
+            </ViewTransition>
+          ))}
+        </Suspense>
+        <div className="min-w-0 flex-1">
+          <Suspense
+            fallback={
+              <div className="p-8">
+                <Loading />
+              </div>
+            }
+          >
+            <ViewTransition {...REVEAL}>{children}</ViewTransition>
+          </Suspense>
+        </div>
+        <Suspense>
+          {params.then(({ slug }) => (
+            <ProductNovi slug={slug} />
+          ))}
         </Suspense>
       </div>
-      <Suspense>
-        {params.then(({ slug }) => (
-          <ProductNovi slug={slug} />
-        ))}
-      </Suspense>
-    </div>
+    </ViewTransition>
   );
 }
 

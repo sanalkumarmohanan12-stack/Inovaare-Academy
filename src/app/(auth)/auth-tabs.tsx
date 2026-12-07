@@ -13,7 +13,7 @@ export function AuthTabs() {
   return (
     <nav
       aria-label="Account"
-      className="mt-7 grid grid-cols-2 gap-1 rounded-xl bg-brand-soft p-1"
+      className="mt-7 grid grid-cols-2 gap-1 rounded-xl bg-brand-soft/80 p-1"
     >
       {options.map(({ segment, label }) => (
         <Link
@@ -21,7 +21,7 @@ export function AuthTabs() {
           href={`/${segment}`}
           replace
           aria-current={current === segment ? "page" : undefined}
-          className="flex min-h-11 items-center justify-center rounded-lg text-lg font-semibold text-brand-strong transition-colors hover:bg-surface/60 aria-[current=page]:bg-brand aria-[current=page]:text-white"
+          className="flex min-h-10 items-center justify-center rounded-lg font-semibold text-muted transition-all hover:text-brand-strong aria-[current=page]:bg-surface aria-[current=page]:text-brand-strong aria-[current=page]:shadow-[0_1px_3px_rgb(16_34_94/0.14)]"
         >
           {label}
         </Link>

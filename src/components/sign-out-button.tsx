@@ -6,7 +6,7 @@ export function SignOutButton() {
   return (
     <button
       type="button"
-      className="cursor-pointer rounded-full px-3 py-1.5 transition-colors hover:bg-white/60 sm:px-4"
+      className="ml-1 cursor-pointer rounded-full bg-danger px-3 py-1.5 text-white shadow-[0_2px_8px_rgb(180_35_35/0.3)] transition-colors hover:bg-[#8f1b1b] sm:px-4"
       onClick={async () => {
         await authClient.signOut();
         // A full page load, so nothing from this account stays in the browser's memory.

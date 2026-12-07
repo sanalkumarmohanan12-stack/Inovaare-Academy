@@ -1,7 +1,8 @@
 "use client";
 
-import { useRef } from "react";
+import { useRef, ViewTransition } from "react";
 import { PRODUCT } from "@/lib/brand";
+import { BRAND } from "@/lib/page-transitions";
 import { Tagline } from "./tagline";
 import { LETTERS, PEAKS, REGISTERED } from "./wall-logo-shapes";
 import styles from "./wall-logo.module.css";
@@ -78,16 +79,18 @@ export function WallLogo() {
           </text>
         </symbol>
       </svg>
-      <div aria-hidden="true" className={styles.logo}>
-        <Slice className={styles.far} />
-        <Slice className={styles.near} />
-        <div className={styles.body}>
-          {Array.from({ length: SLICES }, (_, i) => (
-            <Slice key={i} className={styles.side} z={i / SLICES} />
-          ))}
+      <ViewTransition {...BRAND}>
+        <div aria-hidden="true" className={styles.logo}>
+          <Slice className={styles.far} />
+          <Slice className={styles.near} />
+          <div className={styles.body}>
+            {Array.from({ length: SLICES }, (_, i) => (
+              <Slice key={i} className={styles.side} z={i / SLICES} />
+            ))}
+          </div>
+          <Slice className={styles.face} z={1} />
         </div>
-        <Slice className={styles.face} z={1} />
-      </div>
+      </ViewTransition>
       <Tagline />
     </div>
   );

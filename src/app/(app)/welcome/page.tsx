@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
 import { Outfit } from "next/font/google";
 import Link from "next/link";
+import { ViewTransition } from "react";
 import { Novi } from "@/components/novi/novi";
 import { SubjectIcon } from "@/components/subject-icon";
 import { listEnrolledCourses, suggestTopics } from "@/lib/courses";
 import { firstName } from "@/lib/first-name";
+import { LIBRARY, OPEN_PRODUCT, productName } from "@/lib/page-transitions";
 import { listProducts, type Product } from "@/lib/products";
 import { requireUser } from "@/lib/session";
 import { hasVoice } from "@/lib/voice";
@@ -42,57 +44,63 @@ export default async function WelcomePage() {
   return (
     <>
       <h1 className="sr-only">Library</h1>
-      <div className={styles.library}>
-        {SECTIONS.map(({ id, title, unit }) => {
-          const items = products.filter((p) => p.section === id);
-          return (
-            <section key={id} aria-labelledby={id} className={styles.section}>
-              <div className={styles.heading}>
-                <h2 id={id} className="text-xl font-bold">
-                  {title}
-                </h2>
-                <p className="text-sm text-white/85">
-                  {items.length} {unit}
-                </p>
-              </div>
-              <ul className={styles.cards}>
-                {items.map((product) => {
-                  const { slug, name, icon, courses } = product;
-                  const ready = courses.length > 0;
-                  const progress = progressIn(product);
-                  return (
-                    <li key={slug} className={styles.card} data-ready={ready}>
-                      <span className={styles.icon}>
-                        <SubjectIcon slug={slug} icon={icon} className="size-5.5" />
-                      </span>
-                      <div className="min-w-0 flex-1 leading-snug">
-                        <h3 className={`${outfit.className} ${styles.name} wrap-break-word`}>
-                          <Link href={`/products/${slug}`}>{name}</Link>
-                        </h3>
-                        {ready ? (
-                          <div className={styles.progress}>
-                            <div
-                              role="progressbar"
-                              aria-label={`Your progress in ${name}`}
-                              aria-valuenow={progress}
-                              className={styles.track}
-                            >
-                              <div style={{ width: `${progress}%` }} />
+      <ViewTransition {...LIBRARY}>
+        <div className={styles.library}>
+          {SECTIONS.map(({ id, title, unit }) => {
+            const items = products.filter((p) => p.section === id);
+            return (
+              <section key={id} aria-labelledby={id} className={styles.section}>
+                <div className={styles.heading}>
+                  <h2 id={id} className="text-xl font-bold">
+                    {title}
+                  </h2>
+                  <p className="text-sm text-white/85">
+                    {items.length} {unit}
+                  </p>
+                </div>
+                <ul className={styles.cards}>
+                  {items.map((product) => {
+                    const { slug, name, icon, courses } = product;
+                    const ready = courses.length > 0;
+                    const progress = progressIn(product);
+                    return (
+                      <li key={slug} className={styles.card} data-ready={ready}>
+                        <span className={styles.icon}>
+                          <SubjectIcon slug={slug} icon={icon} className="size-5.5" />
+                        </span>
+                        <div className="min-w-0 flex-1 leading-snug">
+                          <h3 className={`${outfit.className} ${styles.name} wrap-break-word`}>
+                            <Link href={`/products/${slug}`} transitionTypes={OPEN_PRODUCT}>
+                              <ViewTransition {...productName(slug)}>
+                                <span className="inline-block">{name}</span>
+                              </ViewTransition>
+                            </Link>
+                          </h3>
+                          {ready ? (
+                            <div className={styles.progress}>
+                              <div
+                                role="progressbar"
+                                aria-label={`Your progress in ${name}`}
+                                aria-valuenow={progress}
+                                className={styles.track}
+                              >
+                                <div style={{ width: `${progress}%` }} />
+                              </div>
+                              <span aria-hidden="true">{progress}%</span>
                             </div>
-                            <span aria-hidden="true">{progress}%</span>
-                          </div>
-                        ) : (
-                          <p className="sr-only">No courses yet</p>
-                        )}
-                      </div>
-                    </li>
-                  );
-                })}
-              </ul>
-            </section>
-          );
-        })}
-      </div>
+                          ) : (
+                            <p className="sr-only">No courses yet</p>
+                          )}
+                        </div>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </section>
+            );
+          })}
+        </div>
+      </ViewTransition>
 
       <Novi
         name={name}

@@ -58,3 +58,121 @@
     @apply min-h-11 w-full rounded-lg border border-field bg-surface px-3 text-ink placeholder:text-muted;
   }
 }
+
+/*
+ * Page transitions (lib/page-transitions.ts). The browser takes a picture of the old page and
+ * the new one, and these animate between them.
+ */
+::view-transition {
+  pointer-events: none; /* clicks during an animation reach the page */
+}
+
+/* Signing in: the sign-in page flies past, as if through the glass, and the studio rises into place. */
+::view-transition-old(.auth-out) {
+  animation: through-glass 0.7s cubic-bezier(0.5, 0, 0.75, 0) both;
+}
+::view-transition-new(.app-in) {
+  animation: rise-in 0.75s cubic-bezier(0.2, 0.7, 0.2, 1) 0.25s both;
+}
+/* The INOVAARE Elevate lettering shrinks into the logo at the top. */
+::view-transition-group(.brand-morph) {
+  animation-duration: 0.85s;
+  animation-timing-function: cubic-bezier(0.65, 0, 0.25, 1);
+  z-index: 10;
+}
+::view-transition-image-pair(.brand-morph) {
+  animation: soften 0.85s ease-in-out both;
+}
+
+/* Into a product: the library falls back, and the training zooms forward from inside it. */
+::view-transition-old(.library-out) {
+  animation: fall-back 0.45s cubic-bezier(0.4, 0, 1, 1) both;
+}
+::view-transition-new(.studio-in) {
+  animation: zoom-in 0.6s cubic-bezier(0.2, 0.7, 0.2, 1) 0.12s both;
+}
+/* Back to the library: the other way. */
+::view-transition-old(.studio-out) {
+  animation: zoom-in 0.4s cubic-bezier(0.4, 0, 1, 1) reverse both;
+}
+::view-transition-new(.library-in) {
+  animation: fall-back 0.55s cubic-bezier(0.2, 0.7, 0.2, 1) 0.1s reverse both;
+}
+/* The product's name travels between its card and the top of its topics. */
+::view-transition-group(.name-morph) {
+  animation-duration: 0.6s;
+  animation-timing-function: cubic-bezier(0.65, 0, 0.25, 1);
+  z-index: 10;
+}
+::view-transition-image-pair(.name-morph) {
+  animation: soften 0.6s ease-in-out both;
+}
+
+/* Content that has finished loading, after a loading screen. */
+::view-transition-old(.reveal),
+::view-transition-old(.reveal-side) {
+  animation: fade-out 0.15s ease-out both;
+}
+::view-transition-new(.reveal) {
+  animation: rise-in 0.5s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+::view-transition-new(.reveal-side) {
+  animation: from-side 0.55s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+@keyframes fade-out {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes from-side {
+  from {
+    opacity: 0;
+    translate: -40px 0;
+    filter: blur(6px);
+  }
+}
+@keyframes through-glass {
+  to {
+    opacity: 0;
+    scale: 1.14;
+    filter: blur(14px) brightness(1.15);
+  }
+}
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    translate: 0 36px;
+    scale: 0.96;
+    filter: blur(10px);
+  }
+}
+@keyframes fall-back {
+  to {
+    opacity: 0;
+    scale: 0.92;
+    filter: blur(8px);
+  }
+}
+@keyframes zoom-in {
+  from {
+    opacity: 0;
+    scale: 1.07;
+    filter: blur(8px);
+  }
+}
+@keyframes soften {
+  40% {
+    filter: blur(2px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(*),
+  ::view-transition-new(*),
+  ::view-transition-group(*),
+  ::view-transition-image-pair(*) {
+    animation-duration: 0s !important;
+    animation-delay: 0s !important;
+  }
+}

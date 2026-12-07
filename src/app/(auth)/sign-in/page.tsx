@@ -23,7 +23,5 @@ async function SignIn({ searchParams }: Pick<PageProps<"/sign-in">, "searchParam
   if (await getUser()) redirect("/welcome");
   // Better Auth adds ?error=… when the company sign-in fails.
   const { error } = await searchParams;
-  return (
-    <SignInForm companyReady={companySso !== null} companyFailed={error !== undefined} />
-  );
+  return <SignInForm companyReady={companySso !== null} companyFailed={error !== undefined} />;
 }

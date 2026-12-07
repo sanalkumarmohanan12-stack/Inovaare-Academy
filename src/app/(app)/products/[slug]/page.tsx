@@ -4,6 +4,7 @@ import { PageBody } from "@/components/page-body";
 import { SubjectIcon } from "@/components/subject-icon";
 import { PRODUCT_NAME } from "@/lib/brand";
 import { getOutline, lessonsIn } from "@/lib/courses";
+import { TO_LIBRARY } from "@/lib/page-transitions";
 import { requireUser } from "@/lib/session";
 
 /** Opens the learner's next topic. Stays here if there is none. */
@@ -35,7 +36,7 @@ export default async function ProductPage({ params }: PageProps<"/products/[slug
             ? "Well done! You can come back to any topic in the list whenever you need it."
             : `Courses for ${product.name} will appear here when they are published.`}
         </p>
-        <Link href="/welcome" className="btn mt-6">
+        <Link href="/welcome" transitionTypes={TO_LIBRARY} className="btn mt-6">
           Back to the library
         </Link>
       </div>

@@ -2,8 +2,9 @@
 
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, ViewTransition } from "react";
 import type { Outline } from "@/lib/courses";
+import { productName } from "@/lib/page-transitions";
 import { SectionIcon, TopicIcon } from "./topic-icons";
 import styles from "./topics.module.css";
 
@@ -115,7 +116,9 @@ export function Topics({
     >
       <div className="border-b border-line px-5 py-4">
         <div className="flex items-center justify-between gap-3">
-          <p className="text-xl font-bold">{outline.name}</p>
+          <ViewTransition {...productName(outline.slug)}>
+            <p className="text-xl font-bold">{outline.name}</p>
+          </ViewTransition>
           <button
             type="button"
             aria-expanded={shown}
