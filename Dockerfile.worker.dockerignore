@@ -1,0 +1,13 @@
+# Secrets and training content never go into the container. Unlike the app, the worker needs video/.
+.env*
+Product
+Training Doc
+storage
+.git
+.next
+node_modules
+video/node_modules
+video/cache
+src/generated
+docs
+**/.DS_Store

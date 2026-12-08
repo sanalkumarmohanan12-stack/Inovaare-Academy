@@ -288,8 +288,9 @@ async function work(job: StudioJob) {
 }
 
 /** Does one thing at a time, until there is nothing left for a while. */
-async function lane(kinds: StudioJobKind[], state: { busy: number; last: number }) {
-  while (state.busy > 0 || Date.now() - state.last < IDLE_MS) {
+async function lane(kinds: StudioJobKind[], state: { stay: boolean; busy: number; last: number }) {
+  // A worker that stays (on a host, `npm run studio:worker`) never stops, however long it waits for work.
+  while (state.stay || state.busy > 0 || Date.now() - state.last < IDLE_MS) {
     const job = await take(kinds);
     if (!job) {
       await sleep(1500);
@@ -323,7 +324,7 @@ export async function runWorker({ stay = false } = {}) {
   });
   await db.studioJob.updateMany({ where: { status: "RUNNING" }, data: { status: "QUEUED" } });
 
-  const state = { busy: 0, last: stay ? Infinity : Date.now() };
+  const state = { stay, busy: 0, last: Date.now() };
   // Cartoons use the whole processor. The rest mostly waits for others.
   await Promise.all([
     lane(["ANIMATION"], state),

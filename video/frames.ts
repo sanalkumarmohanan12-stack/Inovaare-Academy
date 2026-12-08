@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, readdirSync, rmSync } from "node:fs";
+import { existsSync, mkdtempSync, readdirSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import sharp from "sharp";
@@ -9,7 +9,9 @@ export const MAX_JUMP = 8;
 
 /** Everything here moves gently, so a picture that is very different from the one before is garbled. */
 export async function checkFrames(video: string) {
-  const tools = path.join(import.meta.dirname, `node_modules/@remotion/compositor-${process.platform}-${process.arch}`);
+  // Remotion's own ffmpeg. On Linux its folder ends in "-gnu" (for example compositor-linux-x64-gnu on Azure).
+  const base = path.join(import.meta.dirname, `node_modules/@remotion/compositor-${process.platform}-${process.arch}`);
+  const tools = [base, `${base}-gnu`].find((folder) => existsSync(path.join(folder, "ffmpeg"))) ?? base;
   const frames = mkdtempSync(path.join(tmpdir(), "frames-"));
   const run = spawnSync(
     path.join(tools, "ffmpeg"),
