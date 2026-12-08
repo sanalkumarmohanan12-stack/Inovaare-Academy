@@ -112,7 +112,7 @@ async function write(trainingId: string) {
         if (unfinished(step) || states[step.id]?.state !== "ready") continue;
         const made = toSection(step, states[step.id], i + 1);
         const as = `${String(number).padStart(2, "0")}-${String(i + 1).padStart(2, "0")}-${slugOf(step.title)}`;
-        const { quiz, image, audio, video, target, audioMs, note } = made;
+        const { quiz, image, audio, video, poster, target, audioMs, note } = made;
         const packaged: PackageStep = {
           kind: made.kind,
           layout: made.layout,
@@ -123,6 +123,7 @@ async function write(trainingId: string) {
           image: await copy(image, `${as}-screen`),
           audio: await copy(audio, as),
           video: await copy(video, as),
+          poster: await copy(poster, `${as}-thumbnail`),
           ...(target.length === 4 && { target: target as [number, number, number, number] }),
           ...(audioMs && { audioMs }),
         };

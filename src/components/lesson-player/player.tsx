@@ -307,6 +307,7 @@ export function LessonPlayer(props: Props) {
           instructor={instructor}
           media={{ ref: mediaRef, ...mediaProps }}
           next={started ? steps[index + 1]?.video : null}
+          cover={!started}
           role={role}
           speaking={narrating || (onAir && avatar.speaking)}
           heard={heard}
@@ -335,7 +336,13 @@ export function LessonPlayer(props: Props) {
           {!started && !step.quiz && watching && !onAir && (
             <button type="button" className={styles.start} onClick={play} aria-label="Play lesson">
               {/* A scene starts empty. */}
-              {step.layout === "SCENE" && <strong>{step.title}</strong>}
+              {step.layout === "SCENE" && !step.poster && <strong>{step.title}</strong>}
+              {/* The thumbnail chosen on the admin page, when the video fills the frame. */}
+              {step.poster && (step.layout === "SCENE" || step.bullets.length === 0) && (
+                // A media file, which needs the learner's cookies: Next's image optimizer doesn't send them.
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={step.poster} alt="" className={styles.poster} />
+              )}
               <span>{icons.play}</span>
             </button>
           )}

@@ -6,6 +6,7 @@ import {
   PRESENTERS,
   SCRIPT_MAX,
   secondsOf,
+  thumbnailOf,
   unfinished,
   type DraftStep,
   type Presenter,
@@ -17,6 +18,7 @@ import { sceneFromScript } from "@/lib/studio/scene";
 import { QuestionEditor } from "./question-editor";
 import { SceneEditor } from "./scene-editor";
 import { ScreenEditor } from "./screen-editor";
+import { ThumbnailPicker } from "./thumbnail-picker";
 import { Field, Glyph, IconButton, type GlyphName } from "./ui";
 import { uploadVideo } from "./upload";
 
@@ -347,6 +349,7 @@ function StepFields(props: Props) {
           state={state}
           paid={step.type === "instructor" || presenter === "sanal"}
           onMake={onMake}
+          onThumbnail={(thumbnail) => onUpload({ thumbnail })}
           onAgain={
             step.type === "instructor" ||
             (step.type === "animation" && !step.scene && connections.claude)
@@ -372,10 +375,11 @@ type ResultProps = {
   paid: boolean;
   onMake: () => void;
   onAgain: (() => void) | null;
+  onThumbnail: React.ComponentProps<typeof ThumbnailPicker>["onChange"];
 };
 
 /** The video or recording, or the button that makes it. */
-function Result({ step, state, paid, onMake, onAgain }: ResultProps) {
+function Result({ step, state, paid, onMake, onAgain, onThumbnail }: ResultProps) {
   const missing = unfinished(step);
   const busy = state?.state === "waiting" || state?.state === "working";
   // A copied training can have a recording of the instructor instead of a video.
@@ -394,6 +398,7 @@ function Result({ step, state, paid, onMake, onAgain }: ResultProps) {
             className="aspect-video w-full max-w-2xl rounded-xl bg-night"
           />
         ) : (
+          // The recording of a copied training's instructor, instead of a video.
           <audio
             key={state.file}
             controls
@@ -402,6 +407,16 @@ function Result({ step, state, paid, onMake, onAgain }: ResultProps) {
             src={`/api/media/${state.file}`}
             className="w-full max-w-lg"
           />
+        )}
+        {film && (step.type === "animation" || step.type === "instructor") && (
+          <div className="max-w-2xl">
+            <ThumbnailPicker
+              video={state.file}
+              title={step.title}
+              thumbnail={thumbnailOf(step, state.file)}
+              onChange={onThumbnail}
+            />
+          </div>
         )}
         <p className="text-sm text-muted">
           Change the words{step.type === "animation" && " or pictures"} above to make a new one.
@@ -461,7 +476,7 @@ function VideoEditor({
   onUpload,
 }: {
   step: VideoStep;
-  onUpload: (part: Pick<VideoStep, "video">) => void;
+  onUpload: (part: Partial<Pick<VideoStep, "video" | "thumbnail">>) => void;
 }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -501,6 +516,16 @@ function VideoEditor({
           }}
           className="mb-2 aspect-video w-full max-w-2xl rounded-xl bg-night"
         />
+      )}
+      {step.video && (
+        <div className="mb-3 max-w-2xl">
+          <ThumbnailPicker
+            video={step.video.name}
+            title={step.title}
+            thumbnail={thumbnailOf(step, step.video.name)}
+            onChange={(thumbnail) => onUpload({ thumbnail })}
+          />
+        </div>
       )}
       {step.video && narrow === step.video.name && (
         <p className="mb-2 rounded-xl bg-[#fff8e3] px-4 py-2">

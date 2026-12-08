@@ -32,6 +32,8 @@ export const stepSchema = z
     audio: z.string().optional(),
     /** The instructor on video, or an animated scene (MP4), with the narration. It is played instead of the audio. */
     video: z.string().optional(),
+    /** A picture from the video (WebP), shown before it plays. */
+    poster: z.string().optional(),
     /** Length of the video, or of the audio. */
     audioMs: z.number().int().positive().optional(),
     /** The answers to a question. The question is the narration, and its picture is the image. */

@@ -189,6 +189,12 @@ async function ask<T extends z.ZodType>(
           : "Claude doesn't accept the API key.",
       );
     }
+    // No key, and no sign-in that the client could find.
+    if (error instanceof Anthropic.AnthropicError && /authentication method/i.test(error.message)) {
+      throw new StudioError(
+        "Claude isn't signed in on this computer. Run `ant auth login`, or put an API key in the server's settings.",
+      );
+    }
     if (error instanceof Anthropic.BadRequestError && /credit|billing/i.test(error.message)) {
       throw new StudioError("The Claude account has no credit left.");
     }
@@ -204,7 +210,13 @@ async function ask<T extends z.ZodType>(
 }
 
 export const planInput = z.discriminatedUnion("for", [
-  z.object({ for: z.literal("outline"), training: z.string(), about: z.string() }),
+  z.object({
+    for: z.literal("outline"),
+    training: z.string(),
+    about: z.string(),
+    /** For the autopilot, which writes the final assessment apart from the topics. */
+    auto: z.boolean().optional(),
+  }),
   z.object({
     for: z.literal("topic"),
     training: z.string(),
@@ -216,6 +228,17 @@ export const planInput = z.discriminatedUnion("for", [
     first: z.boolean(),
     assessment: z.boolean(),
     host: z.enum(["ava", "raj"]),
+    auto: z.boolean().optional(),
+  }),
+  /** The questions of the final assessment, which gives the certificate. */
+  z.object({
+    for: z.literal("assessment"),
+    training: z.string(),
+    /** The author's master prompt. */
+    about: z.string(),
+    /** What the topics teach. */
+    taught: z.string(),
+    auto: z.boolean().optional(),
   }),
 ]);
 export type PlanInput = z.infer<typeof planInput>;
@@ -262,6 +285,24 @@ const stepsSchema = z.object({
   check: z.array(z.string()).describe("Facts an expert has to check"),
 });
 
+const assessmentSchema = z.object({
+  questions: z.array(
+    z.object({
+      kind: z.enum(["choice", "sort"]),
+      title: z.string().describe("2 to 7 words"),
+      question: z.string(),
+      options: z
+        .array(z.object({ text: z.string(), right: z.boolean() }))
+        .describe("For choice: 3 or 4, otherwise empty"),
+      groups: z.array(z.string()).describe("For sort: the names of the 2 groups, otherwise empty"),
+      cards: z
+        .array(z.object({ text: z.string(), second: z.boolean() }))
+        .describe("For sort: 4 to 6 cards, otherwise empty"),
+      because: z.string().describe("Why the answer is right, in 1 to 3 sentences"),
+    }),
+  ),
+});
+
 export const planOutput = z.discriminatedUnion("for", [
   z.object({
     for: z.literal("outline"),
@@ -279,13 +320,18 @@ export const planOutput = z.discriminatedUnion("for", [
     steps: z.array(draftStepSchema),
     check: z.array(z.string()),
   }),
+  z.object({ for: z.literal("assessment"), questions: z.array(draftStepSchema) }),
 ]);
 export type PlanOutput = z.infer<typeof planOutput>;
 
 export async function plan(input: PlanInput): Promise<PlanOutput> {
+  if (input.for === "assessment") return writeAssessment(input);
   if (input.for === "outline") {
+    const end = input.auto
+      ? "to what to do when something goes wrong. The training has a final assessment of its own, so don't plan a topic for it or for a test"
+      : 'to a section "Show What You Know" whose last topic is "Final Assessment"';
     const made = await ask(
-      `You plan online trainings. A training has sections, and a section has topics of 2 to 4 minutes. Plan 3 to 6 sections with 2 to 4 topics each, from why it matters, through what to do at work, to a section "Show What You Know" whose last topic is "Final Assessment". Teach what people need for their work, and nothing else.\n\n${TRUTH}`,
+      `You plan online trainings. A training has sections, and a section has topics of 2 to 4 minutes. Plan 3 to 6 sections with 2 to 4 topics each, from why it matters, through what to do at work, ${end}. Follow what the author asks for, such as the topics, the number of sections or who it is for. Teach what people need for their work, and nothing else.\n\n${TRUTH}`,
       `The training: ${input.training}\n\nWhat the author wants, with their material:\n${input.about}`,
       outlineSchema,
       "medium",
@@ -331,33 +377,74 @@ export async function plan(input: PlanInput): Promise<PlanOutput> {
         },
       ];
     }
-    const because = clip(s.because, 600);
-    if (s.kind === "choice") {
-      const options = s.options
-        .slice(0, 6)
-        .map((o) => ({ text: clip(o.text, 160), right: o.right }));
-      return [{ ...base, type: "question", because, quiz: { type: "choice", options } }];
-    }
-    const [a = "Yes", b = "No"] = s.groups;
-    return [
-      {
-        ...base,
-        type: "question",
-        because,
-        quiz: {
-          type: "sort",
-          groups: [clip(a, 40), clip(b, 40)],
-          items: s.cards
-            .slice(0, 8)
-            .map((c) => ({ text: clip(c.text, 120), group: c.second ? 1 : 0 })),
-        },
-      },
-    ];
+    return [toQuestion(base, { ...s, kind: s.kind })];
   });
   const check = [...new Set(made.check.map((fact) => clip(fact, 400)))]
     .filter(Boolean)
     .slice(0, 20);
   return { for: "topic", summary: clip(made.summary, 200), steps, check };
+}
+
+type Asked = {
+  kind: "choice" | "sort";
+  options: { text: string; right: boolean }[];
+  groups: string[];
+  cards: { text: string; second: boolean }[];
+  because: string;
+};
+
+/** A question of Claude's, in the form of the draft. */
+function toQuestion(base: { id: string; title: string; script: string }, s: Asked): DraftStep {
+  const because = clip(s.because, 600);
+  if (s.kind === "choice") {
+    const options = s.options.slice(0, 6).map((o) => ({ text: clip(o.text, 160), right: o.right }));
+    return { ...base, type: "question", because, quiz: { type: "choice", options } };
+  }
+  const [a = "Yes", b = "No"] = s.groups;
+  return {
+    ...base,
+    type: "question",
+    because,
+    quiz: {
+      type: "sort",
+      groups: [clip(a, 40), clip(b, 40)],
+      items: s.cards.slice(0, 8).map((c) => ({ text: clip(c.text, 120), group: c.second ? 1 : 0 })),
+    },
+  };
+}
+
+/** The final assessment: questions about the whole training, for the certificate. */
+async function writeAssessment(
+  input: Extract<PlanInput, { for: "assessment" }>,
+): Promise<PlanOutput> {
+  const made = await ask(
+    `You write the final assessment of an online training. Learners who pass it get a certificate. Write 10 questions about what the training teaches, and nothing else: mostly choice questions with one right answer, and one or two sort questions. Mix easy and hard ones, and use situations from work. Wrong answers are plausible mistakes that people really make. Questions don't depend on each other.\n\n${STYLE}\n\n${TRUTH}`,
+    [
+      `The training: ${input.training}`,
+      `What the author wants:\n${input.about.slice(0, 20_000)}`,
+      `What the training teaches:\n${input.taught}`,
+    ].join("\n\n"),
+    assessmentSchema,
+    "high",
+  );
+  const questions = made.questions
+    .slice(0, 20)
+    .map((q) =>
+      toQuestion(
+        { id: newId(), title: clip(q.title, 80), script: q.question.trim().slice(0, 1000) },
+        q,
+      ),
+    )
+    .filter((q) =>
+      q.type !== "question"
+        ? false
+        : q.quiz.type === "choice"
+          ? q.quiz.options.length >= 2 && q.quiz.options.some((o) => o.right)
+          : q.quiz.type === "sort" && q.quiz.items.length >= 2,
+    );
+  if (questions.length < 3)
+    throw new StudioError("Claude didn't write enough questions. Try again.");
+  return { for: "assessment", questions };
 }
 
 const videoSchema = z.object({

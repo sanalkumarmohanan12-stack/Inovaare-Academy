@@ -2,13 +2,14 @@ import type { Metadata } from "next";
 import { Outfit } from "next/font/google";
 import Link from "next/link";
 import { Suspense } from "react";
+import { BuildWithClaude } from "@/components/admin/build-with-claude";
 import { NewTile } from "@/components/admin/new-tile";
 import { TileMenu } from "@/components/admin/tile-menu";
 import { Glyph } from "@/components/admin/ui";
 import { libraryIcon, SubjectIcon } from "@/components/subject-icon";
 import { coverOf } from "@/lib/covers";
 import { requireAdmin } from "@/lib/session";
-import { getConnections } from "@/lib/studio/connections";
+import { claudeSignInMissing, getConnections } from "@/lib/studio/connections";
 import { checkAccount } from "@/lib/studio/heygen";
 import { listTiles, type Tile } from "@/lib/studio/training";
 import styles from "./tiles.module.css";
@@ -42,15 +43,17 @@ export default async function AdminPage() {
       .filter((t) => t.section === id && !t.hidden && !t.disabled)
       .forEach((t, i) => covers.set(t.id, coverOf(t.cover, i * 3 + shelf * 5))),
   );
-  const { claude } = getConnections();
+  const { claude, heygenVoice } = getConnections();
   const services = [
     { name: "Animated videos", on: true, text: "Ready, with Ava's voice" },
     {
       name: "Claude",
       on: claude,
       text: claude
-        ? "Writes topics and designs scenes"
-        : "Not connected: add ANTHROPIC_API_KEY, or sign in with ant",
+        ? "Builds trainings from a prompt, writes topics and designs scenes"
+        : claudeSignInMissing()
+          ? "Not signed in: run `ant auth login` on the server"
+          : "Not connected: add ANTHROPIC_API_KEY, or sign in with ant",
     },
   ];
 
@@ -103,7 +106,15 @@ export default async function AdminPage() {
               <h2 id={id} className="text-xl font-bold">
                 {title}
               </h2>
-              <NewTile section={id} name={title} />
+              <div className="flex flex-wrap gap-2">
+                <BuildWithClaude
+                  section={id}
+                  name={title}
+                  claude={claude}
+                  freeVideos={id !== "PRODUCT" || !heygenVoice}
+                />
+                <NewTile section={id} name={title} />
+              </div>
             </div>
             <ul className={styles.cards}>
               {tiles

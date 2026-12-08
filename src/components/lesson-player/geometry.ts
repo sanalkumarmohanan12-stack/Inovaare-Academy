@@ -15,6 +15,8 @@ export type Step = {
   audio: string | null;
   /** The instructor saying the narration. Played instead of the audio. */
   video: string | null;
+  /** A picture shown before the video plays. */
+  poster: string | null;
   /** Only for a QUIZ. */
   quiz: QuizView | null;
 };

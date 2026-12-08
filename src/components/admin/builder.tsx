@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import {
   askClaude,
+  buildWithClaude,
   writeAnimation,
   makeSteps,
   publishTraining,
@@ -40,6 +41,8 @@ import { sceneFromScript } from "@/lib/studio/scene";
 import type { TrainingState } from "@/lib/studio/state";
 import tree from "../topics.module.css";
 import { AssessmentPanel, CertificatePanel, countOf, PracticePanel } from "./assessment-panels";
+import { AutopilotPanel } from "./autopilot-panel";
+import { PROMPT_TEMPLATE } from "./build-with-claude";
 import { TopicEditor } from "./topic-editor";
 import { Dialog, Field, Glyph, IconButton, moved } from "./ui";
 import { useTraining, type Saved } from "./use-training";
@@ -522,6 +525,15 @@ export function Builder(props: Props) {
         </div>
       )}
 
+      {state.autopilot && (
+        <AutopilotPanel
+          id={id}
+          autopilot={state.autopilot}
+          onChange={reload}
+          onShow={(topicId) => show(topicId)}
+        />
+      )}
+
       <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
         {draft.sections.length > 0 && (
           <nav
@@ -738,8 +750,17 @@ export function Builder(props: Props) {
               claude={connections.claude}
               plan={state.plans.find((p) => p.topicId === null)}
               onAsk={(about) => ask(null, about)}
+              onBuild={async (about, videos) => {
+                if (!(await flush())) return FAILED;
+                const problem = await buildWithClaude(id, about, videos);
+                await reload();
+                return problem;
+              }}
+              freeVideos={draft.presenter === "ava"}
+              building={state.autopilot !== null && state.autopilot.stage !== "done"}
               onDismiss={dismiss}
-              onHand={addSection}
+              // Not `onHand={addSection}`: the click would arrive as `walkthrough`, and no save would work.
+              onHand={() => addSection()}
             />
           )}
         </div>
@@ -832,16 +853,23 @@ type StartProps = {
   claude: boolean;
   plan: TrainingState["plans"][number] | undefined;
   onAsk: (about: string) => Promise<string | null>;
+  /** Claude builds all of it: the topics, the final assessment and, if wanted, the videos. */
+  onBuild: (about: string, videos: boolean) => Promise<string | null>;
+  freeVideos: boolean;
+  /** The autopilot is at work, or stopped with something to show. */
+  building: boolean;
   onDismiss: (planId: string) => void;
   onHand: () => void;
 };
 
 /** The first thing in a new training. */
-function Start({ name, claude, plan, onAsk, onDismiss, onHand }: StartProps) {
+function Start(props: StartProps) {
+  const { name, claude, plan, onAsk, onBuild, freeVideos, building, onDismiss, onHand } = props;
   const [about, setAbout] = useState("");
+  const [videos, setVideos] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
-  const busy = sending || (plan !== undefined && plan.state !== "failed");
+  const busy = sending || building || (plan !== undefined && plan.state !== "failed");
   return (
     <div className="mx-auto mt-4 max-w-2xl rounded-2xl border border-line bg-surface p-6 shadow-[0_4px_14px_rgb(13_23_48/0.08)] sm:p-8">
       <h2 className="text-2xl font-bold">Let&apos;s build &ldquo;{name}&rdquo;</h2>
@@ -849,13 +877,36 @@ function Start({ name, claude, plan, onAsk, onDismiss, onHand }: StartProps) {
         <>
           <Field
             className="mt-4"
-            label="What is this training about, and who is it for?"
-            hint="You can paste a whole policy or a manual. Claude suggests the sections and topics, and you change what you like."
+            label="Master prompt: what is this training about, and who is it for?"
+            hint="Topics, audience, tone, length, and the policy or manual it is based on. Claude can suggest the topics for you to change, or build the whole training."
             lines={8}
             max={60_000}
             value={about}
             onChange={setAbout}
           />
+          {!about.trim() && (
+            <button
+              type="button"
+              className="mt-1 cursor-pointer text-sm font-semibold text-brand hover:underline"
+              onClick={() => setAbout(PROMPT_TEMPLATE)}
+            >
+              Start from a template
+            </button>
+          )}
+          {freeVideos ? (
+            <label className="mt-3 flex items-start gap-3">
+              <input
+                type="checkbox"
+                className="mt-1 size-4.5 accent-brand"
+                checked={videos}
+                onChange={(event) => setVideos(event.target.checked)}
+              />
+              <span>
+                When Claude builds the whole training, also make the animated videos
+                <span className="block text-sm text-muted">Free: Ava&apos;s voice.</span>
+              </span>
+            </label>
+          ) : null}
           {(error ?? plan?.error) && (
             <p role="alert" className="mt-3 font-semibold text-danger">
               {error ?? plan?.error}
@@ -865,6 +916,20 @@ function Start({ name, claude, plan, onAsk, onDismiss, onHand }: StartProps) {
             <button
               type="button"
               className="btn gap-2"
+              disabled={busy || about.trim().length < 20}
+              onClick={async () => {
+                setSending(true);
+                setError(null);
+                setError(await onBuild(about, freeVideos && videos).catch(() => FAILED));
+                setSending(false);
+              }}
+            >
+              <Glyph name="spark" />
+              {busy ? "Claude is working…" : "Build the whole training"}
+            </button>
+            <button
+              type="button"
+              className="btn-quiet"
               disabled={busy || about.trim().length < 10}
               onClick={async () => {
                 setSending(true);
@@ -874,8 +939,7 @@ function Start({ name, claude, plan, onAsk, onDismiss, onHand }: StartProps) {
                 setSending(false);
               }}
             >
-              <Glyph name="spark" />
-              {busy ? "Claude is thinking…" : "Suggest the topics"}
+              Only suggest the topics
             </button>
             <button type="button" className="btn-quiet" disabled={busy} onClick={onHand}>
               Start by hand
@@ -1120,7 +1184,6 @@ function Settings(props: SettingsProps) {
           Another voice means that the videos and recordings have to be made again.
         </p>
       </fieldset>
-
     </Dialog>
   );
 }

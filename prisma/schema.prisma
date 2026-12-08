@@ -162,6 +162,8 @@ model Training {
   signer           String?
   signerTitle      String?
   signature        String?
+  /// Claude building the whole training from the author's master prompt. `src/lib/studio/autopilot.ts` has the format.
+  autopilot        Json?
 
   releases     TrainingRelease[]
   certificates Certificate[]
@@ -360,6 +362,8 @@ model LessonSection {
   audio   String?
   /// The instructor saying `narration` on video, for a CARD. Played instead of `audio`.
   video   String?
+  /// A picture from the video, chosen on the admin page, shown before the video plays. Empty: its first picture.
+  poster  String?
   /// Length of the video, or of the recording.
   audioMs Int?
 

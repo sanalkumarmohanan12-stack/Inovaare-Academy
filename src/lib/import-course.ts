@@ -40,12 +40,16 @@ export async function importCourse(folder: string, { replace = false } = {}) {
     }
     return files.get(full) as Promise<T>;
   };
-  const toSection = async ({ image, audio, video, quiz, ...step }: PackageStep, i: number) => ({
+  const toSection = async (
+    { image, audio, video, poster, quiz, ...step }: PackageStep,
+    i: number,
+  ) => ({
     ...step,
     order: i + 1,
     ...(image && (await once(image, saveScreenshot))),
     ...(audio && { audio: await once(audio, saveRecording) }),
     ...(video && { video: await once(video, saveVideo) }),
+    ...(poster && { poster: (await once(poster, saveScreenshot)).image }),
     ...(quiz && {
       quiz: { ...quiz, audio: quiz.audio && (await once(quiz.audio, saveRecording)) },
     }),

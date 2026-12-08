@@ -59,5 +59,9 @@ export function useMusic(playing: boolean) {
     }
   }
 
-  return { on, toggle, props: { ref: audio, src: "/music/calm.mp3", loop: true, preload: "none" } as const };
+  return {
+    on,
+    toggle,
+    props: { ref: audio, src: "/music/calm.mp3", loop: true, preload: "none" } as const,
+  };
 }

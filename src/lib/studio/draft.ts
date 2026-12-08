@@ -16,6 +16,19 @@ const common = { id, title: text(80), script: text(SCRIPT_MAX) };
 /** One thing to remember, shown apart from the rest. Copied trainings have them; the editor keeps them. */
 const note = text(400).optional();
 
+/**
+ * The picture learners see before a video plays: a moment of it chosen on the admin page. It belongs to the video it
+ * was taken from (`of`), so a new video starts with its own first picture again.
+ */
+const thumbnail = z
+  .object({ name: stored("webp"), ms: z.number().int().min(0), of: z.string().max(80) })
+  .optional();
+export type Thumbnail = NonNullable<z.infer<typeof thumbnail>>;
+
+/** The chosen picture of a step's video, if it was taken from this video. */
+export const thumbnailOf = (step: { thumbnail?: Thumbnail }, video: string | null | undefined) =>
+  video && step.thumbnail?.of === video ? step.thumbnail : null;
+
 /** Counts how often the author wanted a different one, although nothing else changed. */
 const take = z.number().int().min(0).max(99).default(0);
 
@@ -59,6 +72,7 @@ export const draftStepSchema = z.discriminatedUnion("type", [
     /** Empty until the author or Claude has designed it. */
     scene: simpleSceneSchema.nullable(),
     take,
+    thumbnail,
   }),
   z.object({
     ...common,
@@ -67,6 +81,7 @@ export const draftStepSchema = z.discriminatedUnion("type", [
     bullets: z.array(text(160)).max(8),
     note,
     take,
+    thumbnail,
   }),
   z.object({
     ...common,
@@ -85,6 +100,7 @@ export const draftStepSchema = z.discriminatedUnion("type", [
     ...common,
     type: z.literal("video"),
     video: z.object({ name: stored("mp4"), ms: z.number().int().positive() }).nullable(),
+    thumbnail,
   }),
   questionSchema,
 ]);

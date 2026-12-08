@@ -62,6 +62,7 @@ export default async function PreviewPage({ params }: PageProps<"/admin/[slug]/p
       target: s.target.length === 4 ? (s.target as Step["target"]) : null,
       audio: s.audio && media(s.audio),
       video: s.video && media(s.video),
+      poster: s.poster ? media(s.poster) : null,
       quiz: s.quiz ? viewOf(quizSchema.parse(s.quiz)) : null,
     };
   });

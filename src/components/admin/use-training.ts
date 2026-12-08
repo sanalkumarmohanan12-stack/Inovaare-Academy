@@ -1,48 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { saveDraft, usedPlan } from "@/app/(app)/admin/actions";
 import type { TrainingState } from "@/lib/studio/state";
-import { newId, newTopic, type Draft } from "@/lib/studio/draft";
+import type { Draft } from "@/lib/studio/draft";
+import { withPlan } from "@/lib/studio/plans";
 
 export type Saved = "saved" | "saving" | "failed" | "conflict";
-type Plan = TrainingState["plans"][number];
-
-/** Puts Claude's answer into a draft. It isn't added twice. */
-function withPlan(draft: Draft, { topicId, output }: Plan): Draft {
-  if (output?.for === "outline") {
-    return {
-      ...draft,
-      summary: draft.summary || output.summary,
-      sections: [
-        ...draft.sections,
-        ...output.sections.map(({ title, topics }) => ({
-          id: newId(),
-          title,
-          topics: topics.map((t) => ({ ...newTopic(t.title), brief: t.brief })),
-        })),
-      ].slice(0, 30),
-    };
-  }
-  if (output?.for !== "topic") return draft;
-  return {
-    ...draft,
-    sections: draft.sections.map((section) => ({
-      ...section,
-      topics: section.topics.map((topic) =>
-        topic.id !== topicId || topic.steps.some((s) => s.id === output.steps[0]?.id)
-          ? topic
-          : {
-              ...topic,
-              summary: topic.summary || output.summary,
-              steps: [...topic.steps, ...output.steps].slice(0, 40),
-              check: [...topic.check, ...output.check].slice(0, 20),
-              passMark:
-                topic.passMark ??
-                (output.steps.filter((s) => s.type === "question").length > 5 ? 80 : null),
-            },
-      ),
-    })),
-  };
-}
 
 /**
  * The draft of a training. It saves itself a moment after the last change, and asks how far the videos are while
@@ -126,7 +88,10 @@ export function useTraining(
     };
   }, [id, change, flush]);
 
-  const busy = state.left > 0 || state.plans.some((p) => p.state !== "failed");
+  const building = ["outline", "topics", "assessment", "videos"].includes(
+    state.autopilot?.stage ?? "",
+  );
+  const busy = building || state.left > 0 || state.plans.some((p) => p.state !== "failed");
   // What is saved may need other videos than before.
   useEffect(() => {
     if (saved === "saved") void refresh.current();

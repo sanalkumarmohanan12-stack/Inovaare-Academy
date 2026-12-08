@@ -30,6 +30,8 @@ type Props = {
   next?: string | null;
   /** Takes the place of the picture or the card. */
   question?: React.ReactNode;
+  /** Shows the step's thumbnail where its video is, until it plays. */
+  cover?: boolean;
   children?: React.ReactNode;
 };
 
@@ -79,6 +81,8 @@ export function Stage(props: Props) {
       {/* Always the same element, see useNarration. The caption below the stage has the same words. */}
       <video
         {...media}
+        // A moment of the video chosen on the admin page, until it plays. Without one, its first picture.
+        poster={step.video && step.poster ? step.poster : undefined}
         tabIndex={-1}
         aria-hidden="true"
         className={styles.video}
@@ -99,6 +103,20 @@ export function Stage(props: Props) {
           media.onError?.(event);
         }}
       />
+      {/* The thumbnail chosen on the admin page, in the video's place. The video's own poster isn't kept: the
+          narration rewinds it, and a browser drops the poster then. */}
+      {props.cover && step.video && step.poster && !step.screenshot && (
+        // A media file, which needs the learner's cookies: Next's image optimizer doesn't send them.
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          src={step.poster}
+          alt=""
+          aria-hidden="true"
+          className={styles.video}
+          data-shown={step.layout}
+          data-full={step.bullets.length === 0 ? "" : undefined}
+        />
+      )}
       {(beside || step.layout === "SCENE") && (
         <canvas
           key={step.layout}

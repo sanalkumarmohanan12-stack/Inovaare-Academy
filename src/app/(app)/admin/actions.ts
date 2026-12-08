@@ -10,6 +10,14 @@ import { ICON_LIBRARY } from "@/lib/icon-library";
 import { answerSchema, isRight, quizSchema, solutionOf, tryAgain, type Marked } from "@/lib/quiz";
 import { requireAdmin } from "@/lib/session";
 import { usesClaude, usesHeyGenVoice } from "@/lib/studio/connections";
+import {
+  PROMPT_MAX,
+  closeAutopilot,
+  resumeAutopilot,
+  startAutopilot,
+  stopAutopilot,
+  topicInput,
+} from "@/lib/studio/autopilot";
 import { draftSchema, emptyDraft, lessonTopicsOf, topicsOf, PRESENTERS } from "@/lib/studio/draft";
 import { keepInFolder, moveFolder } from "@/lib/studio/folder";
 import { queueSteps, startWorker, statesOf, stopWaiting } from "@/lib/studio/jobs";
@@ -48,7 +56,33 @@ export async function createTile(_: string | null, form: FormData): Promise<stri
   await requireAdmin();
   const parsed = tileSchema.safeParse(Object.fromEntries(form));
   if (!parsed.success) return parsed.error.issues[0].message;
-  const { name, section, icon, cover } = parsed.data;
+  const made = await makeTile(parsed.data);
+  if (typeof made === "string") return made;
+  redirect(`/admin/${made.slug}`);
+}
+
+/**
+ * Adds a tile, and Claude builds its whole training from the master prompt: the sections and topics, every topic, the
+ * final assessment, and the animated videos if wanted. The author sees it happen on the training's page.
+ */
+export async function createWithClaude(_: string | null, form: FormData): Promise<string | null> {
+  const user = await requireAdmin();
+  if (!usesClaude()) return "Claude isn't connected yet.";
+  const parsed = tileSchema.safeParse(Object.fromEntries(form));
+  if (!parsed.success) return parsed.error.issues[0].message;
+  const prompt = z.string().max(PROMPT_MAX, "The prompt is too long").safeParse(form.get("prompt"));
+  if (!prompt.success) return prompt.error.issues[0].message;
+  if (prompt.data.trim().length < 20) {
+    return "Write a little more: what the training is about, and who it is for.";
+  }
+  const made = await makeTile(parsed.data);
+  if (typeof made === "string") return made;
+  const problem = await startAutopilot(made.id, prompt.data, form.get("videos") === "on", user.id);
+  if (problem) return problem;
+  redirect(`/admin/${made.slug}`);
+}
+
+async function makeTile({ name, section, icon, cover }: z.infer<typeof tileSchema>) {
   const base =
     name
       .toLowerCase()
@@ -76,8 +110,9 @@ export async function createTile(_: string | null, form: FormData): Promise<stri
       },
     },
   });
-  if (training) after(() => keepInFolder(training.id));
-  redirect(`/admin/${base}`);
+  if (!training) return "The training couldn't be made";
+  after(() => keepInFolder(training.id));
+  return { id: training.id, slug: base };
 }
 
 /** Begins a training for a tile that is empty. */
@@ -138,37 +173,12 @@ export async function askClaude(trainingId: string, topicId: string | null, abou
     if (text.length < 10) return "Describe the training in a sentence or two.";
     input = { for: "outline", training: product.name, about: text };
   } else {
-    const topics = topicsOf(draft);
-    const topic = topics.find((t) => t.id === topicId);
-    const section = draft.sections.find((s) => s.topics.some((t) => t.id === topicId));
-    if (!topic || !section) return "This topic isn't there any more.";
+    const topic = topicsOf(draft).find((t) => t.id === topicId);
+    if (!topic) return "This topic isn't there any more.";
     if (!topic.title.trim()) return "Give the topic a name first.";
-    input = {
-      for: "topic",
-      training: product.name,
-      section: section.title,
-      title: topic.title,
-      brief: text,
-      others: topics
-        .filter((t) => t.id !== topicId)
-        .map((t) => t.title)
-        .filter(Boolean),
-      first: topics[0].id === topicId,
-      assessment: /assessment|final test|exam/i.test(topic.title),
-      host: PRESENTERS[draft.presenter].host,
-    };
-    // The final questions are about what the other topics teach.
-    if (input.assessment) {
-      const taught = topics
-        .filter((t) => t.id !== topicId)
-        .map((t) =>
-          [t.title, ...t.steps.map((s) => s.script), t.steps.length ? "" : t.brief].join("\n"),
-        );
-      input.brief = `${text}\n\nWhat the training teaches:\n${taught.join("\n\n")}`.slice(
-        0,
-        100_000,
-      );
-    }
+    const made = topicInput(draft, product.name, topicId, text);
+    if (!made) return "This topic isn't there any more.";
+    input = made;
   }
   const waiting = await db.studioJob.count({
     where: { trainingId, topicId, kind: "PLAN", status: { in: ["QUEUED", "RUNNING"] } },
@@ -191,6 +201,34 @@ export async function askClaude(trainingId: string, topicId: string | null, abou
   });
   await startWorker();
   return null;
+}
+
+/** Claude builds the training from the master prompt, or the rest of it: the topics that are still empty. */
+export async function buildWithClaude(trainingId: string, prompt: string, videos: boolean) {
+  const { user, training } = await find(trainingId);
+  if (!usesClaude()) return "Claude isn't connected yet.";
+  const text = z.string().max(PROMPT_MAX, "The prompt is too long").safeParse(prompt);
+  if (!text.success) return text.error.issues[0].message;
+  return startAutopilot(training.id, text.data, z.boolean().parse(videos), user.id);
+}
+
+/** Claude goes on with what is missing, after a stop or a problem. */
+export async function resumeBuilding(trainingId: string) {
+  const { training } = await find(trainingId);
+  if (!usesClaude()) return "Claude isn't connected yet.";
+  await resumeAutopilot(training.id);
+  return null;
+}
+
+export async function stopBuilding(trainingId: string) {
+  const { training } = await find(trainingId);
+  await stopAutopilot(training.id);
+}
+
+/** The author has seen how it went. */
+export async function closeBuilding(trainingId: string) {
+  const { training } = await find(trainingId);
+  await closeAutopilot(training.id);
 }
 
 /** Claude writes one animated video from the author's description. The author's page puts it in the step. */

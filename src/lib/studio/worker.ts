@@ -12,6 +12,7 @@ import type { Prisma, StudioJob } from "@/generated/prisma/client";
 import type { StudioJobKind } from "@/generated/prisma/enums";
 import { db } from "../db";
 import { saveRecording, saveVideo } from "../media";
+import { autopilotDone, autopilotFailed, isAutopilotJob } from "./autopilot";
 import { usesClaude } from "./connections";
 import { PRESENTERS, type Presenter } from "./draft";
 import { keepInFolder } from "./folder";
@@ -244,6 +245,13 @@ async function work(job: StudioJob) {
       },
     });
     console.log(`${new Date().toISOString()} ${what}: done`);
+    // The autopilot puts it in the draft at once, and goes on with the next part.
+    if (isAutopilotJob(job)) {
+      await autopilotDone(job, output as PlanOutput).catch((error) => {
+        console.error(`${new Date().toISOString()} ${what} (autopilot):`, error);
+        return autopilotFailed(job, "Claude's answer couldn't be put in the training. Try again.");
+      });
+    }
     if (job.trainingId) await keepInFolder(job.trainingId);
   } catch (error) {
     console.error(`${new Date().toISOString()} ${what}:`, error);
@@ -263,6 +271,12 @@ async function work(job: StudioJob) {
               : "Something went wrong here. Try again, and look at the worker's log if it stays.",
           },
     });
+    if (!again && isAutopilotJob(job)) {
+      await autopilotFailed(
+        job,
+        known ? error.message : "Claude couldn't write a part of it. Try again in a minute.",
+      ).catch(() => {});
+    }
   } finally {
     clearInterval(beat);
   }

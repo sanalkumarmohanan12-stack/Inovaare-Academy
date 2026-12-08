@@ -9,6 +9,7 @@ import {
   coursesOf,
   draftSchema,
   lessonTopicsOf,
+  thumbnailOf,
   topicsOf,
   unfinished,
   unfinishedQuestion,
@@ -97,6 +98,7 @@ export function toSection(step: DraftStep, state: StepState | undefined, order: 
     target: [] as number[],
     audio: null as string | null,
     video: null as string | null,
+    poster: null as string | null,
     audioMs: made?.ms ?? null,
     quiz: null as object | null,
     note: ("note" in step && step.note?.trim()) || undefined,
@@ -108,6 +110,7 @@ export function toSection(step: DraftStep, state: StepState | undefined, order: 
         ...base,
         kind: "CARD" as const,
         video: made?.file ?? null,
+        poster: thumbnailOf(step, made?.file)?.name ?? null,
         layout: made ? ("SCENE" as const) : base.layout,
         bullets: made || !scene || !("points" in scene) ? [] : scene.points.map(bulletOf),
       };
@@ -118,11 +121,18 @@ export function toSection(step: DraftStep, state: StepState | undefined, order: 
         kind: "CARD" as const,
         // A copied training can have a recording of the instructor's voice instead of a video.
         video: made?.file?.endsWith(".mp4") ? made.file : null,
+        poster: made?.file?.endsWith(".mp4") ? (thumbnailOf(step, made.file)?.name ?? null) : null,
         audio: made?.file && !made.file.endsWith(".mp4") ? made.file : null,
         bullets: step.bullets.map((b) => b.trim()).filter(Boolean),
       };
     case "video":
-      return { ...base, kind: "CARD" as const, layout: "SCENE" as const, video: step.video!.name };
+      return {
+        ...base,
+        kind: "CARD" as const,
+        layout: "SCENE" as const,
+        video: step.video!.name,
+        poster: thumbnailOf(step, step.video?.name)?.name ?? null,
+      };
     case "screen":
       return {
         ...base,
@@ -250,12 +260,23 @@ export async function publish(training: LoadedTraining, userId: string): Promise
     modules.flatMap(({ topics }, m) =>
       topics.map((topic, t): LessonData => {
         const sections = topic.steps.map((step, i) => toSection(step, states[step.id], i + 1));
-        for (const { order, image, audio, video, audioMs, quiz, target, ...rest } of sections) {
+        for (const {
+          order,
+          image,
+          audio,
+          video,
+          poster,
+          audioMs,
+          quiz,
+          target,
+          ...rest
+        } of sections) {
           const checked = stepSchema.safeParse({
             ...rest,
             image: image ?? undefined,
             audio: audio ?? undefined,
             video: video ?? undefined,
+            poster: poster ?? undefined,
             audioMs: audioMs ?? undefined,
             quiz: quiz ?? undefined,
             target: target.length ? target : undefined,
