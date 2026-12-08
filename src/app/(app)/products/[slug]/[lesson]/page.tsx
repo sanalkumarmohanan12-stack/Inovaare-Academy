@@ -2,10 +2,13 @@ import { notFound } from "next/navigation";
 import { answerQuestion, completeLesson } from "@/app/actions";
 import type { Step } from "@/components/lesson-player/geometry";
 import { FRAME } from "@/components/lesson-player/frame";
+import { CertificateBar } from "@/components/certificate/certificate-bar";
 import { LessonPlayer } from "@/components/lesson-player/player";
+import Link from "next/link";
 import { getAttempts } from "@/lib/assessment";
 import { PRODUCT_NAME } from "@/lib/brand";
 import { getLessonForLearner, getOutline, lessonsIn } from "@/lib/courses";
+import { db } from "@/lib/db";
 import { getLiveAvatarConfig } from "@/lib/liveavatar";
 import { quizSchema, viewOf } from "@/lib/quiz";
 import { requireUser } from "@/lib/session";
@@ -20,10 +23,18 @@ export default async function TopicPage({ params }: PageProps<"/products/[slug]/
   const lessons = lessonsIn(outline?.courses ?? []);
   const position = lessons.findIndex((l) => l.id === id);
   if (!lesson || position === -1) notFound();
+  const complete = lessons.every((l) => l.completed);
 
   const { course } = lesson.module;
   const attempts = lesson.passMark ? await getAttempts(lesson.id, user.id) : null;
   const passed = attempts?.passed;
+  const certificate =
+    passed && course.kind === "ASSESSMENT"
+      ? await db.certificate.findUnique({
+          where: { userId_productId: { userId: user.id, productId: course.product.id } },
+          select: { id: true },
+        })
+      : null;
   const config = getLiveAvatarConfig();
   const media = (name: string) => `/api/media/${name}`;
   const steps = lesson.sections.map((s): Step => ({
@@ -50,6 +61,12 @@ export default async function TopicPage({ params }: PageProps<"/products/[slug]/
     <div className="px-4 pt-4 pb-32 sm:px-6 lg:h-full lg:overflow-y-auto xl:px-8">
       <title>{`${lesson.title} · ${PRODUCT_NAME}`}</title>
       <div className={FRAME}>
+        <CertificateBar
+          userId={user.id}
+          productId={course.product.id}
+          name={outline!.name}
+          complete={complete}
+        />
         <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
           <h1 className="text-2xl font-bold">{lesson.title}</h1>
           {lesson.role && (
@@ -67,6 +84,11 @@ export default async function TopicPage({ params }: PageProps<"/products/[slug]/
               })}
               .
             </p>
+          )}
+          {certificate && !complete && (
+            <Link href={`/certificates/${certificate.id}`} className="font-semibold text-brand">
+              See your certificate
+            </Link>
           )}
           <p className="text-muted sm:ml-auto">
             {course.kind === "INTRODUCTION" ? lesson.module.title : course.title}
@@ -88,6 +110,7 @@ export default async function TopicPage({ params }: PageProps<"/products/[slug]/
             completed={lesson.progress.length > 0}
             answer={answerQuestion.bind(null, lesson.id)}
             passMark={lesson.passMark}
+            tries={lesson.tries}
             answered={Object.fromEntries(
               lesson.sections
                 .filter((s) => attempts && s.order in attempts.answers)

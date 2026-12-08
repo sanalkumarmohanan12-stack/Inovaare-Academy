@@ -30,6 +30,7 @@ export function Topics({
 
   const introduction = outline.courses.filter((c) => c.kind === "INTRODUCTION");
   const walkthrough = outline.courses.filter((c) => c.kind === "WALKTHROUGH");
+  const assessment = outline.courses.filter((c) => c.kind === "ASSESSMENT");
   const lessons = outline.courses.flatMap(lessonsOf);
   const completed = lessons.filter((l) => l.completed).length;
   const percent = Math.floor((completed / lessons.length) * 100);
@@ -159,6 +160,9 @@ export function Topics({
               },
               walkthrough.map(subsection),
             )}
+          {assessment
+            .flatMap((c) => c.modules)
+            .map(({ id, title, lessons }) => section({ id, title, topics: lessons }))}
         </ol>
       </nav>
     </div>

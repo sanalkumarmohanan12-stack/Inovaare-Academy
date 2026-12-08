@@ -198,7 +198,7 @@ async function ask<T extends z.ZodType>(
     throw new StudioError("Claude can't write about this. Describe it differently.");
   }
   if (message.stop_reason === "max_tokens" || !message.parsed_output) {
-    throw new StudioError("That was too much at once. Ask for a smaller subsection.");
+    throw new StudioError("That was too much at once. Ask for a smaller topic.");
   }
   return message.parsed_output;
 }

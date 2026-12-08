@@ -1,12 +1,15 @@
+import { Fraunces } from "next/font/google";
 import Link from "next/link";
 import { Suspense, ViewTransition } from "react";
-import { STUDIO } from "@/lib/brand";
 import { firstName } from "@/lib/first-name";
 import { APP } from "@/lib/page-transitions";
 import { getUser } from "@/lib/session";
 import { Logo } from "./logo";
 import { NavLinks } from "./nav-links";
+import { Avatar } from "./profile/avatar";
+import { ProfileLink } from "./profile/profile-link";
 import { SignOutButton } from "./sign-out-button";
+import { SpaceName } from "./space-name";
 import styles from "./app-shell.module.css";
 
 /** Header for everything except the sign-in and sign-up pages. */
@@ -31,16 +34,19 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   );
 }
 
+/** The welcome is set in a warm serif, apart from the rest of the header. */
+const fraunces = Fraunces({ subsets: ["latin"], axes: ["opsz", "SOFT"] });
+
 /** Between the logo and the links, or on a line of its own below them when there is no room. */
-const greeting =
-  "order-last w-full truncate pb-1 text-sm lg:order-none lg:w-auto lg:min-w-0 lg:flex-1 lg:pb-0 lg:text-center lg:text-base xl:text-lg";
+const greeting = `${fraunces.className} order-last w-full truncate pb-1 text-lg leading-snug lg:order-none lg:w-auto lg:min-w-0 lg:flex-1 lg:pb-0 lg:text-center lg:text-xl xl:text-2xl [font-variation-settings:'SOFT'_50]`;
 
 async function Greeting() {
   const user = await getUser();
   if (!user) return null;
   return (
     <p className={greeting}>
-      Welcome, <strong className="font-bold text-brand">{firstName(user.name)}</strong>, to {STUDIO}
+      Welcome, <strong className="font-bold text-brand">{firstName(user.name)}</strong>, to{" "}
+      <SpaceName />
     </p>
   );
 }
@@ -52,6 +58,9 @@ async function AccountNav() {
       {user ? (
         <>
           <NavLinks isAdmin={user.role === "ADMIN"} />
+          <ProfileLink>
+            <Avatar name={user.name} image={user.image} className="size-7 text-xs" />
+          </ProfileLink>
           <SignOutButton />
         </>
       ) : (

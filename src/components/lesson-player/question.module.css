@@ -385,6 +385,120 @@
 }
 
 /* On a narrow stage, the button goes to the left, away from NOVI. */
+/* Matching: cards are dragged onto the things on the left. */
+.match {
+  display: grid;
+  gap: 0.9em;
+}
+.pile {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5em;
+  min-height: 3em;
+}
+.pile p {
+  align-self: center;
+  color: #b6c8e8;
+}
+.matchCard {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45em;
+  border-radius: 0.7em;
+  padding: 0.5em 1em;
+  background: white;
+  box-shadow: 0 0.35em 0.9em rgb(4 11 34 / 0.4);
+  color: #14224a;
+  cursor: grab;
+  font-weight: 700;
+  text-align: left;
+  touch-action: none;
+  animation: pop 0.25s;
+}
+.matchCard[aria-pressed="true"] {
+  outline: 3px solid var(--color-glow);
+  outline-offset: 2px;
+}
+.matchCard[data-dragging] {
+  z-index: 5;
+  cursor: grabbing;
+  box-shadow: 0 0.8em 1.8em rgb(4 11 34 / 0.55);
+}
+.matchCard[data-mark="right"] {
+  background: #dff6e8;
+  color: #0e4a2b;
+}
+.matchCard[data-mark="wrong"] {
+  background: #fde4e4;
+  color: #6d1c1c;
+}
+.pairs {
+  display: grid;
+  gap: 0.5em;
+}
+.pairs li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+  align-items: center;
+  gap: 0.75em;
+}
+.left {
+  border-radius: 0.7em;
+  padding: 0.55em 0.9em;
+  background: #15306a;
+  font-weight: 650;
+}
+.place {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25em 0.6em;
+  min-height: 2.9em;
+  border: 2px dashed #5d80c4;
+  border-radius: 0.8em;
+  padding: 0.25em;
+  transition:
+    background-color 0.15s,
+    border-color 0.15s;
+}
+.place[data-filled] {
+  border-style: solid;
+  border-color: transparent;
+}
+.place[data-over] {
+  border-color: var(--color-glow);
+  background: #21458f;
+}
+.place em {
+  padding-inline: 0.4em;
+  color: #ffdf9f;
+  font-weight: 700;
+  font-style: normal;
+}
+.slot {
+  flex: 1;
+  align-self: stretch;
+  border-radius: 0.6em;
+  color: #8ea6d6;
+  font-size: 0.9em;
+}
+.slot:not([aria-disabled]) {
+  color: var(--color-glow);
+  font-weight: 700;
+}
+.slot:not([aria-disabled]):hover {
+  background: #21458f;
+}
+@container (width < 30rem) {
+  .pairs li {
+    grid-template-columns: 1fr;
+    gap: 0.3em;
+  }
+}
+
 @container (width < 44rem) {
   .foot > div {
     flex-basis: 100%;

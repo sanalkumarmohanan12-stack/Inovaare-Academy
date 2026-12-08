@@ -11,14 +11,17 @@ const withCourses = {
 /** Every compliance training and then every product in the library, with its published courses. */
 export function listProducts() {
   return db.product.findMany({
-    where: { hidden: false },
+    where: { hidden: false, disabled: false },
     orderBy: [{ section: "asc" }, byOrder],
     include: withCourses,
   });
 }
 
 export function getProduct(slug: string) {
-  return db.product.findUnique({ where: { slug, hidden: false }, include: withCourses });
+  return db.product.findUnique({
+    where: { slug, hidden: false, disabled: false },
+    include: withCourses,
+  });
 }
 
 export type Product = Awaited<ReturnType<typeof listProducts>>[number];
@@ -61,7 +64,8 @@ export async function findProduct(text: string) {
 }
 
 export function describeProduct({ name, courses }: Product) {
-  if (courses.length === 0) return `${name} doesn't have any courses yet. What else would you like to learn?`;
+  if (courses.length === 0)
+    return `${name} doesn't have any courses yet. What else would you like to learn?`;
   if (courses.length === 1) return `${name} has the course "${courses[0].title}". Shall I open it?`;
   const titles = new Intl.ListFormat("en").format(courses.slice(0, 4).map((c) => c.title));
   return `${name} has ${courses.length} courses${courses.length > 4 ? ", such as" : ":"} ${titles}. Which one would you like?`;

@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import type { Marked, Score } from "@/lib/quiz";
 import { startsTalking, whenTalking } from "@/lib/one-voice";
@@ -31,8 +32,10 @@ type Props = {
   /** Marks the lesson complete and opens the next page. */
   complete: () => Promise<void>;
   completed: boolean;
-  /** Has the server mark an answer. */
-  answer: (sectionId: string, answer: number[]) => Promise<Marked>;
+  /** Has the server mark an answer. `wrong` is how many wrong answers were given to it before. */
+  answer: (sectionId: string, answer: number[], wrong: number) => Promise<Marked>;
+  /** For a knowledge check: how many times a question can be answered before the right answer is shown. */
+  tries?: number | null;
   /** For an assessment: the percentage that has to be correct. */
   passMark: number | null;
   /** The questions of an assessment that were answered on an earlier visit, and if that was correct. */
@@ -47,7 +50,7 @@ type Props = {
  */
 export function LessonPlayer(props: Props) {
   const { lessonId, role, steps, instructor, live, complete, completed, next } = props;
-  const { answer, passMark, answered } = props;
+  const { answer, passMark, answered, tries: allowed = null } = props;
   const { videoRef, ...avatar } = useLiveAvatar(lessonId);
   const onAir = avatar.status === "live";
 
@@ -79,6 +82,10 @@ export function LessonPlayer(props: Props) {
   /** Counts the times the learner has started again. */
   const [round, setRound] = useState(0);
   const [score, setScore] = useState<Score | null>(null);
+  /** The certificate that the learner has just earned. */
+  const [certificate, setCertificate] = useState<string | null>(null);
+  /** In a knowledge check: the wrong answers to each question, and how many tries are left after the last one. */
+  const [wrong, setWrong] = useState<Record<string, { count: number; left: number }>>({});
   const [marking, setMarking] = useState<"no" | "busy" | "failed">("no");
 
   const player = useRef<HTMLDivElement>(null);
@@ -204,9 +211,17 @@ export function LessonPlayer(props: Props) {
     setStarted(true);
     setMarking("busy");
     try {
-      const marked = await answer(step.id, given);
+      const before = wrong[step.id]?.count ?? 0;
+      const marked = await answer(step.id, given, before);
+      if (marked.left) {
+        // Wrong, but the learner can try again. The right answer isn't known yet.
+        setWrong({ ...wrong, [step.id]: { count: before + 1, left: marked.left } });
+        setMarking("no");
+        return;
+      }
       setOutcomes((all) => ({ ...all, [step.id]: { answer: given, marked } }));
       if (marked.score) setScore(marked.score);
+      if (marked.certificate) setCertificate(marked.certificate);
       setDone(null);
       setMarking("no");
     } catch {
@@ -227,6 +242,7 @@ export function LessonPlayer(props: Props) {
   function again() {
     setTries({});
     setOutcomes({});
+    setWrong({});
     setRound(round + 1);
     setScore(null);
     open(passMark ? steps.findIndex((s) => s.quiz) : 0);
@@ -306,6 +322,8 @@ export function LessonPlayer(props: Props) {
                 instructor={instructor}
                 speaking={narrating}
                 outcome={outcome}
+                left={wrong[step.id]?.left ?? null}
+                practice={allowed !== null}
                 busy={marking === "busy"}
                 failed={marking === "failed"}
                 onAnswer={mark}
@@ -377,6 +395,11 @@ export function LessonPlayer(props: Props) {
                   <button type="button" className={locked ? "btn" : "btn-quiet"} onClick={again}>
                     {watching && !passMark ? "Watch again" : "Try again"}
                   </button>
+                )}
+                {certificate && (
+                  <Link href={`/certificates/${certificate}`} className="btn">
+                    See your certificate
+                  </Link>
                 )}
                 {!locked && (
                   <form action={complete}>

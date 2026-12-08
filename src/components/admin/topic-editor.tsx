@@ -4,8 +4,10 @@ import { useEffect, useRef, useState } from "react";
 import type { Connections } from "@/lib/studio/connections";
 import {
   newId,
+  inOrder,
   newStep,
   unfinished,
+  WALKTHROUGH,
   type Draft,
   type DraftStep,
   type DraftTopic,
@@ -96,14 +98,19 @@ export function TopicEditor(props: Props) {
         <Choice
           label="Section"
           value={section.id}
-          options={Object.fromEntries(draft.sections.map((s) => [s.id, s.title || "No name"]))}
+          options={Object.fromEntries(
+            inOrder(draft.sections).map((s) => [
+              s.id,
+              `${s.walkthrough ? `${WALKTHROUGH} › ` : ""}${s.title || "No name"}`,
+            ]),
+          )}
           onChange={props.onSection}
         />
       )}
       <div className="mt-1 flex items-center gap-2">
         <input
-          aria-label="Name of the subsection"
-          placeholder="Name of the subsection"
+          aria-label="Name of the topic"
+          placeholder="Name of the topic"
           maxLength={80}
           value={topic.title}
           onChange={(event) => onChange((t) => ({ ...t, title: event.target.value }))}
@@ -112,17 +119,17 @@ export function TopicEditor(props: Props) {
         <div className="flex">
           <IconButton
             name="up"
-            label="Move subsection up"
+            label="Move topic up"
             disabled={place === 0}
             onClick={() => props.onMove(-1)}
           />
           <IconButton
             name="down"
-            label="Move subsection down"
+            label="Move topic down"
             disabled={place === section.topics.length - 1}
             onClick={() => props.onMove(1)}
           />
-          <IconButton name="trash" danger label="Delete subsection" onClick={props.onDelete} />
+          <IconButton name="trash" danger label="Delete topic" onClick={props.onDelete} />
         </div>
       </div>
 
@@ -337,7 +344,7 @@ function AskClaude({ topic, plan, onBrief, onAsk, onDismiss }: AskProps) {
       className="mt-5 rounded-2xl border border-line bg-surface p-4"
     >
       <summary className="cursor-pointer text-lg font-bold">
-        {topic.steps.length === 0 ? "Let Claude write this subsection" : "Let Claude write more"}
+        {topic.steps.length === 0 ? "Let Claude write this topic" : "Let Claude write more"}
       </summary>
       <Field
         className="mt-3"
@@ -371,7 +378,7 @@ function AskClaude({ topic, plan, onBrief, onAsk, onDismiss }: AskProps) {
               ? "This takes about a minute."
               : topic.title.trim()
                 ? "You can change everything afterwards."
-                : "Give the subsection a name first.")}
+                : "Give the topic a name first.")}
         </p>
       </div>
     </details>

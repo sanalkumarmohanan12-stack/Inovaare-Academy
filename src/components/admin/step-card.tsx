@@ -378,7 +378,9 @@ type ResultProps = {
 function Result({ step, state, paid, onMake, onAgain }: ResultProps) {
   const missing = unfinished(step);
   const busy = state?.state === "waiting" || state?.state === "working";
-  const film = step.type === "animation" || step.type === "instructor";
+  // A copied training can have a recording of the instructor instead of a video.
+  const film =
+    (step.type === "animation" || step.type === "instructor") && !!state?.file?.endsWith(".mp4");
   if (!missing && state?.state === "ready" && state.file) {
     return (
       <div className="space-y-2">

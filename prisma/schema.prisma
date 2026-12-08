@@ -34,6 +34,7 @@ model User {
   avatarSessions AvatarSession[]
   noviQuestions  NoviQuestion[]
   noviSpeech     NoviSpeech[]
+  certificates   Certificate[]
 
   @@map("user")
 }
@@ -116,19 +117,24 @@ enum LibrarySection {
 /// Something to learn in the library: an Inovaare product or a compliance training. The migrations
 /// `add_products` and `add_library_sections` add them.
 model Product {
-  id      String         @id @default(cuid())
-  slug    String         @unique
-  name    String         @unique
-  section LibrarySection @default(PRODUCT)
+  id       String         @id @default(cuid())
+  slug     String         @unique
+  name     String         @unique
+  section  LibrarySection @default(PRODUCT)
   /// Its place in its section.
-  order   Int            @default(0)
+  order    Int            @default(0)
   /// A name in `DRAWINGS` (src/components/topic-icons.tsx), for a tile made on the admin page.
-  icon    String?
+  icon     String?
   /// Not in the library yet: a new tile whose training isn't published.
-  hidden  Boolean        @default(false)
+  hidden   Boolean        @default(false)
+  /// Turned off on the admin page: learners can't find or open it, but nothing of it is deleted.
+  disabled Boolean        @default(false)
+  /// The color of its book in the library, a name in `COVERS` (src/lib/covers.ts). Empty: one chosen by its place.
+  cover    String?
 
-  courses  Course[]
-  training Training?
+  courses      Course[]
+  training     Training?
+  certificates Certificate[]
 
   @@map("product")
 }
@@ -152,8 +158,13 @@ model Training {
   course           Course?   @relation(fields: [courseId], references: [id], onDelete: SetNull)
   publishedVersion Int?
   publishedAt      DateTime?
+  /// For the certificate: who signs it, and their signature, a PNG in the media folder.
+  signer           String?
+  signerTitle      String?
+  signature        String?
 
-  releases TrainingRelease[]
+  releases     TrainingRelease[]
+  certificates Certificate[]
 
   @@map("training")
 }
@@ -225,6 +236,8 @@ enum CourseKind {
   INTRODUCTION
   /// Shows one part of the product, screen by screen.
   WALKTHROUGH
+  /// Comes last: the final assessment of a training made on the admin page. Passing it earns a certificate.
+  ASSESSMENT
 }
 
 model Course {
@@ -275,6 +288,9 @@ model Lesson {
   order    Int
   /// The percentage of its questions people have to answer correctly to complete it. Empty if they only practice.
   passMark Int?
+  /// For a knowledge check: how many times people can answer a question before they are shown the right answer.
+  /// Empty: they see it after their first answer.
+  tries    Int?
 
   /// LiveAvatar context built from this lesson, and a hash of what it was built from.
   liveAvatarContextId   String?
@@ -434,4 +450,27 @@ model NoviSpeech {
 
   @@id([userId, day])
   @@map("novi_speech")
+}
+
+/// Given for passing a training's final assessment. It keeps what it said when it was given, so that later changes to
+/// the training don't change it.
+model Certificate {
+  id           String    @id @default(cuid())
+  userId       String
+  user         User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  productId    String
+  product      Product   @relation(fields: [productId], references: [id], onDelete: Cascade)
+  trainingId   String?
+  training     Training? @relation(fields: [trainingId], references: [id], onDelete: SetNull)
+  learnerName  String
+  trainingName String
+  correct      Int
+  total        Int
+  signer       String?
+  signerTitle  String?
+  signature    String?
+  issuedAt     DateTime  @default(now())
+
+  @@unique([userId, productId])
+  @@map("certificate")
 }

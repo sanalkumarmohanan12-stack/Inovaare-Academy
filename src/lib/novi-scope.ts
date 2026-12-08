@@ -17,7 +17,10 @@ export async function loadScope(slug: string, lessonId?: string): Promise<Scope 
     getProduct(slug),
     lessonId
       ? db.lesson.findFirst({
-          where: { id: lessonId, module: { course: { published: true, product: { slug } } } },
+          where: {
+            id: lessonId,
+            module: { course: { published: true, product: { slug, disabled: false } } },
+          },
           select: { id: true, title: true, summary: true },
         })
       : null,
@@ -34,7 +37,9 @@ export function outside({ product }: Scope): NoviEvent[] {
     },
     {
       type: "links",
-      links: [{ href: "/welcome", title: "Library", detail: "All compliance and product trainings" }],
+      links: [
+        { href: "/welcome", title: "Library", detail: "All compliance and product trainings" },
+      ],
     },
   ];
 }

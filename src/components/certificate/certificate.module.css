@@ -1,0 +1,235 @@
+/* Sizes are in points of the PDF: an A4 page sideways is 842 by 595. */
+.box {
+  container-type: inline-size;
+}
+
+.paper {
+  --pt: calc(100cqw / 842);
+  --ink: #16213a;
+  --muted: #5d6680;
+  --blank: #a7aec0;
+  --blue: #043cb5;
+  --gold: #c39a3f;
+  position: relative;
+  aspect-ratio: 842 / 595;
+  overflow: hidden;
+  background: #fffdf7;
+  border: calc(var(--pt) * 3) solid var(--blue);
+  border-radius: 2px;
+  box-shadow:
+    0 1px 2px rgb(16 24 40 / 0.06),
+    0 12px 32px -8px rgb(16 24 40 / 0.18);
+  color: var(--ink);
+  font-family: "Times New Roman", Times, serif;
+}
+
+.frame {
+  position: absolute;
+  inset: calc(var(--pt) * 7.5);
+  border: max(1px, calc(var(--pt) * 0.8)) solid var(--gold);
+}
+/* Diamonds in the corners. */
+.frame i {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: calc(var(--pt) * 9);
+  aspect-ratio: 1;
+  background: var(--gold);
+  transform: translate(-50%, -50%) rotate(45deg);
+}
+.frame i:nth-child(2),
+.frame i:nth-child(4) {
+  left: 100%;
+}
+.frame i:nth-child(3),
+.frame i:nth-child(4) {
+  top: 100%;
+}
+
+.logo {
+  position: absolute;
+  left: 50%;
+  top: calc(var(--pt) * 44);
+  width: calc(var(--pt) * 150);
+  transform: translateX(-50%);
+}
+
+/* A line of text centered on the page, with its baseline at --y. */
+.kicker,
+.say,
+.name,
+.training,
+.score {
+  position: absolute;
+  left: calc(var(--pt) * 80);
+  right: calc(var(--pt) * 80);
+  top: calc(var(--pt) * (var(--y) - var(--size) * 0.98) - var(--pt) * 3);
+  margin: 0;
+  font-size: calc(var(--pt) * var(--size));
+  line-height: 1.2;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.kicker {
+  color: var(--blue);
+  font-family: Helvetica, Arial, sans-serif;
+  font-weight: 700;
+  letter-spacing: calc(var(--pt) * 4);
+  text-transform: uppercase;
+}
+
+.rule {
+  position: absolute;
+  left: 50%;
+  top: calc(var(--pt) * 136);
+  width: calc(var(--pt) * 120);
+  height: max(1px, calc(var(--pt) * 0.8));
+  background: var(--gold);
+  transform: translateX(-50%);
+}
+.rule::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: calc(var(--pt) * 5);
+  aspect-ratio: 1;
+  background: var(--gold);
+  transform: translate(-50%, -50%) rotate(45deg);
+}
+
+.say {
+  color: var(--muted);
+  font-style: italic;
+}
+
+.name {
+  left: calc(var(--pt) * 141);
+  right: calc(var(--pt) * 141);
+  padding-bottom: calc(var(--pt) * 6);
+  border-bottom: max(1px, calc(var(--pt) * 0.8)) solid #ead9ad;
+}
+
+.training {
+  font-family: Helvetica, Arial, sans-serif;
+  font-weight: 700;
+}
+
+.score {
+  color: var(--muted);
+}
+
+.paper [data-blank] {
+  color: var(--blank) !important;
+}
+
+.date,
+.sign {
+  position: absolute;
+  top: calc(var(--pt) * 400);
+  width: calc(var(--pt) * 210);
+  text-align: center;
+}
+.date {
+  left: calc(var(--pt) * 115);
+}
+.sign {
+  right: calc(var(--pt) * 115);
+}
+
+.date p {
+  margin: calc(var(--pt) * 49) 0 0;
+  padding-bottom: calc(var(--pt) * 6);
+  border-bottom: max(1px, calc(var(--pt) * 0.8)) solid var(--ink);
+  font-size: calc(var(--pt) * 15);
+  line-height: 1.2;
+}
+.date span {
+  display: block;
+  margin-top: calc(var(--pt) * 6);
+  color: var(--muted);
+  font-family: Helvetica, Arial, sans-serif;
+  font-size: calc(var(--pt) * 8.5);
+  font-weight: 700;
+  letter-spacing: calc(var(--pt) * 1.5);
+  text-transform: uppercase;
+}
+
+.ink {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  height: calc(var(--pt) * 73);
+  border-bottom: max(1px, calc(var(--pt) * 0.8)) solid var(--ink);
+}
+.ink img {
+  max-width: calc(var(--pt) * 190);
+  max-height: calc(var(--pt) * 62);
+  margin-bottom: calc(var(--pt) * 2);
+}
+.sign p {
+  margin: calc(var(--pt) * 6) 0 0;
+  font-family: Helvetica, Arial, sans-serif;
+  font-size: calc(var(--pt) * 11);
+  font-weight: 700;
+}
+.sign small {
+  display: block;
+  color: var(--muted);
+  font-family: Helvetica, Arial, sans-serif;
+  font-size: calc(var(--pt) * 9.5);
+}
+
+.seal {
+  position: absolute;
+  left: 50%;
+  top: calc(var(--pt) * (595 - 126 - 40));
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: calc(var(--pt) * 3);
+  width: calc(var(--pt) * 80);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--gold);
+  box-shadow:
+    inset 0 0 0 calc(var(--pt) * 6) var(--gold),
+    inset 0 0 0 calc(var(--pt) * 7) #fffdf7,
+    inset 0 0 0 calc(var(--pt) * 9) var(--gold),
+    inset 0 0 0 calc(var(--pt) * 9.5) #fffdf7;
+  color: #fffdf7;
+  font-family: Helvetica, Arial, sans-serif;
+  font-weight: 700;
+  text-transform: uppercase;
+  transform: translateX(-50%);
+}
+.seal b {
+  font-size: calc(var(--pt) * 8);
+  letter-spacing: calc(var(--pt) * 1.6);
+}
+.seal i {
+  width: calc(var(--pt) * 4.5);
+  aspect-ratio: 1;
+  background: currentColor;
+  transform: rotate(45deg);
+}
+.seal small {
+  font-size: calc(var(--pt) * 6.5);
+  letter-spacing: calc(var(--pt) * 1.2);
+}
+
+.number {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(var(--pt) * 40);
+  margin: 0;
+  color: var(--muted);
+  font-family: Helvetica, Arial, sans-serif;
+  font-size: calc(var(--pt) * 8);
+  text-align: center;
+}

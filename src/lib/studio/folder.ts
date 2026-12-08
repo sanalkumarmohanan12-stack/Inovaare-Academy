@@ -1,5 +1,5 @@
 import "server-only";
-import { mkdir, readFile, rename, stat, unlink, writeFile } from "node:fs/promises";
+import { mkdir, readFile, rename, rmdir, stat, unlink, writeFile } from "node:fs/promises";
 import path from "node:path";
 import type { z } from "zod";
 import { stepSchema } from "../course-package";
@@ -43,23 +43,39 @@ async function writeAtomic(file: string, data: Buffer | string) {
   await rename(part, file);
 }
 
-async function write(trainingId: string) {
-  if (ROOT() === "off" || process.env.BLOB_READ_WRITE_TOKEN || process.env.BLOB_STORE_ID) return;
-  const training = await getTraining({ id: trainingId });
-  if (!training) return;
-  const { draft, product } = training;
+const off = () =>
+  ROOT() === "off" || Boolean(process.env.BLOB_READ_WRITE_TOKEN || process.env.BLOB_STORE_ID);
+
+/** The slug of a training's course. */
+async function courseSlug(training: NonNullable<Awaited<ReturnType<typeof getTraining>>>) {
   const published = training.courseId
     ? await db.course.findUnique({ where: { id: training.courseId }, select: { slug: true } })
     : null;
-  const slug = published?.slug ?? product.slug;
+  return published?.slug ?? training.product.slug;
+}
 
-  const folder = path.resolve(
+/** Where a training is kept: under its tile's name, and the slug of its course. */
+async function folderOf(
+  training: NonNullable<Awaited<ReturnType<typeof getTraining>>>,
+  name: string,
+) {
+  const slug = await courseSlug(training);
+  return path.resolve(
     /* turbopackIgnore: true */ process.cwd(),
     ROOT(),
-    safe(product.name),
+    safe(name),
     "Training",
     `0-${slug}`,
   );
+}
+
+async function write(trainingId: string) {
+  if (off()) return;
+  const training = await getTraining({ id: trainingId });
+  if (!training) return;
+  const { draft, product } = training;
+  const slug = await courseSlug(training);
+  const folder = await folderOf(training, product.name);
   const listed: string[] = await readFile(path.join(folder, LIST), "utf8")
     .then((text) => JSON.parse(text).files)
     .catch(() => null);
@@ -96,13 +112,14 @@ async function write(trainingId: string) {
         if (unfinished(step) || states[step.id]?.state !== "ready") continue;
         const made = toSection(step, states[step.id], i + 1);
         const as = `${String(number).padStart(2, "0")}-${String(i + 1).padStart(2, "0")}-${slugOf(step.title)}`;
-        const { quiz, image, audio, video, target, audioMs } = made;
+        const { quiz, image, audio, video, target, audioMs, note } = made;
         const packaged: PackageStep = {
           kind: made.kind,
           layout: made.layout,
           title: made.title,
           narration: made.narration,
           bullets: made.bullets,
+          ...(note && { note }),
           image: await copy(image, `${as}-screen`),
           audio: await copy(audio, as),
           video: await copy(video, as),
@@ -121,8 +138,9 @@ async function write(trainingId: string) {
       if (steps.length === 0) continue;
       lessons.push({
         slug: topic.id,
-        title: topic.title.trim() || `Subsection ${number}`,
-        summary: topic.summary.trim() || topic.title.trim() || `Subsection ${number}`,
+        title: topic.title.trim() || `Topic ${number}`,
+        ...(topic.role?.trim() && { role: topic.role.trim() }),
+        summary: topic.summary.trim() || topic.title.trim() || `Topic ${number}`,
         ...(topic.passMark && steps.some((st) => st.quiz) && { passMark: topic.passMark }),
         steps,
       });
@@ -155,6 +173,31 @@ async function write(trainingId: string) {
       await unlink(path.join(folder, old)).catch(() => {});
   }
   await writeAtomic(path.join(folder, LIST), JSON.stringify({ files: [...wanted] }, null, 2));
+}
+
+/**
+ * After its tile is renamed, moves the training's folder to the tile's new name, so that it isn't kept twice. Only a
+ * folder the app made is moved, never onto another one, and only folders left empty behind it are removed.
+ */
+export async function moveFolder(trainingId: string, oldName: string) {
+  if (off()) return;
+  await busy.get(trainingId)?.done;
+  const training = await getTraining({ id: trainingId });
+  if (!training) return;
+  const from = await folderOf(training, oldName);
+  const to = await folderOf(training, training.product.name);
+  const made = await stat(path.join(from, LIST)).catch(() => null);
+  if (from !== to && made && !(await stat(to).catch(() => null))) {
+    try {
+      await mkdir(path.dirname(to), { recursive: true });
+      await rename(from, to);
+      await rmdir(path.dirname(from)).catch(() => {});
+      await rmdir(path.dirname(path.dirname(from))).catch(() => {});
+    } catch (error) {
+      console.error("The training's folder couldn't be moved:", error);
+    }
+  }
+  return keepInFolder(trainingId);
 }
 
 /** Writing, and whether it has to be written again afterwards, for each training. */

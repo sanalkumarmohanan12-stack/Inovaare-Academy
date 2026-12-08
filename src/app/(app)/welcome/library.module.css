@@ -1,183 +1,453 @@
 /*
- * Two panes of dark blue Vista glass with raised glass tiles on them. Only subjects with courses have a
- * bright tile and a progress bar, so people see what they can start. The last place in Product is empty
- * for NOVI.
+ * The library on one screen, filling the page under the header with no frame. The light bookcase
+ * continues the header's glass, so that the two melt into one. Every training is a matte,
+ * soft-touch book, compliance on the left and products on the right. The books are sized so that
+ * the whole bookcase fits the window on a computer.
  */
 .library {
+  /* A fine grain, like soft-touch card. Matte: no gloss, no glare, light only from above. */
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .22 0 0 0 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  --foil: #e0bb63;
   display: grid;
-  gap: 1rem;
-  align-items: start;
-  padding: 0.75rem 0.75rem 1.5rem;
-}
-.section {
-  min-width: 0;
-  height: 100%;
-  padding: 1rem;
-  border: 1px solid #16294c;
-  border-radius: 1rem;
-  background:
-    linear-gradient(
-      115deg,
-      transparent 14%,
-      rgb(255 255 255 / 0.07) 14.1% 30%,
-      transparent 30.1% 37%,
-      rgb(255 255 255 / 0.05) 37.1% 43%,
-      transparent 43.1%
-    ),
-    radial-gradient(110% 45% at 100% 100%, rgb(76 217 248 / 0.18), transparent),
-    linear-gradient(#31507f, #223c69 45%, #1a3058);
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.45),
-    inset 0 0 0 1px rgb(255 255 255 / 0.14),
-    0 10px 28px rgb(13 23 48 / 0.25);
-  color: white;
-}
-.heading {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 1rem;
-  padding: 0 0.125rem 0.75rem;
+  flex: 1;
 }
 
-.cards {
+/* ---------- The bookcase ---------- */
+/*
+ * The page itself is the bookcase: its compartments meet edge to edge and reach the bottom. It is
+ * see-through, so the page's light blue under the header shows through it.
+ */
+.bookcase {
   display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  grid-auto-rows: minmax(4rem, auto);
-  gap: 0.875rem 0.625rem; /* the tiles' sides need room below each row */
-  padding-bottom: 0.25rem;
 }
-/* A thick piece of glass: shine on its upper half, a lit top edge, a side below it, and a shadow. */
-.card {
-  --side: #14284c;
-  --shadow: 0 8px 12px rgb(5 13 33 / 0.4);
+/* A compartment: a pale, see-through wall, tinted cool for products and warm for compliance. */
+.compartment {
+  /* Product: a cool blue-white wall, and pale blue planks. */
+  --light: rgb(255 255 255 / 0.55);
+  --wall-top: rgb(62 112 232 / 0.04);
+  --wall-bottom: rgb(62 112 232 / 0.12);
+  --shelf-top: #d3ddf4;
+  --shelf-edge: #ffffff;
+  --shelf-front: #bccbee;
+  --shelf-low: #a5b7e2;
+  --mark: #ee2c38;
+  --band: linear-gradient(#d9e3f5, #9fb3d9);
   position: relative;
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  padding: 0.625rem 0.75rem;
-  border-radius: 0.75rem;
+  min-width: 0;
+  padding: 1rem 1.5rem 0;
   background:
-    linear-gradient(rgb(255 255 255 / 0.14), rgb(255 255 255 / 0.07) 49%, transparent 50%),
-    linear-gradient(150deg, rgb(140 180 245 / 0.26), rgb(90 135 215 / 0.2));
+    radial-gradient(70% 45% at 50% 0%, var(--light), transparent),
+    linear-gradient(var(--wall-top), var(--wall-bottom));
+  container-type: inline-size;
+}
+/* Compliance: a warm, rose-white wall, and light oak planks. */
+.compartment[data-kind="compliance"] {
+  --light: rgb(255 250 240 / 0.6);
+  --wall-top: rgb(238 44 56 / 0.03);
+  --wall-bottom: rgb(200 90 60 / 0.1);
+  --shelf-top: #ecdcca;
+  --shelf-edge: #fdf7ef;
+  --shelf-front: #d8bc9f;
+  --shelf-low: #c4a283;
+  --mark: #f5c451;
+  --band: linear-gradient(#ee2c38, #a8141f);
+}
+
+/* A faint line where the two compartments meet. */
+.compartment + .compartment {
+  border-top: 1px solid rgb(13 23 48 / 0.08);
+}
+@media (width >= 64rem) {
+  .compartment + .compartment {
+    border-top: 0;
+    border-left: 1px solid rgb(13 23 48 / 0.08);
+  }
+}
+
+/* A frosted name plate at the top of each compartment, like the raised glass in the header. */
+.plate {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 0.6rem;
+  width: fit-content;
+  margin: 0 auto 0.875rem;
+  padding: 0.3rem 1.1rem;
+  border-radius: 999px;
+  background: linear-gradient(rgb(255 255 255 / 0.95), rgb(255 255 255 / 0.65));
   box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.6),
-    inset 0 0 0 1px rgb(190 215 255 / 0.28),
-    0 4px 0 var(--side),
-    var(--shadow);
-  transition:
-    translate 0.15s,
-    box-shadow 0.15s,
-    filter 0.15s;
+    inset 0 0 0 1px white,
+    0 1px 2px rgb(13 23 48 / 0.12),
+    0 4px 10px rgb(27 69 180 / 0.12);
+  color: var(--color-ink, #0d1730);
+  font-size: 1.125rem;
+  font-weight: 600;
 }
-.card:hover {
-  --shadow: 0 12px 18px rgb(5 13 33 / 0.5);
-  translate: 0 -2px;
-  filter: brightness(1.12);
+.plate {
+  align-items: center;
 }
-.card:active {
-  --shadow: 0 2px 4px rgb(5 13 33 / 0.4);
-  translate: 0 3px;
+.mark {
+  width: 1.25rem;
+  height: 1.25rem;
+  color: var(--mark);
 }
-.card:has(:focus-visible) {
-  outline: 2px solid white;
-  outline-offset: 3px;
+.compartment[data-kind="compliance"] .mark {
+  color: #c8202c;
 }
-.card a {
+.compartment[data-kind="product"] .mark {
+  width: 1.6rem;
+}
+.count {
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: var(--color-muted, #5b6478);
+}
+
+/*
+ * The books stand in rows of the same height, so a plank can be drawn under every row.
+ * On computers they are as big as fits: the width of the compartment, or the height of the window.
+ */
+.shelf {
+  --col: 0.875rem;
+  --gap: 2rem; /* the shelf, between rows */
+  --w: calc((100cqw - 2rem - (var(--cols) - 1) * var(--col)) / var(--cols));
+  --h: calc(var(--w) * 1.38);
+  display: grid;
+  grid-template-columns: repeat(var(--cols), var(--w));
+  grid-auto-rows: var(--h);
+  justify-content: center;
+  gap: var(--gap) var(--col);
+  margin-inline: -1rem;
+  padding: 0 1rem var(--gap);
+  /* Per row: the top of the plank behind the books' feet, its edge, its front and its shadow. */
+  background: repeating-linear-gradient(
+    transparent 0 calc(var(--h) - 0.5rem),
+    var(--shelf-top) calc(var(--h) - 0.5rem) calc(var(--h) + 0.1rem),
+    var(--shelf-edge) calc(var(--h) + 0.1rem) calc(var(--h) + 0.2rem),
+    var(--shelf-front) calc(var(--h) + 0.2rem) calc(var(--h) + 0.55rem),
+    var(--shelf-low) calc(var(--h) + 0.55rem) calc(var(--h) + 0.8rem),
+    rgb(13 23 48 / 0.14) calc(var(--h) + 0.8rem),
+    transparent calc(var(--h) + 1.6rem) calc(var(--h) + var(--gap))
+  );
+}
+
+/*
+ * A hardcover standing on the shelf, turned a little so that its thick spine shows: a real box in
+ * 3D, with the cover at the front and the spine at the left. Pointed at, it turns to face you.
+ */
+.book {
+  --bw: calc(var(--w) * 0.84); /* the cover */
+  --d: calc(var(--w) * 0.2); /* the thickness of the book */
+  position: relative;
+  display: grid;
+  justify-items: end;
+  perspective: calc(var(--w) * 7);
+  perspective-origin: 30% 40%;
+  animation: shelve 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  animation-delay: calc(0.05s + var(--i) * 0.035s);
+}
+/* Its shadow on the plank. */
+.book::before {
+  content: "";
+  position: absolute;
+  right: 2%;
+  bottom: -0.35rem;
+  width: 96%;
+  height: 0.9rem;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgb(13 23 48 / 0.45), transparent);
+  transition: opacity 0.35s;
+}
+.volume {
+  position: relative;
+  width: var(--bw);
+  height: calc(var(--h) - 0.2rem);
+  margin-right: calc(var(--w) * 0.04);
+  transform-style: preserve-3d;
+  transform: rotateY(20deg);
+  transform-origin: 50% 50% calc(var(--d) / -2);
+  transition: transform 0.45s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.book:hover .volume,
+.book:has(:focus-visible) .volume {
+  transform: translateY(-0.5rem) rotateY(3deg);
+}
+.book:hover::before {
+  opacity: 0.6;
+}
+
+/* The front cover: matte board over a fine grain, with the hinge groove next to the spine. */
+.front {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: calc(var(--w) * 0.09) calc(var(--w) * 0.07) calc(var(--w) * 0.07) calc(var(--w) * 0.1);
+  border-radius: 1px 0.3rem 0.3rem 1px;
+  background:
+    var(--grain),
+    linear-gradient(
+      90deg,
+      rgb(0 0 0 / 0.3),
+      rgb(255 255 255 / 0.08) 2.5%,
+      rgb(0 0 0 / 0.22) 5%,
+      transparent 8%
+    ),
+    linear-gradient(rgb(255 255 255 / 0.07), rgb(0 0 0 / 0.16)), var(--cover);
+  box-shadow:
+    inset -1px 0 0 rgb(255 255 255 / 0.14),
+    inset 0 1px 0 rgb(255 255 255 / 0.12),
+    inset 0 -1px 0 rgb(0 0 0 / 0.25);
+  color: white;
+  text-align: center;
+}
+/* A thin foil frame, set in from the edges. */
+.front::before {
+  content: "";
+  position: absolute;
+  inset: calc(var(--w) * 0.045) calc(var(--w) * 0.045) calc(var(--w) * 0.045) calc(var(--w) * 0.075);
+  border: 1px solid color-mix(in oklab, var(--foil), transparent 45%);
+  border-radius: 0.15rem;
+  pointer-events: none;
+}
+
+/* The spine: rounded, a little darker than the cover, with the title running down it. */
+.spine {
+  position: absolute;
+  top: 0;
+  left: calc(var(--d) * -1);
+  display: grid;
+  place-items: center;
+  width: var(--d);
+  height: 100%;
+  overflow: hidden;
+  transform-origin: right center;
+  transform: rotateY(-90deg);
+  border-radius: 0.2rem 0 0 0.2rem;
+  background:
+    var(--grain),
+    linear-gradient(
+      90deg,
+      rgb(0 0 0 / 0.4),
+      rgb(255 255 255 / 0.1) 35%,
+      rgb(0 0 0 / 0.05) 60%,
+      rgb(0 0 0 / 0.35)
+    ),
+    color-mix(in oklab, var(--cover), black 12%);
+  color: color-mix(in oklab, var(--foil), white 25%);
+}
+/* Foil bands at the head and foot of the spine: the series mark. */
+.spine::before,
+.spine::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  height: calc(var(--h) * 0.035);
+  border-block: 1px solid color-mix(in oklab, var(--foil), transparent 30%);
+}
+.spine::before {
+  top: 7%;
+}
+.spine::after {
+  bottom: 7%;
+}
+.spineTitle {
+  max-height: 72%;
+  overflow: hidden;
+  font-size: clamp(0.45rem, calc(var(--d) * 0.42), 0.75rem);
+  line-height: 1;
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  writing-mode: vertical-rl;
+}
+
+/* Above the icon: which shelf the book belongs to, in small foil capitals. */
+.kicker {
+  position: relative;
+  margin-bottom: calc(var(--w) * 0.05);
+  color: var(--foil);
+  font-size: clamp(0.4375rem, calc(var(--w) * 0.055), 0.625rem);
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+}
+
+/* The subject's icon: its drawing in its own color, printed on a cream roundel. */
+.emblem {
+  position: relative;
+  display: block;
+  flex: none;
+  width: calc(var(--bw) * 0.38);
+  aspect-ratio: 1;
+}
+.emblem:has(.picture) {
+  width: calc(var(--bw) * 0.44);
+}
+.roundel {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  background: #f7f1e3;
+  box-shadow:
+    inset 0 0 0 calc(var(--bw) * 0.38 * 0.03) var(--tint),
+    0 1px 3px rgb(0 0 0 / 0.35);
+  color: var(--tint);
+  animation: stamp 0.5s cubic-bezier(0.3, 1.5, 0.5, 1) both;
+  animation-delay: calc(0.35s + var(--i) * 0.05s);
+}
+.roundel svg {
+  width: 54.5%;
+  height: 54.5%;
+}
+/* A realistic 3D picture of the subject, standing out from the cover. */
+.picture {
+  display: block;
+  width: 100%;
+  height: 100%;
+  filter: drop-shadow(0 3px 3px rgb(0 0 0 / 0.35));
+  animation: stamp 0.5s cubic-bezier(0.3, 1.5, 0.5, 1) both;
+  animation-delay: calc(0.35s + var(--i) * 0.05s);
+}
+/* While the scene plays, it draws the picture itself. */
+.emblem:has(.alive > *) .picture {
+  visibility: hidden;
+}
+/* The Remotion scene, over the icon and around it, while the book is pointed at. */
+.alive {
+  position: absolute;
+  inset: calc((1 - var(--scale)) / 2 * 100%);
+  pointer-events: none;
+}
+@keyframes stamp {
+  from {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+}
+
+/* Not positioned, so that its link can cover the whole cover (below). */
+.title {
+  display: grid;
+  flex: 1;
+  place-items: center;
+  margin-block: calc(var(--w) * 0.03);
+  font-size: clamp(0.5625rem, calc(var(--w) * 0.098), 1rem);
+  line-height: 1.12;
+  hyphens: auto;
+  overflow-wrap: break-word;
+}
+/* A short foil rule under the title. */
+.title::after {
+  content: "";
+  width: 2rem;
+  height: 1px;
+  margin-top: 0.35rem;
+  background: var(--foil);
+}
+.title a {
   outline: none;
 }
-/* The whole card is the link. */
-.card a::after {
+/* The whole cover is the link. */
+.title a::after {
   content: "";
   position: absolute;
   inset: 0;
+  z-index: 1;
 }
-.icon {
-  display: grid;
-  flex: none;
-  place-items: center;
-  width: 2.5rem;
-  height: 2.5rem;
-  border-radius: 0.625rem;
-  background: linear-gradient(rgb(255 255 255 / 0.26), rgb(255 255 255 / 0.08));
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.5),
-    0 2px 4px rgb(5 13 33 / 0.3);
-  color: #dcebff;
+.book:has(:focus-visible) .front {
+  outline: 3px solid #4d7fe8;
+  outline-offset: 3px;
 }
-.name {
-  font-size: 1.0625rem;
-  font-weight: 500;
-  line-height: 1.25;
+.percent,
+.soon {
+  position: relative;
 }
-.card[data-ready="true"] {
-  --side: #0c2a78;
-  background:
-    linear-gradient(rgb(255 255 255 / 0.17), rgb(255 255 255 / 0.08) 49%, transparent 50%),
-    linear-gradient(150deg, #2b62dc, #1a44ad);
+/* A published book: only how much of it this person has completed, in foil. */
+.percent {
+  color: var(--foil);
+  font-size: clamp(0.5625rem, calc(var(--w) * 0.075), 0.8125rem);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
 }
-.card[data-ready="true"] .icon {
-  background: linear-gradient(white, #dbe7ff);
-  color: var(--color-brand);
+.soon {
+  position: relative;
 }
-.card[data-ready="true"] .name {
-  font-weight: 600;
-}
-
-.progress {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  margin-top: 0.4rem;
-  font-size: 0.8125rem;
-  font-weight: 600;
-  line-height: 1;
-  font-variant-numeric: tabular-nums;
-}
-.track {
-  flex: 1;
-  overflow: hidden;
-  height: 0.5rem;
-  border-radius: 1rem;
-  background: rgb(5 18 58 / 0.65);
-  box-shadow: inset 0 1px 2px rgb(0 0 0 / 0.45);
-}
-.track > div {
-  height: 100%;
-  border-radius: inherit;
-  background: linear-gradient(#a5f0ff, var(--color-glow) 50%, #21b4d8);
+.soon {
+  padding: 0.05rem 0.45rem;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.18);
+  font-size: clamp(0.5rem, calc(var(--w) * 0.06), 0.625rem);
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  white-space: nowrap;
+  text-transform: uppercase;
 }
 
-@media (width >= 40rem) {
-  .library {
+/* A bookmark ribbon hangs out at the foot of a book that has been started, behind the cover. */
+.ribbon {
+  position: absolute;
+  right: 22%;
+  bottom: calc(var(--w) * -0.1);
+  width: calc(var(--w) * 0.07);
+  height: calc(var(--w) * 0.3);
+  background: #d42a34;
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 82%, 0 100%);
+  transform: translateZ(-2px);
+}
+
+/* Not published yet: its own colors, dimmed a little, like a disabled button. */
+.book[data-ready="false"] {
+  filter: saturate(0.8) brightness(0.95);
+  opacity: 0.6;
+}
+.book[data-ready="false"]:hover {
+  opacity: 0.8;
+}
+
+@keyframes shelve {
+  from {
+    opacity: 0;
+    transform: translateY(-1.5rem) rotateZ(2deg);
+  }
+}
+
+/* Computers: both compartments side by side, and books that fit the height of the window too. */
+@media (width >= 64rem) {
+  .bookcase {
+    grid-template-columns: 4fr 5fr;
+  }
+  .compartment {
     padding-inline: 2rem;
   }
-  .cards {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+  .shelf {
+    --w: min(
+      calc((100cqw - 2rem - (var(--cols) - 1) * var(--col)) / var(--cols)),
+      calc((100dvh - 14.5rem) / 3 / 1.38)
+    );
   }
 }
-/* Computers: side by side, and as tall as each other. */
-@media (width >= 80rem) {
-  .library {
-    grid-template-columns: 2fr 3fr;
-    gap: 1.25rem;
-    padding-inline: 2.5rem;
-  }
-  .section {
-    padding: 1.25rem;
-  }
-  .cards {
-    grid-auto-rows: minmax(clamp(3.75rem, 9.6vh, 6rem), auto);
-    gap: 0.9375rem 0.75rem;
-  }
-  .section:first-child .cards {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+
+/* Phones and tablets: one compartment under the other, three books to a row. */
+@media (width < 64rem) {
+  .compartment {
+    --cols: 3 !important;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .card {
-    translate: none !important;
+  .book {
+    animation: none;
+  }
+  .volume {
     transition: none;
+  }
+  .roundel,
+  .picture {
+    animation: none;
   }
 }

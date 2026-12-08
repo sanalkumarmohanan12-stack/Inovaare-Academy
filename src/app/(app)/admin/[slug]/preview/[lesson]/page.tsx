@@ -10,7 +10,7 @@ import { Topics } from "@/components/topics";
 import { db } from "@/lib/db";
 import { quizSchema, viewOf } from "@/lib/quiz";
 import { requireAdmin } from "@/lib/session";
-import { secondsOf, topicsOf, unfinished, type DraftTopic } from "@/lib/studio/draft";
+import { coursesOf, secondsOf, unfinished, type LessonTopic } from "@/lib/studio/draft";
 import { statesOf } from "@/lib/studio/jobs";
 import { getTrainingOf, toSection } from "@/lib/studio/training";
 
@@ -18,7 +18,7 @@ export const metadata: Metadata = { title: "Preview" };
 
 const media = (name: string) => `/api/media/${name}`;
 
-const minutesOf = (topic: DraftTopic) =>
+const minutesOf = (topic: LessonTopic) =>
   Math.max(1, Math.round(topic.steps.reduce((sum, s) => sum + secondsOf(s.script), 0) / 60));
 
 /** A draft as learners will see it. Nothing that happens here is stored. */
@@ -28,12 +28,18 @@ export default async function PreviewPage({ params }: PageProps<"/admin/[slug]/p
   const training = await getTrainingOf(slug);
   if (!training) notFound();
   const { draft, product } = training;
-  const topics = topicsOf(draft);
+  const courses = coursesOf(draft, product.name);
+  // Topics, knowledge checks and the final assessment, as learners get them.
+  const topics = courses.flatMap((c) => c.modules.flatMap((m) => m.topics));
   const position = topics.findIndex((t) => t.id === topicId);
   if (position === -1) redirect(`/admin/${slug}`);
   const topic = topics[position];
   const next = topics[position + 1];
-  const section = draft.sections.find((s) => s.topics.includes(topic))!;
+  const course = courses.find((c) => c.modules.some((m) => m.topics.includes(topic)))!;
+  const place =
+    course.kind === "INTRODUCTION"
+      ? course.modules.find((m) => m.topics.includes(topic))!.title
+      : course.title;
   const [states, instructor] = await Promise.all([
     statesOf(draft, product.name),
     db.instructor.findUnique({ where: { slug: draft.presenter } }),
@@ -75,25 +81,24 @@ export default async function PreviewPage({ params }: PageProps<"/admin/[slug]/p
         outline={{
           slug,
           name: product.name,
-          courses: [
-            {
-              id: training.id,
-              slug,
-              title: product.name,
-              kind: "INTRODUCTION",
-              modules: draft.sections.map((s) => ({
-                id: s.id,
-                title: s.title || "Section without a name",
-                lessons: s.topics.map((t) => ({
-                  id: t.id,
-                  title: t.title || "Subsection without a name",
-                  role: null,
-                  minutes: minutesOf(t),
-                  completed: false,
-                })),
+          // As learners will see it: the introduction's sections, then the walkthrough's subsections.
+          courses: courses.map((course) => ({
+            id: course.id ?? training.id,
+            slug: course.id ?? slug,
+            title: course.title || "Subsection without a name",
+            kind: course.kind,
+            modules: course.modules.map((m) => ({
+              id: m.id,
+              title: m.title || "Section without a name",
+              lessons: m.topics.map((t) => ({
+                id: t.id,
+                title: t.title || "Topic without a name",
+                role: t.role ?? null,
+                minutes: minutesOf(t),
+                completed: false,
               })),
-            },
-          ],
+            })),
+          })),
         }}
       />
       <div className="min-w-0 flex-1 px-4 pt-4 pb-8 sm:px-6 lg:h-full lg:overflow-y-auto xl:px-8">
@@ -114,8 +119,8 @@ export default async function PreviewPage({ params }: PageProps<"/admin/[slug]/p
         </div>
         <div className={FRAME}>
           <div className="flex flex-wrap items-baseline gap-x-4">
-            <h1 className="text-2xl font-bold">{topic.title || "Subsection without a name"}</h1>
-            <p className="text-muted sm:ml-auto">{section.title}</p>
+            <h1 className="text-2xl font-bold">{topic.title || "Topic without a name"}</h1>
+            <p className="text-muted sm:ml-auto">{place}</p>
           </div>
           {steps.length > 0 ? (
             <LessonPlayer
@@ -132,11 +137,12 @@ export default async function PreviewPage({ params }: PageProps<"/admin/[slug]/p
               completed={false}
               answer={answerInPreview.bind(null, training.id)}
               passMark={null}
+              tries={topic.tries ?? null}
               answered={{}}
               next={next?.title ?? null}
             />
           ) : (
-            <p className="mt-6 text-muted">This subsection has no finished steps yet.</p>
+            <p className="mt-6 text-muted">This topic has no finished steps yet.</p>
           )}
         </div>
       </div>

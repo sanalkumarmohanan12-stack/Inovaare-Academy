@@ -16,7 +16,8 @@
     "media:upload": "tsx scripts/upload-media.ts",
     "studio:worker": "tsx --conditions=react-server scripts/studio-worker.ts --stay",
     "admin:add": "tsx --conditions=react-server scripts/add-admin.ts",
-    "course:import": "tsx --conditions=react-server scripts/import-course.ts"
+    "course:import": "tsx --conditions=react-server scripts/import-course.ts",
+    "training:copy": "tsx --conditions=react-server scripts/copy-training.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.16.0",
@@ -28,6 +29,7 @@
     "better-auth": "^1.7.29",
     "dotenv": "^18.0.10",
     "next": "16.5.0",
+    "pdf-lib": "1.17.1",
     "pg": "^8.23.1",
     "react": "19.3.1",
     "react-dom": "19.3.1",

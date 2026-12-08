@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
+import { CertificateBar } from "@/components/certificate/certificate-bar";
 import { PageBody } from "@/components/page-body";
 import { SubjectIcon } from "@/components/subject-icon";
 import { PRODUCT_NAME } from "@/lib/brand";
@@ -21,6 +22,12 @@ export default async function ProductPage({ params }: PageProps<"/products/[slug
   return (
     <PageBody>
       <title>{`${product.name} · ${PRODUCT_NAME}`}</title>
+      <CertificateBar
+        userId={user.id}
+        productId={product.id}
+        name={product.name}
+        complete={lessons.length > 0}
+      />
       <div className="flex items-center gap-4 sm:gap-5">
         <div className="grid size-14 shrink-0 place-items-center rounded-xl bg-brand text-white">
           <SubjectIcon slug={product.slug} icon={product.icon} className="size-8" />
@@ -36,9 +43,11 @@ export default async function ProductPage({ params }: PageProps<"/products/[slug
             ? "Well done! You can come back to any topic in the list whenever you need it."
             : `Courses for ${product.name} will appear here when they are published.`}
         </p>
-        <Link href="/welcome" transitionTypes={TO_LIBRARY} className="btn mt-6">
-          Back to the library
-        </Link>
+        <div className="mt-6 flex flex-wrap gap-3">
+          <Link href="/welcome" transitionTypes={TO_LIBRARY} className="btn-quiet">
+            Back to the library
+          </Link>
+        </div>
       </div>
     </PageBody>
   );

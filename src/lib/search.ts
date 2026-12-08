@@ -25,7 +25,8 @@ const BACKGROUND =
   /\b(what(?:'?s| is| are| does| do)?|who|why|means?|meaning|define|definition|explain|stands? for|how do(?:es)? .+ work)\b/i;
 
 /** The X in "What is an X?" and "What does X mean?" */
-const TERM = /\bwhat(?:'?s| is| are| does| do)\s+(?:an?\s+|the\s+)?([a-z][a-z -]*?)s?(?:\s+(?:means?|stands? for))?\s*[?.!]*$/i;
+const TERM =
+  /\bwhat(?:'?s| is| are| does| do)\s+(?:an?\s+|the\s+)?([a-z][a-z -]*?)s?(?:\s+(?:means?|stands? for))?\s*[?.!]*$/i;
 
 const PLURAL = String.raw`\m([b-df-hj-np-tv-xz]{2,})s\M`;
 
@@ -41,7 +42,10 @@ export type Passage = {
  * The part of a lesson that best answers a question. It has to contain every word of the topic.
  * Introductions explain what things are, so those questions look there first.
  */
-export async function findPassage(question: string, productId: string | null = null): Promise<Passage | null> {
+export async function findPassage(
+  question: string,
+  productId: string | null = null,
+): Promise<Passage | null> {
   // PostgreSQL doesn't see that "FDRs" is the plural of "FDR", because the word has no vowel.
   const topic = topicOf(question).replace(/\b([b-df-hj-np-tv-xz]{2,})s\b/gi, "$1");
   const background = BACKGROUND.test(question.replace(/’/g, "'"));
@@ -70,6 +74,7 @@ export async function findPassage(question: string, productId: string | null = n
       JOIN course c ON c.id = m."courseId"
       CROSS JOIN plainto_tsquery('english', ${topic}) q
       WHERE c.published AND s.words @@ q
+        AND NOT (SELECT p.disabled FROM product p WHERE p.id = c."productId")
         AND s.kind <> 'QUIZ' -- NOVI doesn't help with the questions.
         -- The title of a topic, which explains nothing. Some topics begin with a longer scene that does.
         AND NOT (s.layout = 'SCENE' AND s."order" = 1 AND length(s.narration) < 200)
@@ -116,6 +121,7 @@ export async function searchLearning(
     SELECT item.kind, item.id, item.title, c.title AS "courseTitle", c.slug AS "courseSlug"
     FROM item JOIN course c ON c.id = item.course_id
     WHERE c.published AND item.words @@ ${query}::tsquery
+      AND NOT (SELECT p.disabled FROM product p WHERE p.id = c."productId")
       AND c."productId" = coalesce(${productId}, c."productId")
     ORDER BY lower(item.title) = lower(${text}) DESC,
              ts_rank(item.words, ${query}::tsquery) DESC, item.title

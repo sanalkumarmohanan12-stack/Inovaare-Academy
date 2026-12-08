@@ -1,5 +1,5 @@
 import "server-only";
-import type { Prisma } from "@/generated/prisma/client";
+import type { CourseKind, Prisma } from "@/generated/prisma/client";
 import type { CoursePackage } from "./course-package";
 import { db } from "./db";
 
@@ -12,6 +12,8 @@ export type LessonData = {
     summary: string;
     role: string | null;
     passMark: number | null;
+    /** For a knowledge check. */
+    tries?: number | null;
     order: number;
   };
   sections: Prisma.LessonSectionCreateWithoutLessonInput[];
@@ -19,8 +21,8 @@ export type LessonData = {
 
 type Details = Pick<
   CoursePackage,
-  "slug" | "product" | "instructor" | "kind" | "title" | "summary" | "order" | "published"
->;
+  "slug" | "product" | "instructor" | "title" | "summary" | "order" | "published"
+> & { kind: CourseKind };
 
 /**
  * Writes a whole course. One with the same slug is brought in line with it, and its lessons that keep their slug keep

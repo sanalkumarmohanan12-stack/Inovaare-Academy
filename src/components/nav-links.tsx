@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { TO_LIBRARY } from "@/lib/page-transitions";
 
 const links = [
-  { href: "/dashboard", label: "My learning", pages: /^\/(dashboard|lessons)/ },
+  { href: "/dashboard", label: "My Learning Dashboard", pages: /^\/(dashboard|lessons)/ },
   { href: "/welcome", label: "Library", pages: /^\/(welcome|products|courses)/ },
 ];
 
@@ -19,7 +19,7 @@ export function NavLinks({ isAdmin }: { isAdmin: boolean }) {
       href={href}
       transitionTypes={href === "/welcome" ? TO_LIBRARY : undefined}
       aria-current={pages.test(path) ? "true" : undefined}
-      className="rounded-full px-3 py-1.5 transition-colors hover:bg-white/60 aria-[current]:text-brand sm:px-4"
+      className="whitespace-nowrap rounded-full px-3 py-1.5 transition-colors hover:bg-white/60 aria-[current]:text-brand sm:px-4"
     >
       {label}
     </Link>

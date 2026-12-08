@@ -1,28 +1,35 @@
 import type { Metadata } from "next";
-import { Outfit } from "next/font/google";
+import { Outfit, Playfair_Display } from "next/font/google";
 import Link from "next/link";
 import { ViewTransition } from "react";
 import { Novi } from "@/components/novi/novi";
-import { SubjectIcon } from "@/components/subject-icon";
+import { subjectDrawing, subjectPicture, subjectTint } from "@/components/subject-icon";
+import { DRAWINGS } from "@/components/topic-icons";
 import { listEnrolledCourses, suggestTopics } from "@/lib/courses";
+import { PEAKS, PEAKS_VIEWBOX } from "@/lib/brand";
 import { firstName } from "@/lib/first-name";
 import { LIBRARY, OPEN_PRODUCT, productName } from "@/lib/page-transitions";
+import { coverColor } from "@/lib/covers";
 import { listProducts, type Product } from "@/lib/products";
 import { requireUser } from "@/lib/session";
 import { hasVoice } from "@/lib/voice";
+import { BookIcon } from "./book-icon";
 import styles from "./library.module.css";
 
 export const metadata: Metadata = { title: "Library" };
 
-/** For the names of the subjects. */
+/** For the names of the shelves and the small capitals on the covers. */
 const outfit = Outfit({ subsets: ["latin"] });
 
+/** The typeface of the titles, on the cover and down the spine. */
+const playfair = Playfair_Display({ subsets: ["latin"], weight: ["700"] });
+
 const SECTIONS = [
-  { id: "COMPLIANCE", title: "Compliance", unit: "trainings" },
-  { id: "PRODUCT", title: "Product", unit: "products" },
+  { id: "COMPLIANCE", title: "Compliance", unit: "books", columns: 4 },
+  { id: "PRODUCT", title: "Product", unit: "books", columns: 5 },
 ] as const;
 
-/** The library: compliance trainings on one side, and products on the other. */
+/** The library: one glass bookcase with every training as a book, compliance on the left and products on the right, on one screen. */
 export default async function WelcomePage() {
   const user = await requireUser();
   const [enrolled, products, topics] = await Promise.all([
@@ -46,59 +53,87 @@ export default async function WelcomePage() {
       <h1 className="sr-only">Library</h1>
       <ViewTransition {...LIBRARY}>
         <div className={styles.library}>
-          {SECTIONS.map(({ id, title, unit }) => {
-            const items = products.filter((p) => p.section === id);
-            return (
-              <section key={id} aria-labelledby={id} className={styles.section}>
-                <div className={styles.heading}>
-                  <h2 id={id} className="text-xl font-bold">
-                    {title}
+          <div className={styles.bookcase}>
+            {SECTIONS.map(({ id, title, unit, columns }, shelf) => {
+              const items = products.filter((p) => p.section === id);
+              return (
+                <section
+                  key={id}
+                  aria-labelledby={id}
+                  className={styles.compartment}
+                  data-kind={id === "COMPLIANCE" ? "compliance" : "product"}
+                  style={{ "--cols": columns } as React.CSSProperties}
+                >
+                  <h2 id={id} className={styles.plate}>
+                    {id === "COMPLIANCE" ? <Shield /> : <Peaks />}
+                    <span className={outfit.className}>{title}</span>
+                    <span className={styles.count}>
+                      {items.length} {unit}
+                    </span>
                   </h2>
-                  <p className="text-sm text-white/85">
-                    {items.length} {unit}
-                  </p>
-                </div>
-                <ul className={styles.cards}>
-                  {items.map((product) => {
-                    const { slug, name, icon, courses } = product;
-                    const ready = courses.length > 0;
-                    const progress = progressIn(product);
-                    return (
-                      <li key={slug} className={styles.card} data-ready={ready}>
-                        <span className={styles.icon}>
-                          <SubjectIcon slug={slug} icon={icon} className="size-5.5" />
-                        </span>
-                        <div className="min-w-0 flex-1 leading-snug">
-                          <h3 className={`${outfit.className} ${styles.name} wrap-break-word`}>
-                            <Link href={`/products/${slug}`} transitionTypes={OPEN_PRODUCT}>
-                              <ViewTransition {...productName(slug)}>
-                                <span className="inline-block">{name}</span>
-                              </ViewTransition>
-                            </Link>
-                          </h3>
-                          {ready ? (
-                            <div className={styles.progress}>
-                              <div
-                                role="progressbar"
-                                aria-label={`Your progress in ${name}`}
-                                aria-valuenow={progress}
-                                className={styles.track}
+                  <ul className={styles.shelf}>
+                    {items.map((product, i) => {
+                      const { slug, name, icon, courses } = product;
+                      const hasCourses = courses.length > 0;
+                      const progress = progressIn(product);
+                      const tint = subjectTint(slug, icon);
+                      return (
+                        <li
+                          key={slug}
+                          className={styles.book}
+                          data-ready={hasCourses}
+                          style={
+                            {
+                              "--cover": coverColor(product.cover, i * 3 + shelf * 5),
+                              "--tint": tint,
+                              "--i": i,
+                            } as React.CSSProperties
+                          }
+                        >
+                          <div className={styles.volume}>
+                            <span aria-hidden="true" className={styles.spine}>
+                              <span className={`${playfair.className} ${styles.spineTitle}`}>
+                                {name}
+                              </span>
+                            </span>
+                            {progress > 0 && <span aria-hidden="true" className={styles.ribbon} />}
+                            <div className={styles.front}>
+                              <span
+                                aria-hidden="true"
+                                className={`${outfit.className} ${styles.kicker}`}
                               >
-                                <div style={{ width: `${progress}%` }} />
-                              </div>
-                              <span aria-hidden="true">{progress}%</span>
+                                {title}
+                              </span>
+                              <BookIcon
+                                d={DRAWINGS[subjectDrawing(slug, icon)]}
+                                color={tint}
+                                picture={subjectPicture(slug, icon)}
+                              />
+                              <h3 className={`${playfair.className} ${styles.title}`}>
+                                <Link href={`/products/${slug}`} transitionTypes={OPEN_PRODUCT}>
+                                  <ViewTransition {...productName(slug)}>
+                                    <span className="inline-block">{name}</span>
+                                  </ViewTransition>
+                                </Link>
+                              </h3>
+                              {hasCourses ? (
+                                <p className={`${outfit.className} ${styles.percent}`}>
+                                  <span className="sr-only">Your progress: </span>
+                                  {progress}% complete
+                                </p>
+                              ) : (
+                                <p className={styles.soon}>Coming soon</p>
+                              )}
                             </div>
-                          ) : (
-                            <p className="sr-only">No courses yet</p>
-                          )}
-                        </div>
-                      </li>
-                    );
-                  })}
-                </ul>
-              </section>
-            );
-          })}
+                          </div>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </section>
+              );
+            })}
+          </div>
         </div>
       </ViewTransition>
 
@@ -113,5 +148,38 @@ export default async function WelcomePage() {
         ]}
       />
     </>
+  );
+}
+
+/** The mark of the compliance shelf: a shield with a tick. */
+function Shield() {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 24 24" className={styles.mark}>
+      <path
+        d="M12 2.5 4.5 5.5v6c0 4.6 3.2 8.4 7.5 10 4.3-1.6 7.5-5.4 7.5-10v-6Z"
+        fill="currentColor"
+        opacity="0.25"
+        stroke="currentColor"
+        strokeWidth="1.6"
+        strokeLinejoin="round"
+      />
+      <path
+        d="m8.5 12 2.4 2.4 4.6-4.8"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.8"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
+/** The mark of the product shelf: Inovaare's peaks. */
+function Peaks() {
+  return (
+    <svg aria-hidden="true" viewBox={PEAKS_VIEWBOX} className={styles.mark}>
+      <path d={PEAKS} fill="currentColor" />
+    </svg>
   );
 }

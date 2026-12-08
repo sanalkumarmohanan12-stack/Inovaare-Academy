@@ -19,11 +19,17 @@ const FOLDER = path.resolve(
   process.env.MEDIA_DIR || "storage/media",
 );
 
-const TYPES: Record<string, string> = { webp: "image/webp", mp3: "audio/mpeg", mp4: "video/mp4" };
+const TYPES: Record<string, string> = {
+  webp: "image/webp",
+  png: "image/png",
+  mp3: "audio/mpeg",
+  mp4: "video/mp4",
+};
+const NAME = /^[0-9a-f]{32}\.(webp|png|mp3|mp4)$/;
 
 /** A stored file, or the part of it that a browser asks for. Null if there is no such file. */
 export async function openMedia(name: string, range: string | null): Promise<Response | null> {
-  const [, extension] = /^[0-9a-f]{32}\.(webp|mp3|mp4)$/.exec(name) ?? [];
+  const [, extension] = NAME.exec(name) ?? [];
   if (!extension) return null;
   const headers = new Headers({ "content-type": TYPES[extension], "accept-ranges": "bytes" });
 
@@ -67,8 +73,56 @@ export async function openMedia(name: string, range: string | null): Promise<Res
 
 /** A stored file, for copying it into a training's folder. Null on a host that keeps files in Vercel Blob. */
 export async function readMedia(name: string) {
-  if (usesBlob() || !/^[0-9a-f]{32}\.(webp|mp3|mp4)$/.test(name)) return null;
+  if (usesBlob() || !NAME.test(name)) return null;
   return readFile(path.join(/* turbopackIgnore: true */ FOLDER, name)).catch(() => null);
+}
+
+/** A stored file, wherever it is kept. Null if there is no such file. */
+export async function mediaBytes(name: string) {
+  if (!NAME.test(name)) return null;
+  if (usesBlob()) {
+    const found = await get(name, { access: "private" });
+    return found?.stream ? Buffer.from(await new Response(found.stream).arrayBuffer()) : null;
+  }
+  return readFile(path.join(/* turbopackIgnore: true */ FOLDER, name)).catch(() => null);
+}
+
+/**
+ * Keeps a signature as a PNG without its background, so that it can go on a certificate. A photo of a signature on
+ * white paper works too: the paper becomes see-through, and the ink keeps its color. Throws if it isn't a picture.
+ */
+export async function saveSignature(original: Buffer) {
+  const { data, info } = await sharp(original, { limitInputPixels: 40_000_000 })
+    .rotate()
+    .flatten({ background: "#ffffff" })
+    .trim({ threshold: 40 })
+    .resize({ width: 1200, height: 400, fit: "inside", withoutEnlargement: true })
+    .removeAlpha()
+    .raw()
+    .toBuffer({ resolveWithObject: true });
+  const pixels = Buffer.alloc(info.width * info.height * 4);
+  for (let i = 0, o = 0; i < data.length; i += 3, o += 4) {
+    const light = 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2];
+    pixels[o] = data[i];
+    pixels[o + 1] = data[i + 1];
+    pixels[o + 2] = data[i + 2];
+    // Paper is see-through, ink is solid, and the edges of the strokes are in between.
+    pixels[o + 3] = Math.round(Math.max(0, Math.min(255, (232 - light) * 2.4)));
+  }
+  const png = await sharp(pixels, { raw: { width: info.width, height: info.height, channels: 4 } })
+    .png({ compressionLevel: 9 })
+    .toBuffer();
+  return save(png, "png");
+}
+
+/** Keeps a profile picture as a small square WebP, cut to its middle. Throws if it isn't a picture. */
+export async function saveAvatar(original: Buffer) {
+  const data = await sharp(original, { limitInputPixels: 40_000_000 })
+    .rotate()
+    .resize(400, 400, { fit: "cover", position: "attention" })
+    .webp({ quality: 82 })
+    .toBuffer();
+  return save(data, "webp");
 }
 
 /** Keeps a screenshot as WebP, which is much smaller and still sharp. Throws if it isn't a picture. */

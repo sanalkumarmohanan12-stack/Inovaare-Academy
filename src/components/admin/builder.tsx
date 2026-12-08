@@ -6,30 +6,40 @@ import { useState } from "react";
 import {
   askClaude,
   writeAnimation,
-  deleteTraining,
   makeSteps,
   publishTraining,
   stopMaking,
-  takeOffline,
   usedPlan,
   type PublishAnswer,
 } from "@/app/(app)/admin/actions";
 import type { Connections } from "@/lib/studio/connections";
 import {
+  ASSESSMENT,
+  ASSESSMENT_ID,
+  PASS_MARK,
+  PRACTICE,
   PRESENTERS,
+  checkView,
   newId,
   newTopic,
   secondsOf,
+  groupsOf,
+  inOrder,
   stepsOf,
   topicsOf,
   unfinished,
+  WALKTHROUGH,
   type Draft,
+  type DraftAssessment,
+  type DraftQuestion,
+  type DraftSection,
   type DraftTopic,
   type Presenter,
 } from "@/lib/studio/draft";
 import { sceneFromScript } from "@/lib/studio/scene";
 import type { TrainingState } from "@/lib/studio/state";
 import tree from "../topics.module.css";
+import { AssessmentPanel, CertificatePanel, countOf, PracticePanel } from "./assessment-panels";
 import { TopicEditor } from "./topic-editor";
 import { Dialog, Field, Glyph, IconButton, moved } from "./ui";
 import { useTraining, type Saved } from "./use-training";
@@ -43,8 +53,12 @@ type Props = {
   /** Learners can see it. */
   live: boolean;
   publishedVersion: number | null;
-  wasPublished: boolean;
+  /** Who signs the certificate, and the signature. */
+  certificate: { signer: string | null; signerTitle: string | null; signature: string | null };
 };
+
+/** Where the editor shows the certificate. */
+const CERTIFICATE = "certificate";
 
 const SAVED: Record<Saved, string> = {
   saved: "All changes saved",
@@ -57,21 +71,31 @@ const FAILED = "That didn't work. Check your connection, and try again.";
 
 /** Where an author puts a training together: its topics on the left, and the chosen one on the right. */
 export function Builder(props: Props) {
-  const { id, slug, name, first, connections, live, publishedVersion, wasPublished } = props;
+  const { id, slug, name, first, connections, live, publishedVersion } = props;
   const router = useRouter();
   const { draft, change, saved, flush, state, reload, takeTheirs } = useTraining(id, first);
   const topics = topicsOf(draft);
 
   const [view, setView] = useState<string | null>(topics[0]?.id ?? null);
   const [open, setOpen] = useState<string | null>(null);
-  /** The section or subsection whose name is to be written next. */
+  /** The section, subsection or topic whose name is to be written next. */
   const [naming, setNaming] = useState<string | null>(null);
   const [dialog, setDialog] = useState<"publish" | "settings" | null>(null);
   const [pay, setPay] = useState<{ ids: string[] | null; text: string } | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [undo, setUndo] = useState<{ text: string; draft: Draft } | null>(null);
+  /** Walkthrough subsections that were opened or closed by hand. */
+  const [opened, setOpened] = useState<Record<string, boolean>>({});
 
-  const topic = topics.find((t) => t.id === view) ?? topics[0];
+  const practice = draft.sections.find((s) => view === checkView(s.id));
+  const special = practice || view === ASSESSMENT_ID || view === CERTIFICATE;
+  const topic = special ? undefined : (topics.find((t) => t.id === view) ?? topics[0]);
+  /** What the Preview button opens: what is on screen, if learners would see it. */
+  const previewed = practice?.practice?.length
+    ? `${practice.id}-check`
+    : view === ASSESSMENT_ID && draft.assessment?.questions.length
+      ? ASSESSMENT_ID
+      : (topic ?? topics[0])?.id;
 
   const edit = (how: (draft: Draft) => Draft) => {
     setUndo(null);
@@ -82,6 +106,17 @@ export function Builder(props: Props) {
     setUndo({ text, draft });
     change(how);
   };
+  const editPractice =
+    (sectionId: string, how: (questions: DraftQuestion[]) => DraftQuestion[]) => (d: Draft) => ({
+      ...d,
+      sections: d.sections.map((s) =>
+        s.id === sectionId ? { ...s, practice: how(s.practice ?? []) } : s,
+      ),
+    });
+  const editAssessment = (how: (assessment: DraftAssessment) => DraftAssessment) => (d: Draft) => ({
+    ...d,
+    assessment: how(d.assessment ?? { passMark: PASS_MARK, questions: [] }),
+  });
   const editTopic = (topicId: string, how: (topic: DraftTopic) => DraftTopic) => (d: Draft) => ({
     ...d,
     sections: d.sections.map((s) => ({
@@ -95,12 +130,40 @@ export function Builder(props: Props) {
     setOpen(stepId);
   }
 
-  function addSection() {
+  /** A section of the introduction, or a subsection of the Product Walkthrough. */
+  function addSection(walkthrough = false) {
     const topic = newTopic("");
-    const section = { id: newId(), title: "", topics: [topic] };
-    edit((d) => ({ ...d, sections: [...d.sections, section] }));
+    const section: DraftSection = {
+      id: newId(),
+      title: "",
+      ...(walkthrough && { walkthrough }),
+      topics: [topic],
+    };
+    // Sections come before the walkthrough, as learners see them.
+    edit((d) => ({
+      ...d,
+      sections: walkthrough
+        ? [...inOrder(d.sections), section]
+        : [
+            ...inOrder(d.sections).filter((s) => !s.walkthrough),
+            section,
+            ...d.sections.filter((s) => s.walkthrough),
+          ],
+    }));
+    if (walkthrough) setOpened((o) => ({ ...o, [section.id]: true }));
     show(topic.id);
     setNaming(section.id);
+  }
+
+  /** Swaps a section with the one before it of the same kind. */
+  function moveUp(sectionId: string) {
+    edit((d) => {
+      const list = inOrder(d.sections);
+      const at = list.findIndex((s) => s.id === sectionId);
+      if (at < 1 || !!list[at - 1].walkthrough !== !!list[at].walkthrough) return d;
+      [list[at - 1], list[at]] = [list[at], list[at - 1]];
+      return { ...d, sections: list };
+    });
   }
 
   function addTopic(sectionId: string) {
@@ -123,7 +186,7 @@ export function Builder(props: Props) {
       const next = near[at + 1] ?? near[at - 1];
       if (next) show(next.id);
     }
-    remove(title ? `"${title}" deleted` : "Subsection deleted", (d) => ({
+    remove(title ? `"${title}" deleted` : "Topic deleted", (d) => ({
       ...d,
       sections: d.sections.map((s) => ({
         ...s,
@@ -204,7 +267,7 @@ export function Builder(props: Props) {
 
   const current = live && publishedVersion === state.version && saved === "saved";
 
-  /** How far a subsection is. An empty one can be deleted right there. */
+  /** How far a topic is. An empty one can be deleted right there. */
   const mark = (t: DraftTopic) =>
     t.steps.length > 0 ? (
       <TopicMark topic={t} state={state} />
@@ -212,9 +275,164 @@ export function Builder(props: Props) {
       <IconButton
         name="trash"
         danger
-        label={`Delete empty subsection${t.title ? `: ${t.title}` : ""}`}
+        label={`Delete empty topic${t.title ? `: ${t.title}` : ""}`}
         onClick={() => deleteTopic(t)}
       />
+    );
+
+  const sections = draft.sections.filter((s) => !s.walkthrough);
+  const walkthrough = draft.sections.filter((s) => s.walkthrough);
+
+  /** The name of a section or subsection, to write in place. */
+  const nameOf = (section: DraftSection) => {
+    const what = section.walkthrough ? "subsection" : "section";
+    return (
+      <input
+        ref={focusOn(section.id)}
+        onKeyDown={(event) => {
+          // Enter goes on to the first topic.
+          if (event.key !== "Enter" || !section.title.trim()) return;
+          if (!section.topics[0]) return addTopic(section.id);
+          show(section.topics[0].id);
+          setNaming(section.topics[0].id);
+        }}
+        aria-label={`Name of the ${what}`}
+        placeholder={`Name of the ${what}`}
+        maxLength={80}
+        value={section.title}
+        onChange={(event) =>
+          edit((d) => ({
+            ...d,
+            sections: d.sections.map((s) =>
+              s.id === section.id ? { ...s, title: event.target.value } : s,
+            ),
+          }))
+        }
+        className={`min-w-0 flex-1 rounded-lg bg-transparent py-2.5 placeholder:text-muted focus:bg-surface ${
+          section.walkthrough ? "px-1 font-semibold" : "px-2.5 text-[0.9375rem] font-bold"
+        }`}
+      />
+    );
+  };
+
+  const deleteSection = (section: DraftSection) => (
+    <IconButton
+      name="trash"
+      danger
+      label={`Delete ${section.walkthrough ? "subsection" : "section"}`}
+      onClick={() =>
+        remove(`"${section.title || "No name"}" deleted`, (d) => ({
+          ...d,
+          sections: d.sections.filter((s) => s.id !== section.id),
+        }))
+      }
+    />
+  );
+
+  /** The topics of a section. In a walkthrough subsection, each group of topics has its name above it. */
+  const topicList = (section: DraftSection) => {
+    const groups = section.walkthrough
+      ? groupsOf(section)
+      : [{ id: section.id, title: "", topics: section.topics }];
+    const named = groups.length > 1 || groups.some((g) => g.title !== section.title.trim());
+    return (
+      <ol className={tree.branch}>
+        {groups.flatMap((group) =>
+          group.topics.map((t, n) => (
+            <li key={t.id}>
+              {section.walkthrough && named && n === 0 && (
+                <p className="px-2 pt-1.5 text-[0.75rem] font-semibold tracking-wide text-muted uppercase">
+                  {group.title}
+                </p>
+              )}
+              {topicRow(section, t)}
+            </li>
+          )),
+        )}
+        <li>
+          <button
+            type="button"
+            onClick={() => addTopic(section.id)}
+            className="flex min-h-9 cursor-pointer items-center gap-1.5 rounded-lg px-2 font-semibold text-brand hover:bg-brand-soft"
+          >
+            <Glyph name="plus" className="size-4" />
+            Add a topic
+          </button>
+        </li>
+        <li>
+          {extraRow({
+            id: checkView(section.id),
+            glyph: "check",
+            title: PRACTICE,
+            ...countOf(section.practice),
+          })}
+        </li>
+      </ol>
+    );
+  };
+
+  /** A knowledge check, the final assessment or the certificate, in the tree. */
+  const extraRow = (row: {
+    id: string;
+    glyph: "check" | "award";
+    title: string;
+    all?: number;
+    open?: number;
+  }) => (
+    <button
+      type="button"
+      aria-current={view === row.id ? "true" : undefined}
+      onClick={() => show(row.id)}
+      className={`${tree.topic} flex min-h-9 w-full cursor-pointer items-center gap-2 rounded-lg px-2 py-2 text-left leading-snug`}
+    >
+      <Glyph name={row.glyph} className="size-4.5 shrink-0 text-brand" />
+      <span className="min-w-0 flex-1 aria-[current]:font-semibold">{row.title}</span>
+      {row.all !== undefined && (
+        <span
+          className={`shrink-0 text-[0.8125rem] tabular-nums ${row.open ? "font-semibold text-[#a3292c]" : "text-muted"}`}
+        >
+          {row.all === 0
+            ? "None"
+            : row.open
+              ? `${row.open} to finish`
+              : `${row.all} ${row.all === 1 ? "question" : "questions"}`}
+        </span>
+      )}
+    </button>
+  );
+
+  const topicRow = (section: DraftSection, t: DraftTopic) =>
+    t.id === topic?.id ? (
+      <div aria-current="true" className={`${tree.topic} flex items-center gap-2 rounded-lg pr-1`}>
+        <input
+          ref={focusOn(t.id)}
+          aria-label="Name of the topic"
+          placeholder="Name of the topic"
+          maxLength={80}
+          value={t.title}
+          onChange={(event) => edit(editTopic(t.id, (o) => ({ ...o, title: event.target.value })))}
+          // Enter adds the next one.
+          onKeyDown={(event) => {
+            if (event.key === "Enter" && t.title.trim()) addTopic(section.id);
+          }}
+          className="min-w-0 flex-1 rounded-lg bg-transparent px-2 py-2 font-semibold placeholder:font-normal placeholder:text-muted focus:bg-surface"
+        />
+        {mark(t)}
+      </div>
+    ) : (
+      <div className={`${tree.topic} flex items-center gap-2 rounded-lg pr-1`}>
+        <button
+          type="button"
+          onClick={() => {
+            show(t.id);
+            setNaming(t.id);
+          }}
+          className="min-w-0 flex-1 cursor-pointer rounded-lg px-2 py-2 text-left leading-snug"
+        >
+          {t.title || <span className="text-muted">No name yet</span>}
+        </button>
+        {mark(t)}
+      </div>
     );
 
   /** Puts the cursor into the name that is to be written next. */
@@ -264,9 +482,9 @@ export function Builder(props: Props) {
           <button
             type="button"
             className="btn-quiet gap-2"
-            disabled={!topic}
+            disabled={!previewed}
             onClick={async () => {
-              if (await flush()) router.push(`/admin/${slug}/preview/${topic.id}`);
+              if (await flush()) router.push(`/admin/${slug}/preview/${previewed}`);
             }}
           >
             <Glyph name="eye" />
@@ -307,101 +525,86 @@ export function Builder(props: Props) {
       <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
         {draft.sections.length > 0 && (
           <nav
-            aria-label="Subsections"
+            aria-label="Sections and topics"
             className={`${tree.panel} shrink-0 overflow-y-auto px-2 pt-3 pb-5 max-lg:mt-3 max-lg:max-h-[45dvh] lg:w-84 [&_:focus-visible]:-outline-offset-2`}
           >
             <ol className="space-y-4 text-sm">
-              {draft.sections.map((section, i) => (
+              {sections.map((section, i) => (
                 <li key={section.id}>
                   <div className={`${tree.section} flex items-center rounded-lg pr-1`}>
-                    <input
-                      ref={focusOn(section.id)}
-                      onKeyDown={(event) => {
-                        // Enter goes on to the first subsection.
-                        if (event.key !== "Enter" || !section.title.trim()) return;
-                        if (!section.topics[0]) return addTopic(section.id);
-                        show(section.topics[0].id);
-                        setNaming(section.topics[0].id);
-                      }}
-                      aria-label="Name of the section"
-                      placeholder="Name of the section"
-                      maxLength={80}
-                      value={section.title}
-                      onChange={(event) =>
-                        edit((d) => ({
-                          ...d,
-                          sections: d.sections.map((s) =>
-                            s.id === section.id ? { ...s, title: event.target.value } : s,
-                          ),
-                        }))
-                      }
-                      className="min-w-0 flex-1 rounded-lg bg-transparent px-2.5 py-2.5 text-[0.9375rem] font-bold placeholder:text-muted focus:bg-surface"
-                    />
+                    {nameOf(section)}
                     {i > 0 && (
                       <IconButton
                         name="up"
                         label="Move section up"
-                        onClick={() => edit((d) => ({ ...d, sections: moved(d.sections, i, -1) }))}
+                        onClick={() => moveUp(section.id)}
                       />
                     )}
-                    <IconButton
-                      name="trash"
-                      danger
-                      label="Delete section"
-                      onClick={() =>
-                        remove(`Section "${section.title}" deleted`, (d) => ({
-                          ...d,
-                          sections: d.sections.filter((s) => s.id !== section.id),
-                        }))
-                      }
-                    />
+                    {deleteSection(section)}
                   </div>
+                  {topicList(section)}
+                </li>
+              ))}
+              {walkthrough.length > 0 && (
+                <li>
+                  <h3
+                    className={`${tree.section} flex items-center gap-2 rounded-lg px-2.5 py-2.5 text-[0.9375rem] font-bold`}
+                  >
+                    <span className="min-w-0 flex-1">{WALKTHROUGH}</span>
+                    <span className="text-[0.8125rem] font-normal text-muted">
+                      {walkthrough.length} {walkthrough.length === 1 ? "subsection" : "subsections"}
+                    </span>
+                  </h3>
                   <ol className={tree.branch}>
-                    {section.topics.map((t) => (
-                      <li key={t.id}>
-                        {t.id === topic?.id ? (
-                          <div
-                            aria-current="true"
-                            className={`${tree.topic} flex items-center gap-2 rounded-lg pr-1`}
-                          >
-                            <input
-                              ref={focusOn(t.id)}
-                              aria-label="Name of the subsection"
-                              placeholder="Name of the subsection"
-                              maxLength={80}
-                              value={t.title}
-                              onChange={(event) =>
-                                edit(editTopic(t.id, (o) => ({ ...o, title: event.target.value })))
-                              }
-                              // Enter adds the next one.
-                              onKeyDown={(event) => {
-                                if (event.key === "Enter" && t.title.trim()) addTopic(section.id);
-                              }}
-                              className="min-w-0 flex-1 rounded-lg bg-transparent px-2 py-2 font-semibold placeholder:font-normal placeholder:text-muted focus:bg-surface"
-                            />
-                            {mark(t)}
-                          </div>
-                        ) : (
-                          <div className={`${tree.topic} flex items-center gap-2 rounded-lg pr-1`}>
+                    {walkthrough.map((section, i) => {
+                      const open =
+                        opened[section.id] ?? section.topics.some((t) => t.id === topic?.id);
+                      return (
+                        <li key={section.id}>
+                          <div className={`${tree.subsection} flex items-center rounded-lg pr-1`}>
                             <button
                               type="button"
-                              onClick={() => {
-                                show(t.id);
-                                setNaming(t.id);
-                              }}
-                              className="min-w-0 flex-1 cursor-pointer rounded-lg px-2 py-2 text-left leading-snug"
+                              aria-expanded={open}
+                              aria-label={`${open ? "Close" : "Open"} ${section.title || "subsection"}`}
+                              onClick={() => setOpened({ ...opened, [section.id]: !open })}
+                              className="grid size-8 shrink-0 cursor-pointer place-items-center rounded-lg"
                             >
-                              {t.title || <span className="text-muted">No name yet</span>}
+                              <svg
+                                aria-hidden="true"
+                                viewBox="0 0 20 20"
+                                className={`size-4 transition-transform ${open ? "rotate-90" : ""}`}
+                              >
+                                <path
+                                  d="m7.5 5 5 5-5 5"
+                                  fill="none"
+                                  stroke="currentColor"
+                                  strokeWidth="2.2"
+                                  strokeLinecap="round"
+                                  strokeLinejoin="round"
+                                />
+                              </svg>
                             </button>
-                            {mark(t)}
+                            {nameOf(section)}
+                            <span className="shrink-0 pr-1 text-[0.8125rem] text-muted tabular-nums">
+                              {section.topics.length}
+                            </span>
+                            {i > 0 && (
+                              <IconButton
+                                name="up"
+                                label="Move subsection up"
+                                onClick={() => moveUp(section.id)}
+                              />
+                            )}
+                            {deleteSection(section)}
                           </div>
-                        )}
-                      </li>
-                    ))}
+                          {open && topicList(section)}
+                        </li>
+                      );
+                    })}
                     <li>
                       <button
                         type="button"
-                        onClick={() => addTopic(section.id)}
+                        onClick={() => addSection(true)}
                         className="flex min-h-9 cursor-pointer items-center gap-1.5 rounded-lg px-2 font-semibold text-brand hover:bg-brand-soft"
                       >
                         <Glyph name="plus" className="size-4" />
@@ -410,17 +613,81 @@ export function Builder(props: Props) {
                     </li>
                   </ol>
                 </li>
-              ))}
+              )}
             </ol>
-            <button type="button" onClick={addSection} className="btn-quiet mt-4 w-full gap-1.5">
+            <button
+              type="button"
+              onClick={() => addSection()}
+              className="btn-quiet mt-4 w-full gap-1.5"
+            >
               <Glyph name="plus" className="size-4.5" />
               Add a section
             </button>
+            {walkthrough.length === 0 && (
+              <button
+                type="button"
+                onClick={() => addSection(true)}
+                className="btn-quiet mt-2 w-full gap-1.5"
+              >
+                <Glyph name="plus" className="size-4.5" />
+                Add a {WALKTHROUGH}
+              </button>
+            )}
+            <div className="mt-5 space-y-1 border-t border-line pt-4 text-sm">
+              {extraRow({
+                id: ASSESSMENT_ID,
+                glyph: "check",
+                title: ASSESSMENT,
+                ...countOf(draft.assessment?.questions),
+              })}
+              {extraRow({ id: CERTIFICATE, glyph: "award", title: "Certificate" })}
+            </div>
           </nav>
         )}
 
         <div className="min-w-0 flex-1 overflow-y-auto px-4 pt-4 pb-16 sm:px-6">
-          {topic ? (
+          {practice ? (
+            <PracticePanel
+              key={practice.id}
+              section={practice}
+              open={open}
+              onOpen={setOpen}
+              onChange={(how) => edit(editPractice(practice.id, how))}
+              onDelete={(questionId) =>
+                remove(
+                  "Question deleted",
+                  editPractice(practice.id, (all) => all.filter((q) => q.id !== questionId)),
+                )
+              }
+            />
+          ) : view === ASSESSMENT_ID ? (
+            <AssessmentPanel
+              slug={slug}
+              assessment={draft.assessment}
+              status={!live ? "draft" : current ? "live" : "changed"}
+              open={open}
+              onOpen={setOpen}
+              onChange={(how) => edit(editAssessment(how))}
+              onDelete={(questionId) =>
+                remove(
+                  "Question deleted",
+                  editAssessment((a) => ({
+                    ...a,
+                    questions: a.questions.filter((q) => q.id !== questionId),
+                  })),
+                )
+              }
+              onPublish={() => setDialog("publish")}
+            />
+          ) : view === CERTIFICATE ? (
+            <CertificatePanel
+              trainingId={id}
+              name={name}
+              first={props.certificate}
+              assessed={(draft.assessment?.questions.length ?? 0) > 0}
+              onAssessment={() => show(ASSESSMENT_ID)}
+            />
+          ) : topic ? (
             <TopicEditor
               key={topic.id}
               draft={draft}
@@ -464,7 +731,7 @@ export function Builder(props: Props) {
               onDismiss={dismiss}
             />
           ) : draft.sections.length > 0 ? (
-            <p className="text-muted">Add a subsection to a section on the left.</p>
+            <p className="text-muted">Add a topic to a section on the left.</p>
           ) : (
             <Start
               name={name}
@@ -533,12 +800,8 @@ export function Builder(props: Props) {
       )}
       {dialog === "settings" && (
         <Settings
-          id={id}
           draft={draft}
           connections={connections}
-          live={live}
-          wasPublished={wasPublished}
-          flush={flush}
           onChange={edit}
           onClose={() => setDialog(null)}
         />
@@ -587,7 +850,7 @@ function Start({ name, claude, plan, onAsk, onDismiss, onHand }: StartProps) {
           <Field
             className="mt-4"
             label="What is this training about, and who is it for?"
-            hint="You can paste a whole policy or a manual. Claude suggests the sections and subsections, and you change what you like."
+            hint="You can paste a whole policy or a manual. Claude suggests the sections and topics, and you change what you like."
             lines={8}
             max={60_000}
             value={about}
@@ -612,7 +875,7 @@ function Start({ name, claude, plan, onAsk, onDismiss, onHand }: StartProps) {
               }}
             >
               <Glyph name="spark" />
-              {busy ? "Claude is thinking…" : "Suggest the subsections"}
+              {busy ? "Claude is thinking…" : "Suggest the topics"}
             </button>
             <button type="button" className="btn-quiet" disabled={busy} onClick={onHand}>
               Start by hand
@@ -623,8 +886,8 @@ function Start({ name, claude, plan, onAsk, onDismiss, onHand }: StartProps) {
         <>
           <ol className="mt-4 space-y-2.5">
             {[
-              "Add sections and subsections, like the ones in the HIPAA training.",
-              "Fill each subsection with animated videos, screenshots, your own videos and questions.",
+              "Add sections and topics, like the ones in the HIPAA training.",
+              "Fill each topic with animated videos, screenshots, your own videos and questions.",
               "Look at the preview, and publish it when you are happy.",
             ].map((text, i) => (
               <li key={text} className="flex gap-3">
@@ -639,7 +902,7 @@ function Start({ name, claude, plan, onAsk, onDismiss, onHand }: StartProps) {
             Add the first section
           </button>
           <p className="mt-4 text-sm text-muted">
-            When Claude is connected, it can suggest the subsections and write them for you.
+            When Claude is connected, it can suggest the topics and write them for you.
           </p>
         </>
       )}
@@ -739,9 +1002,7 @@ function PublishDialog(props: PublishProps) {
     <Dialog title={lost ? "Some records would be deleted" : `Publish "${name}"?`} onClose={onClose}>
       {lost ? (
         <>
-          <p>
-            You have deleted subsections that people have completed. Their records go with them:
-          </p>
+          <p>You have deleted topics that people have completed. Their records go with them:</p>
           <ul className="mt-2 list-disc pl-6">
             {lost.map(({ title, people }) => (
               <li key={title}>
@@ -760,7 +1021,7 @@ function PublishDialog(props: PublishProps) {
       {unchecked > 0 && (
         <p className="mt-3 rounded-xl bg-[#fff8e3] px-4 py-2">
           <strong>{unchecked} facts from Claude aren&apos;t checked yet.</strong> You find them at
-          the top of the subsections.
+          the top of the topics.
         </p>
       )}
       {error && (
@@ -781,12 +1042,8 @@ function PublishDialog(props: PublishProps) {
 }
 
 type SettingsProps = {
-  id: string;
   draft: Draft;
   connections: Connections;
-  live: boolean;
-  wasPublished: boolean;
-  flush: () => Promise<boolean>;
   onChange: (edit: (draft: Draft) => Draft) => void;
   onClose: () => void;
 };
@@ -821,10 +1078,7 @@ function withPresenter(draft: Draft, presenter: Presenter): Draft {
 }
 
 function Settings(props: SettingsProps) {
-  const { id, draft, connections, live, wasPublished, flush, onChange, onClose } = props;
-  const router = useRouter();
-  const [sure, setSure] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const { draft, connections, onChange, onClose } = props;
   return (
     <Dialog title="Settings" onClose={onClose}>
       <Field
@@ -867,50 +1121,6 @@ function Settings(props: SettingsProps) {
         </p>
       </fieldset>
 
-      {(live || !wasPublished) && (
-        <div className="mt-6 border-t border-line pt-4">
-          <button
-            type="button"
-            className="min-h-11 cursor-pointer font-semibold text-danger"
-            onClick={async () => {
-              if (!sure) return setSure(true);
-              try {
-                if (live) {
-                  await takeOffline(id);
-                  router.refresh();
-                  onClose();
-                } else {
-                  await flush();
-                  await deleteTraining(id);
-                }
-              } catch (problem) {
-                // The redirect after deleting isn't a problem.
-                if (String((problem as { digest?: string }).digest).startsWith("NEXT_REDIRECT"))
-                  throw problem;
-                setError(FAILED);
-              }
-            }}
-          >
-            {live
-              ? sure
-                ? "Yes, hide it from learners"
-                : "Take it offline"
-              : sure
-                ? "Yes, delete it for good"
-                : "Delete this training"}
-          </button>
-          <p className="text-sm text-muted">
-            {live
-              ? "Learners can't see it any more. Their progress is kept, and you can publish it again."
-              : "This can't be undone."}
-          </p>
-          {error && (
-            <p role="alert" className="mt-1 font-semibold text-danger">
-              {error}
-            </p>
-          )}
-        </div>
-      )}
     </Dialog>
   );
 }

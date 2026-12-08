@@ -14,7 +14,7 @@ export default async function TrainingPage({ params }: PageProps<"/admin/[slug]"
   // Imported trainings, like HIPAA, aren't found here.
   const training = await getTrainingOf(slug);
   if (!training) notFound();
-  const { id, draft, version, course, publishedVersion, publishedAt } = training;
+  const { id, draft, version, course, publishedVersion } = training;
   return (
     <Builder
       key={id}
@@ -25,7 +25,11 @@ export default async function TrainingPage({ params }: PageProps<"/admin/[slug]"
       connections={getConnections()}
       live={course?.published ?? false}
       publishedVersion={publishedVersion}
-      wasPublished={publishedAt !== null}
+      certificate={{
+        signer: training.signer,
+        signerTitle: training.signerTitle,
+        signature: training.signature,
+      }}
     />
   );
 }

@@ -3,13 +3,15 @@ import { Outfit } from "next/font/google";
 import Link from "next/link";
 import { Suspense } from "react";
 import { NewTile } from "@/components/admin/new-tile";
+import { TileMenu } from "@/components/admin/tile-menu";
 import { Glyph } from "@/components/admin/ui";
-import { SubjectIcon } from "@/components/subject-icon";
+import { libraryIcon, SubjectIcon } from "@/components/subject-icon";
+import { coverOf } from "@/lib/covers";
 import { requireAdmin } from "@/lib/session";
 import { getConnections } from "@/lib/studio/connections";
 import { checkAccount } from "@/lib/studio/heygen";
 import { listTiles, type Tile } from "@/lib/studio/training";
-import styles from "../welcome/library.module.css";
+import styles from "./tiles.module.css";
 import { startTraining } from "./actions";
 
 export const metadata: Metadata = { title: "Admin" };
@@ -21,9 +23,10 @@ const SECTIONS = [
   { id: "PRODUCT", title: "Product" },
 ] as const;
 
-function status({ kind, live, changed }: Tile) {
-  if (kind === "protected") return "Protected";
-  if (kind === "empty") return "Empty – click to start";
+function status({ kind, live, changed, disabled }: Tile) {
+  if (disabled) return "Disabled";
+  if (kind === "protected") return "Locked";
+  if (kind === "empty") return "Empty";
   if (!live) return "Draft";
   return changed ? "Live, with new changes" : "Live";
 }
@@ -32,6 +35,13 @@ function status({ kind, live, changed }: Tile) {
 export default async function AdminPage() {
   await requireAdmin();
   const tiles = await listTiles();
+  // The color each book has in the library now: a chosen one, or one from its place on its shelf there.
+  const covers = new Map<string, ReturnType<typeof coverOf>>();
+  SECTIONS.forEach(({ id }, shelf) =>
+    tiles
+      .filter((t) => t.section === id && !t.hidden && !t.disabled)
+      .forEach((t, i) => covers.set(t.id, coverOf(t.cover, i * 3 + shelf * 5))),
+  );
   const { claude } = getConnections();
   const services = [
     { name: "Animated videos", on: true, text: "Ready, with Ava's voice" },
@@ -39,7 +49,7 @@ export default async function AdminPage() {
       name: "Claude",
       on: claude,
       text: claude
-        ? "Writes subsections and designs scenes"
+        ? "Writes topics and designs scenes"
         : "Not connected: add ANTHROPIC_API_KEY, or sign in with ant",
     },
   ];
@@ -50,6 +60,22 @@ export default async function AdminPage() {
         <div>
           <h1 className="text-2xl font-bold">Create a training</h1>
           <p className="text-muted">Choose a tile to work on it, or add a new one.</p>
+          <ul aria-label="Tile colors" className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm">
+            {[
+              ["#1d8a4b", "Published"],
+              ["#c47a06", "Draft"],
+              ["#bd2e2e", "Disabled"],
+            ].map(([color, label]) => (
+              <li key={label} className="flex items-center gap-1.5">
+                <span
+                  aria-hidden="true"
+                  className="size-3 rounded-[3px]"
+                  style={{ background: color }}
+                />
+                {label}
+              </li>
+            ))}
+          </ul>
         </div>
         <ul className="flex flex-wrap gap-x-6 gap-y-1 text-sm">
           {services.map(({ name, on, text }) => (
@@ -86,7 +112,15 @@ export default async function AdminPage() {
                   <li
                     key={tile.id}
                     className={styles.card}
-                    data-ready={tile.kind === "studio"}
+                    data-state={
+                      tile.disabled
+                        ? "disabled"
+                        : tile.live
+                          ? "live"
+                          : tile.kind === "studio"
+                            ? "draft"
+                            : "empty"
+                    }
                     title={
                       tile.kind === "protected"
                         ? "This training wasn't made here, so it can't be changed here."
@@ -110,14 +144,34 @@ export default async function AdminPage() {
                           <Link href={`/products/${tile.slug}`}>{tile.name}</Link>
                         )}
                       </h3>
-                      <p className="mt-0.5 flex items-center gap-1.5 text-sm text-white/85">
-                        {tile.kind === "protected" && <Glyph name="lock" className="size-3.5" />}
-                        {tile.live && tile.kind === "studio" && (
-                          <span aria-hidden="true" className="size-2 rounded-full bg-[#7ff0b0]" />
+                      <div className="mt-1 flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
+                        <p className="flex items-center gap-1.5 text-sm text-white/85">
+                          {tile.disabled ? (
+                            <Glyph name="eyeOff" className="size-3.5" />
+                          ) : (
+                            tile.kind === "protected" && <Glyph name="lock" className="size-3.5" />
+                          )}
+                          {tile.live && tile.kind === "studio" && !tile.disabled && (
+                            <span aria-hidden="true" className="size-2 rounded-full bg-[#7ff0b0]" />
+                          )}
+                          {status(tile)}
+                        </p>
+                        {tile.kind !== "protected" && (
+                          // The whole tile opens the editor. This shows that it does.
+                          <span aria-hidden="true" className={styles.edit}>
+                            <Glyph name="pencil" className="size-3.5" />
+                            Edit
+                          </span>
                         )}
-                        {status(tile)}
-                      </p>
+                      </div>
                     </div>
+                    <TileMenu
+                      productId={tile.id}
+                      name={tile.name}
+                      disabled={tile.disabled}
+                      cover={(covers.get(tile.id) ?? coverOf(tile.cover, 0)).id}
+                      icon={libraryIcon(tile.slug, tile.icon).id}
+                    />
                   </li>
                 ))}
             </ul>

@@ -4,13 +4,14 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { after } from "next/server";
 import { z } from "zod";
-import { DRAWINGS } from "@/components/topic-icons";
+import { COVER_IDS } from "@/lib/covers";
 import { db } from "@/lib/db";
-import { answerSchema, isRight, quizSchema, solutionOf, type Marked } from "@/lib/quiz";
+import { ICON_LIBRARY } from "@/lib/icon-library";
+import { answerSchema, isRight, quizSchema, solutionOf, tryAgain, type Marked } from "@/lib/quiz";
 import { requireAdmin } from "@/lib/session";
 import { usesClaude, usesHeyGenVoice } from "@/lib/studio/connections";
-import { draftSchema, emptyDraft, stepsOf, topicsOf, PRESENTERS } from "@/lib/studio/draft";
-import { keepInFolder } from "@/lib/studio/folder";
+import { draftSchema, emptyDraft, lessonTopicsOf, topicsOf, PRESENTERS } from "@/lib/studio/draft";
+import { keepInFolder, moveFolder } from "@/lib/studio/folder";
 import { queueSteps, startWorker, statesOf, stopWaiting } from "@/lib/studio/jobs";
 import { getTraining, lostProgress, publish, toSection, type Problem } from "@/lib/studio/training";
 import { StudioError } from "@/lib/studio/heygen";
@@ -38,7 +39,8 @@ function refresh() {
 const tileSchema = z.object({
   name: z.string().trim().min(2, "Give it a name").max(60, "That name is too long"),
   section: z.enum(["COMPLIANCE", "PRODUCT"]),
-  icon: z.enum(Object.keys(DRAWINGS) as [string, ...string[]]),
+  cover: z.enum(COVER_IDS),
+  icon: z.enum(ICON_LIBRARY.map((i) => i.id) as [string, ...string[]]),
 });
 
 /** Adds a tile. Learners don't see it until its training is published. */
@@ -46,7 +48,7 @@ export async function createTile(_: string | null, form: FormData): Promise<stri
   await requireAdmin();
   const parsed = tileSchema.safeParse(Object.fromEntries(form));
   if (!parsed.success) return parsed.error.issues[0].message;
-  const { name, section, icon } = parsed.data;
+  const { name, section, icon, cover } = parsed.data;
   const base =
     name
       .toLowerCase()
@@ -65,6 +67,7 @@ export async function createTile(_: string | null, form: FormData): Promise<stri
       name,
       section,
       icon,
+      cover,
       slug: base,
       hidden: true,
       order: (last._max.order ?? 0) + 1,
@@ -138,8 +141,8 @@ export async function askClaude(trainingId: string, topicId: string | null, abou
     const topics = topicsOf(draft);
     const topic = topics.find((t) => t.id === topicId);
     const section = draft.sections.find((s) => s.topics.some((t) => t.id === topicId));
-    if (!topic || !section) return "This subsection isn't there any more.";
-    if (!topic.title.trim()) return "Give the subsection a name first.";
+    if (!topic || !section) return "This topic isn't there any more.";
+    if (!topic.title.trim()) return "Give the topic a name first.";
     input = {
       for: "topic",
       training: product.name,
@@ -238,50 +241,106 @@ export async function publishTraining(trainingId: string, sure: boolean): Promis
   return { state: "published" };
 }
 
-/** Learners don't see the training any more. Their progress stays for when it comes back. */
-export async function takeOffline(trainingId: string) {
-  const { training } = await find(trainingId);
-  if (!training.courseId) return;
-  await db.$transaction([
-    db.course.update({ where: { id: training.courseId }, data: { published: false } }),
-    // A tile that was made here goes too. The others stay in the library as empty ones, as before.
-    ...(training.product.icon
-      ? [db.product.update({ where: { id: training.product.id }, data: { hidden: true } })]
-      : []),
-  ]);
-  after(() => keepInFolder(training.id));
+/**
+ * Takes a tile out of the library, or puts it back. Nothing of it is deleted: its courses, learners' progress and
+ * certificates stay, and it stays on the admin page. It works for every tile, also those that were imported.
+ */
+export async function setDisabled(productId: string, disabled: boolean) {
+  await requireAdmin();
+  await db.product.update({
+    where: { id: idSchema.parse(productId) },
+    data: { disabled: z.boolean().parse(disabled) },
+  });
+  refresh();
+  revalidatePath("/dashboard");
+}
+
+const lookSchema = z.object({
+  cover: z.enum(COVER_IDS),
+  icon: z.enum(ICON_LIBRARY.map((i) => i.id) as [string, ...string[]]),
+});
+
+/**
+ * A tile's name, as learners see it in the library, on its pages and on new certificates. Its address stays the same,
+ * so links keep working. Certificates given already keep the name they were given with.
+ */
+export async function renameTile(productId: string, name: string): Promise<string | null> {
+  await requireAdmin();
+  const parsed = tileSchema.shape.name.safeParse(name);
+  if (!parsed.success) return parsed.error.issues[0].message;
+  const product = await db.product.findUnique({
+    where: { id: idSchema.parse(productId) },
+    select: { id: true, name: true, training: { select: { id: true } } },
+  });
+  if (!product) return "This tile isn't there any more";
+  if (product.name === parsed.data) return null;
+  const taken = await db.product.findFirst({
+    where: { id: { not: product.id }, name: { equals: parsed.data, mode: "insensitive" } },
+  });
+  if (taken) return "There is a tile with this name already";
+  await db.product.update({ where: { id: product.id }, data: { name: parsed.data } });
+  const training = product.training;
+  if (training) after(() => moveFolder(training.id, product.name));
+  refresh();
+  revalidatePath("/dashboard", "layout");
+  return null;
+}
+
+/** The color and icon of a tile's book in the library. Only how it looks changes, also for imported tiles. */
+export async function saveLook(productId: string, cover: string, icon: string) {
+  await requireAdmin();
+  await db.product.update({
+    where: { id: idSchema.parse(productId) },
+    data: lookSchema.parse({ cover, icon }),
+  });
   refresh();
 }
 
-/** Deletes a training that learners have never seen, with its tile if that was made here. */
-export async function deleteTraining(trainingId: string) {
-  const { training } = await find(trainingId);
-  if (training.publishedAt) throw new Error("A published training can only be taken offline");
-  await db.$transaction([
-    db.studioJob.deleteMany({ where: { trainingId: training.id, kind: "PLAN" } }),
-    db.training.delete({ where: { id: training.id } }),
-    ...(training.product.hidden ? [db.product.delete({ where: { id: training.product.id } })] : []),
-  ]);
-  refresh();
-  redirect("/admin");
-}
-
-/** Marks an answer in the preview. Nothing is stored. */
+/** Marks an answer in the preview, as learners' answers are marked, but doesn't keep it. */
 export async function answerInPreview(
   trainingId: string,
   stepId: string,
   given: number[],
+  wrong = 0,
 ): Promise<Marked> {
   const { training } = await find(trainingId);
-  const step = stepsOf(training.draft).find((s) => s.id === stepId && s.type === "question");
-  if (!step) throw new Error("Question not found");
+  // Topics, knowledge checks and the final assessment.
+  const topic = lessonTopicsOf(training.draft, training.product.name).find((t) =>
+    t.steps.some((s) => s.id === stepId && s.type === "question"),
+  );
+  const step = topic?.steps.find((s) => s.id === stepId);
+  if (!topic || !step) throw new Error("Question not found");
   const states = await statesOf(training.draft, training.product.name);
   const quiz = quizSchema.parse(toSection(step, states[step.id], 1).quiz);
+  const correct = isRight(quiz, answerSchema.parse(given));
+  const left = (topic.tries ?? 0) - Math.max(0, Math.trunc(wrong)) - 1;
+  if (!correct && left > 0) return tryAgain(left);
   return {
-    correct: isRight(quiz, answerSchema.parse(given)),
+    correct,
     solution: solutionOf(quiz),
     because: quiz.because,
     audio: quiz.audio ? `/api/media/${quiz.audio}` : null,
     score: null,
   };
+}
+
+const signerSchema = z.object({
+  signer: z.string().trim().max(80),
+  signerTitle: z.string().trim().max(100),
+});
+
+/** Who signs the training's certificates. Certificates that were given keep the name they had. */
+export async function saveSigner(trainingId: string, signer: string, signerTitle: string) {
+  const { training } = await find(trainingId);
+  const data = signerSchema.parse({ signer, signerTitle });
+  await db.training.update({
+    where: { id: training.id },
+    data: { signer: data.signer || null, signerTitle: data.signerTitle || null },
+  });
+}
+
+/** Takes the signature off the training's certificates. */
+export async function removeSignature(trainingId: string) {
+  const { training } = await find(trainingId);
+  await db.training.update({ where: { id: training.id }, data: { signature: null } });
 }

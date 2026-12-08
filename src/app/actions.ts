@@ -5,7 +5,8 @@ import { redirect } from "next/navigation";
 import { getAttempts, recordAnswer } from "@/lib/assessment";
 import { enroll, getLessonForLearner, getOutline, lessonsIn } from "@/lib/courses";
 import { db } from "@/lib/db";
-import { answerSchema, isRight, quizSchema, solutionOf, type Marked } from "@/lib/quiz";
+import { issueCertificate } from "@/lib/certificates";
+import { answerSchema, isRight, quizSchema, solutionOf, tryAgain, type Marked } from "@/lib/quiz";
 import { requireUser } from "@/lib/session";
 
 async function markComplete(lesson: { id: string; courseId: string }, userId: string) {
@@ -40,11 +41,15 @@ export async function completeLesson(lessonId: string) {
   redirect(next ? `${product}/${next.id}` : product);
 }
 
-/** Marks the answer to a question. In an assessment, it counts. */
+/**
+ * Marks the answer to a question. In an assessment, it counts, and passing the final assessment of a training earns a
+ * certificate. In a knowledge check, `wrong` is how many wrong answers the learner gave to it before.
+ */
 export async function answerQuestion(
   lessonId: string,
   sectionId: string,
   given: number[],
+  wrong = 0,
 ): Promise<Marked> {
   const user = await requireUser();
   const answer = answerSchema.parse(given);
@@ -54,6 +59,9 @@ export async function answerQuestion(
 
   const quiz = quizSchema.parse(section.quiz);
   const correct = isRight(quiz, answer);
+  // Nothing is recorded: the learner is only practicing.
+  const left = (lesson.tries ?? 0) - Math.max(0, Math.trunc(wrong)) - 1;
+  if (!correct && !lesson.passMark && left > 0) return tryAgain(left);
   const score = lesson.passMark
     ? await recordAnswer(
         {
@@ -66,8 +74,13 @@ export async function answerQuestion(
         correct,
       )
     : null;
+  let certificate: string | undefined;
   if (score?.passed) {
-    await markComplete({ id: lesson.id, courseId: lesson.module.course.id }, user.id);
+    const { course } = lesson.module;
+    await markComplete({ id: lesson.id, courseId: course.id }, user.id);
+    if (course.kind === "ASSESSMENT") {
+      certificate = (await issueCertificate(user, course.product.id, score)).id;
+    }
   }
   return {
     correct,
@@ -75,5 +88,6 @@ export async function answerQuestion(
     because: quiz.because,
     audio: quiz.audio ? `/api/media/${quiz.audio}` : null,
     score,
+    certificate,
   };
 }
