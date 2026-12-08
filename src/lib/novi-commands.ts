@@ -8,9 +8,9 @@ import { searchLearning, type Match } from "./search";
 /** Ends an offer. "Yes" to it opens what was offered. */
 export const OFFER = "Shall I open it?";
 
-const QUESTION = /^(so |and |but |ok(ay)? |hey |hi |novi )*(what|which|how|when|where|why|who|is|are|does|do|did|should)\b/i;
-const YES =
-  /^(yes|yeah|yep|yup|sure|ok(ay)?|please|go ahead|do it|of course|absolutely|right)\b/i;
+const QUESTION =
+  /^(so |and |but |ok(ay)? |hey |hi |novi )*(what|which|how|when|where|why|who|is|are|does|do|did|should)\b/i;
+const YES = /^(yes|yeah|yep|yup|sure|ok(ay)?|please|go ahead|do it|of course|absolutely|right)\b/i;
 const ENTER =
   /\b(open|enter|start|begin|launch|join|enroll?|continue|resume|take|attend|go (back |in |on )?(in)?to|get (me )?(in)?to|bring up)\b/gi;
 const SHOW = /\b(show|see|view|look at|browse|go to|take me to)\b/i;
@@ -18,7 +18,8 @@ const GO_TO_PRODUCTS =
   /^(please |can you |could you |i want to |i'd like to )*(show|see|view|look at|browse|open|list|go( back)? to|take me( back)? to)( me)?( all)?( of)?( the| your| my)? ((products?|compliance|library)( page| list| section| trainings?)?|home( page)?)( please)?[.!?]?$/i;
 const NEXT_TOPIC =
   /^(please |can you |could you )*((open|go to|start|play|take me to|move to|show( me)?) )?(the )?next( (topic|lesson|one))?( please)?[.!?]?$/i;
-const FILLER = /\b(me|my|can|could|would|you|will|let'?s|let|us|it|that|this|one|first|next|now|today|just|into|in|the|for|with|page|yes|yeah|ok(ay)?|go|back)\b/gi;
+const FILLER =
+  /\b(me|my|can|could|would|you|will|let'?s|let|us|it|that|this|one|first|next|now|today|just|into|in|the|for|with|page|yes|yeah|ok(ay)?|go|back)\b/gi;
 
 /**
  * Understands "open the appeals course", "start it" or "yes" without an AI. Returns null when the
@@ -69,7 +70,8 @@ export async function followCommand(
 
   // "Open it": the last lesson or course NOVI mentioned.
   for (const turn of turns.slice(0, -1).reverse()) {
-    const title = turn.role === "assistant" && turn.text.match(/\b(?:lesson|course|topic) "([^"]+)"/)?.[1];
+    const title =
+      turn.role === "assistant" && turn.text.match(/\b(?:lesson|course|topic) "([^"]+)"/)?.[1];
     const mentioned = title && (await searchLearning(title, 4, productId));
     if (mentioned && mentioned.length) return openMatch(mentioned, wantsCourse, userId);
   }
@@ -90,7 +92,12 @@ export async function followCommand(
 }
 
 const topicOf = (text: string) =>
-  text.replace(ENTER, " ").replace(FILLER, " ").replace(/\b(courses?|lessons?|all|list|of)\b/gi, " ").replace(/\s+/g, " ").trim();
+  text
+    .replace(ENTER, " ")
+    .replace(FILLER, " ")
+    .replace(/\b(courses?|lessons?|all|list|of)\b/gi, " ")
+    .replace(/\s+/g, " ")
+    .trim();
 
 function openMatch(matches: Match[], wantsCourse: boolean, userId: string) {
   const [best] = matches;
@@ -149,7 +156,12 @@ export function openPage(
   }
   // Without a scope, NOVI is in the library, so people are already there.
   if (page === "products") {
-    return [{ type: "text", text: "The compliance trainings and the products are right here on this page. Which one would you like?" }];
+    return [
+      {
+        type: "text",
+        text: "The compliance trainings and the products are right here on this page. Which one would you like?",
+      },
+    ];
   }
   return page === "courses"
     ? [

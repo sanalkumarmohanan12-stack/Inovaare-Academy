@@ -1,9 +1,10 @@
 import "server-only";
 import { cache } from "react";
+import { coursesFor, getAudience, productsFor } from "./audience";
 import { db } from "./db";
 
-/** Courses that learners can see: published, of a training that isn't disabled. */
-export const visible = { published: true, product: { disabled: false } } as const;
+/** Courses that the viewer can see: published, of a training that isn't disabled and is ticked for their audience. */
+export const visibleCourses = async () => coursesFor(await getAudience());
 
 const byOrder = { order: "asc" } as const;
 
@@ -13,9 +14,9 @@ export const courseCard = {
   modules: { select: { _count: { select: { lessons: true } } } },
 } as const;
 
-export function listCourses(productId?: string) {
+export async function listCourses(productId?: string) {
   return db.course.findMany({
-    where: { ...visible, productId },
+    where: { ...(await visibleCourses()), productId },
     orderBy: [{ product: { section: "asc" } }, { product: byOrder }, byOrder],
     include: courseCard,
   });
@@ -24,7 +25,7 @@ export function listCourses(productId?: string) {
 /** Courses the user is enrolled in, with progress and the next lesson to take. */
 export async function listEnrolledCourses(userId: string) {
   const enrollments = await db.enrollment.findMany({
-    where: { userId, course: visible },
+    where: { userId, course: await visibleCourses() },
     orderBy: { createdAt: "desc" },
     include: {
       course: {
@@ -69,15 +70,19 @@ export const stepMs = (step: { kind: string; audioMs: number | null; narration: 
 
 /** Everything there is to learn about a product, in teaching order, with the user's progress. */
 export const getOutline = cache(async (productSlug: string, userId: string) => {
+  const audience = await getAudience();
   const product = await db.product.findUnique({
-    where: { slug: productSlug, hidden: false, disabled: false },
+    where: { slug: productSlug, ...productsFor(audience) },
     select: {
       id: true,
       slug: true,
       name: true,
       icon: true,
       courses: {
-        where: { published: true },
+        where: {
+          published: true,
+          ...(audience === "PROSPECT" ? { kind: { not: "ASSESSMENT" as const } } : {}),
+        },
         orderBy: [{ kind: "asc" }, byOrder],
         select: {
           id: true,
@@ -90,6 +95,8 @@ export const getOutline = cache(async (productSlug: string, userId: string) => {
               id: true,
               title: true,
               lessons: {
+                // Prospects don't take tests, also not a scored topic inside a course.
+                where: audience === "PROSPECT" ? { passMark: null } : {},
                 orderBy: byOrder,
                 select: {
                   id: true,
@@ -130,7 +137,7 @@ export const lessonsIn = (courses: Outline["courses"]) =>
 /** The page of a course's next lesson, or its first one if all are complete. */
 export async function findCoursePage(slug: string, userId: string, lessonId?: string) {
   const course = await db.course.findFirst({
-    where: { slug, ...visible },
+    where: { slug, ...(await visibleCourses()) },
     select: { id: true, product: { select: { slug: true } } },
   });
   const outline = course && (await getOutline(course.product.slug, userId));
@@ -147,10 +154,15 @@ export async function enroll(courseId: string, userId: string) {
   await db.enrollment.upsert({ where: { userId_courseId: key }, create: key, update: {} });
 }
 
-/** Full lesson content. Returns null unless its course is published. */
-export function getLessonForLearner(lessonId: string, userId: string) {
+/** Full lesson content. Returns null unless its course is published and meant for the viewer. */
+export async function getLessonForLearner(lessonId: string, userId: string) {
+  const prospect = (await getAudience()) === "PROSPECT";
   return db.lesson.findFirst({
-    where: { id: lessonId, module: { course: visible } },
+    where: {
+      id: lessonId,
+      module: { course: await visibleCourses() },
+      ...(prospect ? { passMark: null } : {}),
+    },
     include: {
       sections: { orderBy: byOrder },
       progress: { where: { userId } },
@@ -169,7 +181,7 @@ export type LearnerLesson = NonNullable<Awaited<ReturnType<typeof getLessonForLe
 export async function suggestTopics(userId: string, productId?: string) {
   const lessons = await db.lesson.findMany({
     where: {
-      module: { course: { ...visible, productId } },
+      module: { course: { ...(await visibleCourses()), productId } },
       progress: { none: { userId } },
       title: { not: { startsWith: "Meet " } }, // It introduces the instructor, so it isn't a topic to ask about.
     },

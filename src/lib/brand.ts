@@ -7,6 +7,8 @@ export const ADMIN_STUDIO = "The Admin Studio";
 export const DASHBOARD = "The Learning Dashboard";
 export const LIBRARY = "The Library";
 export const PROFILE = "Your Profile";
+/** The prospects' Learning Studio. */
+export const TOUR = "The Product Tour";
 export const TAGLINE = ["Learn", "Explore", "Master"];
 
 /** The Inovaare peaks, traced from the official artwork. */

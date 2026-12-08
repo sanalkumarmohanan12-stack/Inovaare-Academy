@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { PRODUCT } from "@/lib/brand";
@@ -15,6 +16,12 @@ export default function SignInPage({ searchParams }: PageProps<"/sign-in">) {
       <Suspense fallback={<div className="h-84" />}>
         <SignIn searchParams={searchParams} />
       </Suspense>
+      <p className="mt-5 border-t border-line pt-4 text-center text-muted">
+        Looking at Inovaare&apos;s products?{" "}
+        <Link href="/explore" className="font-semibold text-brand">
+          Take the product tour
+        </Link>
+      </p>
     </>
   );
 }

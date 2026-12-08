@@ -2,14 +2,14 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { DashboardHeader, minutesOf, StatTile } from "@/components/dashboard/header";
 import { getLearningDetail, topicsOf, type TrainingDetail } from "@/lib/learning";
-import { requireUser } from "@/lib/session";
+import { requireLearner } from "@/lib/session";
 
 export const metadata: Metadata = { title: "Sections · My Learning Dashboard" };
 
 const SECTIONS = { COMPLIANCE: "Compliance", PRODUCT: "Product" } as const;
 
 export default async function SectionsPage() {
-  const user = await requireUser();
+  const user = await requireLearner();
   const trainings = await getLearningDetail(user.id);
   const parts = trainings.flatMap((t) => t.parts);
   const finished = parts.filter((p) => p.topics.every((topic) => topic.doneAt)).length;

@@ -65,6 +65,13 @@ export function TopicEditor(props: Props) {
   function add(type: StepType) {
     if (type === "screen") return screens.current?.click();
     const step = newStep(type);
+    // A new instructor video has the avatar of the one before it.
+    if (step.type === "instructor") {
+      const before = draft.sections
+        .flatMap((s) => s.topics.flatMap((t) => t.steps))
+        .findLast((s) => s.type === "instructor" && s.avatar);
+      if (before?.type === "instructor") step.avatar = before.avatar;
+    }
     setSteps((all) => [...all, step]);
     onOpen(step.id);
   }

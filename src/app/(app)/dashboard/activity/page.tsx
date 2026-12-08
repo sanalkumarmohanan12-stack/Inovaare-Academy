@@ -3,7 +3,7 @@ import { Calendar } from "@/components/dashboard/calendar";
 import { DayBars } from "@/components/dashboard/day-bars";
 import { DashboardHeader, minutesOf, Panel, StatTile } from "@/components/dashboard/header";
 import { dayKey, getLearningDetail, topicsOf } from "@/lib/learning";
-import { requireUser } from "@/lib/session";
+import { requireLearner } from "@/lib/session";
 
 export const metadata: Metadata = { title: "Activity · My Learning Dashboard" };
 
@@ -19,7 +19,7 @@ const long = (date: Date) =>
   });
 
 export default async function ActivityPage() {
-  const user = await requireUser();
+  const user = await requireLearner();
   const trainings = await getLearningDetail(user.id);
   const today = new Date(`${dayKey(new Date())}T00:00:00Z`);
   const ago = (days: number) => new Date(today.getTime() - days * DAY);

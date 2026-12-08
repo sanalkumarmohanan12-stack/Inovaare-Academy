@@ -14,6 +14,16 @@ enum Role {
   ADMIN
 }
 
+/// Who someone is to Inovaare, and so which Learning Studio they get.
+enum Audience {
+  /// Inovaare's own people: compliance and product trainings, assessments and certificates.
+  EMPLOYEE
+  /// People at a customer company: the trainings ticked for customers, with assessments and certificates.
+  CUSTOMER
+  /// People looking at the products before they buy: tours only, no assessments or certificates.
+  PROSPECT
+}
+
 model User {
   id            String   @id
   name          String
@@ -23,6 +33,14 @@ model User {
   emailVerified Boolean  @default(false)
   image         String?
   role          Role     @default(LEARNER)
+  audience      Audience @default(EMPLOYEE)
+  /// For a customer: the company that invited them.
+  companyId     String?
+  company       Company? @relation(fields: [companyId], references: [id])
+  /// For a prospect: the company they wrote in the form.
+  companyName   String?
+  /// For a prospect: they agreed that Inovaare may contact them.
+  mayContact    Boolean  @default(false)
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
 
@@ -35,8 +53,62 @@ model User {
   noviQuestions  NoviQuestion[]
   noviSpeech     NoviSpeech[]
   certificates   Certificate[]
+  invitesSent    CustomerInvite[] @relation("InvitedBy")
+  tourInvites    TourInvite[]     @relation("TourInvitedBy")
 
+  @@index([audience])
   @@map("user")
+}
+
+/// A customer of Inovaare. Admins invite its people, who then see the trainings ticked for customers.
+model Company {
+  id        String   @id @default(cuid())
+  name      String   @unique
+  createdAt DateTime @default(now())
+
+  users   User[]
+  invites CustomerInvite[]
+
+  @@map("company")
+}
+
+/// A link that lets one person at a customer company make their account. It works once, until it expires.
+model CustomerInvite {
+  /// Random and long: it is the secret part of the link.
+  id          String    @id
+  companyId   String
+  company     Company   @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  email       String
+  name        String
+  expiresAt   DateTime
+  usedAt      DateTime?
+  /// When the app last emailed the link. Empty if the admin copied it instead.
+  sentAt      DateTime?
+  createdById String?
+  createdBy   User?     @relation("InvitedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  createdAt   DateTime  @default(now())
+
+  @@index([companyId])
+  @@map("customer_invite")
+}
+
+/// A personal link to the product tour, sent by an admin to a prospect. It fills in the tour form for them.
+model TourInvite {
+  /// Random and long: it is the secret part of the link.
+  id          String    @id
+  email       String
+  name        String
+  companyName String
+  expiresAt   DateTime
+  /// When they first opened the tour with it.
+  usedAt      DateTime?
+  sentAt      DateTime?
+  createdById String?
+  createdBy   User?     @relation("TourInvitedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  createdAt   DateTime  @default(now())
+
+  @@index([email])
+  @@map("tour_invite")
 }
 
 model Session {
@@ -117,20 +189,22 @@ enum LibrarySection {
 /// Something to learn in the library: an Inovaare product or a compliance training. The migrations
 /// `add_products` and `add_library_sections` add them.
 model Product {
-  id       String         @id @default(cuid())
-  slug     String         @unique
-  name     String         @unique
-  section  LibrarySection @default(PRODUCT)
+  id        String         @id @default(cuid())
+  slug      String         @unique
+  name      String         @unique
+  section   LibrarySection @default(PRODUCT)
   /// Its place in its section.
-  order    Int            @default(0)
+  order     Int            @default(0)
   /// A name in `DRAWINGS` (src/components/topic-icons.tsx), for a tile made on the admin page.
-  icon     String?
+  icon      String?
   /// Not in the library yet: a new tile whose training isn't published.
-  hidden   Boolean        @default(false)
+  hidden    Boolean        @default(false)
   /// Turned off on the admin page: learners can't find or open it, but nothing of it is deleted.
-  disabled Boolean        @default(false)
+  disabled  Boolean        @default(false)
   /// The color of its book in the library, a name in `COVERS` (src/lib/covers.ts). Empty: one chosen by its place.
-  cover    String?
+  cover     String?
+  /// Who finds it in their Learning Studio. Ticked on the admin page.
+  audiences Audience[]     @default([EMPLOYEE])
 
   courses      Course[]
   training     Training?

@@ -2,15 +2,15 @@
 
 import { useId, useState } from "react";
 
-type Props = Omit<React.ComponentProps<"input">, "type" | "id"> & { hint?: string };
+type Props = Omit<React.ComponentProps<"input">, "type" | "id"> & { hint?: string; label?: string };
 
-export function PasswordField({ hint, ...input }: Props) {
+export function PasswordField({ hint, label = "Password", ...input }: Props) {
   const id = useId();
   const [visible, setVisible] = useState(false);
   return (
     <div className="space-y-1.5">
       <label htmlFor={id} className="block font-semibold">
-        Password
+        {label}
       </label>
       <div className="relative">
         <input

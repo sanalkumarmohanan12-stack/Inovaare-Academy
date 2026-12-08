@@ -1,5 +1,5 @@
 import "server-only";
-import { getOutline, lessonsIn } from "./courses";
+import { getOutline, lessonsIn, visibleCourses } from "./courses";
 import { db } from "./db";
 import type { NoviEvent } from "./novi-protocol";
 import { getProduct, type Product } from "./products";
@@ -13,13 +13,14 @@ export type Scope = {
 
 /** Returns null if there is no such product. */
 export async function loadScope(slug: string, lessonId?: string): Promise<Scope | null> {
+  const course = await visibleCourses();
   const [product, lesson] = await Promise.all([
     getProduct(slug),
     lessonId
       ? db.lesson.findFirst({
           where: {
             id: lessonId,
-            module: { course: { published: true, product: { slug, disabled: false } } },
+            module: { course: { ...course, product: { ...course.product, slug } } },
           },
           select: { id: true, title: true, summary: true },
         })

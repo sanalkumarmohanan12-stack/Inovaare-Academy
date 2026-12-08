@@ -1,6 +1,6 @@
 import "server-only";
 import { PRODUCT_NAME } from "./brand";
-import { stepText, visible } from "./courses";
+import { stepText, visibleCourses } from "./courses";
 import { db } from "./db";
 import type { NoviLink } from "./novi-protocol";
 import { listProducts } from "./products";
@@ -53,7 +53,7 @@ NOVI is the robot guide in the corner of the library and of each training. NOVI 
 /** Every published course and lesson, of one product if given, in a fixed order so that Claude's prompt cache can be reused. */
 export async function loadKnowledge(question: string, productId?: string): Promise<Source[]> {
   const courses = await db.course.findMany({
-    where: { ...visible, productId },
+    where: { ...(await visibleCourses()), productId },
     orderBy: [byOrder, { id: "asc" }],
     include: {
       instructor: { select: { name: true } },

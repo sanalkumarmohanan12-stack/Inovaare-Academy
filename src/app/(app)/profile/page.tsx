@@ -8,7 +8,7 @@ import {
   PictureCard,
 } from "@/components/profile/profile-forms";
 import { db } from "@/lib/db";
-import { requireUser } from "@/lib/session";
+import { requireLearner } from "@/lib/session";
 
 export const metadata: Metadata = { title: "Profile" };
 
@@ -16,11 +16,20 @@ const ROLES: Record<string, string> = { ADMIN: "Admin", LEARNER: "Learner" };
 
 /** The signed-in person's own account: picture, name, password and devices. */
 export default async function ProfilePage() {
-  const user = await requireUser();
+  const user = await requireLearner();
   const [account, password, others, certificates, started] = await Promise.all([
     db.user.findUniqueOrThrow({
       where: { id: user.id },
-      select: { name: true, email: true, username: true, image: true, role: true, createdAt: true },
+      select: {
+        name: true,
+        email: true,
+        username: true,
+        image: true,
+        role: true,
+        audience: true,
+        company: { select: { name: true } },
+        createdAt: true,
+      },
     }),
     db.account.findFirst({
       where: { userId: user.id, providerId: "credential" },
@@ -52,7 +61,9 @@ export default async function ProfilePage() {
           </p>
           <p className="mt-2 flex flex-wrap gap-2 text-sm">
             <span className="rounded-full bg-white/20 px-3 py-0.5 font-semibold">
-              {ROLES[account.role] ?? account.role}
+              {account.audience === "CUSTOMER"
+                ? `Customer${account.company ? ` · ${account.company.name}` : ""}`
+                : (ROLES[account.role] ?? account.role)}
             </span>
             <span className="rounded-full bg-white/20 px-3 py-0.5">Member since {since}</span>
             {!password && (

@@ -1,6 +1,7 @@
 import { Fraunces } from "next/font/google";
 import Link from "next/link";
 import { Suspense, ViewTransition } from "react";
+import { isProspect } from "@/lib/audience";
 import { firstName } from "@/lib/first-name";
 import { APP } from "@/lib/page-transitions";
 import { getUser } from "@/lib/session";
@@ -46,7 +47,7 @@ async function Greeting() {
   return (
     <p className={greeting}>
       Welcome, <strong className="font-bold text-brand">{firstName(user.name)}</strong>, to{" "}
-      <SpaceName />
+      <SpaceName prospect={isProspect(user)} />
     </p>
   );
 }
@@ -55,7 +56,22 @@ async function AccountNav() {
   const user = await getUser();
   return (
     <nav className={`${styles.links} -ml-3 flex items-center gap-1 font-semibold sm:ml-0 sm:gap-2`}>
-      {user ? (
+      {user && isProspect(user) ? (
+        <>
+          <NavLinks isAdmin={false} prospect />
+          {process.env.CONTACT_URL && (
+            <a
+              href={process.env.CONTACT_URL}
+              target="_blank"
+              rel="noreferrer"
+              className="whitespace-nowrap rounded-full bg-brand px-3 py-1.5 text-white hover:bg-brand-strong sm:px-4"
+            >
+              Talk to us
+            </a>
+          )}
+          <SignOutButton label="Leave the tour" to="/explore" />
+        </>
+      ) : user ? (
         <>
           <NavLinks isAdmin={user.role === "ADMIN"} />
           <ProfileLink>

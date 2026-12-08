@@ -451,3 +451,8 @@
     animation: none;
   }
 }
+
+/* A customer whose trainings are all in one compartment: it has the whole width. */
+.bookcase[data-single] {
+  grid-template-columns: 1fr;
+}

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { DashboardHeader, minutesOf, Panel, StatTile } from "@/components/dashboard/header";
 import { getLearningDetail, topicsOf } from "@/lib/learning";
-import { requireUser } from "@/lib/session";
+import { requireLearner } from "@/lib/session";
 
 export const metadata: Metadata = { title: "Learning time · My Learning Dashboard" };
 
@@ -9,7 +9,7 @@ const SECTIONS = { COMPLIANCE: "Compliance", PRODUCT: "Product" } as const;
 const sum = (topics: { minutes: number }[]) => topics.reduce((n, t) => n + t.minutes, 0);
 
 export default async function TimePage() {
-  const user = await requireUser();
+  const user = await requireLearner();
   const trainings = (await getLearningDetail(user.id)).map((t) => {
     const topics = topicsOf(t);
     return {

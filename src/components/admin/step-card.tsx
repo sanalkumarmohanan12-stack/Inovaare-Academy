@@ -15,6 +15,7 @@ import {
 import type { StepState } from "@/lib/studio/jobs";
 import type { SimpleScene } from "@/lib/studio/scene";
 import { sceneFromScript } from "@/lib/studio/scene";
+import { AvatarChoice } from "./avatar-picker";
 import { QuestionEditor } from "./question-editor";
 import { SceneEditor } from "./scene-editor";
 import { ScreenEditor } from "./screen-editor";
@@ -35,7 +36,7 @@ export const TYPES: Record<StepType, { name: string; text: string; glyph: GlyphN
   },
   instructor: {
     name: "Instructor video",
-    text: "Sanal speaks to the learner on video",
+    text: "Sanal, or another HeyGen avatar, speaks to the learner on video",
     glyph: "person",
   },
   video: { name: "Your own video", text: "Upload an MP4 file that you have", glyph: "upload" },
@@ -264,8 +265,16 @@ function StepFields(props: Props) {
         <ScreenEditor step={step} onChange={onChange} onUpload={onUpload} />
       )}
       {step.type === "video" && <VideoEditor step={step} onUpload={onUpload} />}
+      {step.type === "instructor" && connections.heygenVideo && (
+        <fieldset>
+          <legend className="mb-2 font-semibold">Avatar</legend>
+          <AvatarChoice avatar={step.avatar} onChange={(avatar) => onChange({ ...step, avatar })} />
+        </fieldset>
+      )}
       <Field
-        label={label}
+        label={
+          step.type === "instructor" && step.avatar?.voice ? `What ${step.avatar.name} says` : label
+        }
         lines={lines}
         max={SCRIPT_MAX}
         value={step.script}
@@ -276,7 +285,7 @@ function StepFields(props: Props) {
       />
       {step.type === "instructor" && (
         <Field
-          label="Words next to Sanal (optional)"
+          label={`Words next to ${step.avatar?.voice ? step.avatar.name : "Sanal"} (optional)`}
           hint="One point on each line, six at most."
           lines={3}
           max={900}

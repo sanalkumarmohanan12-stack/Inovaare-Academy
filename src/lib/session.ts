@@ -22,3 +22,13 @@ export async function requireAdmin() {
   if (user.role !== "ADMIN") notFound();
   return user;
 }
+
+/**
+ * For pages that prospects don't have: dashboards, the profile and certificates. A prospect who opens one goes back to
+ * their product tour.
+ */
+export async function requireLearner() {
+  const user = await requireUser();
+  if (user.audience === "PROSPECT") redirect("/welcome");
+  return user;
+}

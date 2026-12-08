@@ -30,8 +30,10 @@ async function call<T>(
   schema: z.ZodType<T>,
   body?: object,
   once?: string,
-) {
-  if (usesHeyGenPlan()) return callTool(method, path, schema, body, once);
+  /** The schema is for the whole answer, such as a page with `has_more`, instead of its `data`. */
+  whole = false,
+): Promise<T> {
+  if (usesHeyGenPlan()) return callTool(method, path, schema, body, once, whole);
   const response = await fetch(`${BASE}${path}`, {
     method,
     headers: {
@@ -53,11 +55,20 @@ async function call<T>(
       throw new Error(`HeyGen is busy (${response.status})`);
     throw new StudioError(`HeyGen says: ${message ?? response.status}`);
   }
-  return z.object({ data: schema }).parse(answer).data;
+  return whole ? schema.parse(answer) : z.object({ data: schema }).parse(answer).data;
 }
 
 /** The command of HeyGen's tool that does the same as a call to the API. */
-function commandFor(method: "GET" | "POST", route: string) {
+function commandFor(method: "GET" | "POST", address: string) {
+  const [route, query = ""] = address.split("?");
+  // The query's names as the tool's flags: group_id=… becomes --group-id ….
+  const flags = [...new URLSearchParams(query)].flatMap(([name, value]) => [
+    `--${name.replace(/_/g, "-")}`,
+    value,
+  ]);
+  if (method === "GET" && route === "/v3/avatars") return ["avatar", "list", ...flags];
+  if (method === "GET" && route === "/v3/avatars/looks")
+    return ["avatar", "looks", "list", ...flags];
   if (method === "POST" && route === "/v3/models/audio/tts")
     return ["model", "audio", "tts", "create"];
   if (method === "POST" && route === "/v3/videos") return ["video", "create"];
@@ -74,7 +85,8 @@ async function callTool<T>(
   schema: z.ZodType<T>,
   body?: object,
   once?: string,
-) {
+  whole = false,
+): Promise<T> {
   const tool = process.env.HEYGEN_CLI || path.join(homedir(), ".local", "bin", "heygen");
   const args = [
     ...commandFor(method, route),
@@ -118,11 +130,14 @@ async function callTool<T>(
       );
     if (/credit|balance|quota|payment/i.test(code))
       throw new StudioError("The HeyGen plan has no credits left. Add credits, and try again.");
+    // No internet, or the name lookup failed for a moment: try again later, like a busy server.
+    if (/network|no such host|dial tcp|connection refused/i.test(`${code} ${message ?? output}`))
+      throw new Error("HeyGen can't be reached: check this computer's internet connection");
     if (!code || /rate_limit|internal|unavailable|timeout|busy|in_progress/i.test(code))
       throw new Error(`HeyGen is busy (${code || "no answer"})`);
     throw new StudioError(`HeyGen says: ${message ?? code}`);
   }
-  return z.object({ data: schema }).parse(answer).data;
+  return whole ? schema.parse(answer) : z.object({ data: schema }).parse(answer).data;
 }
 
 const speechSchema = z.object({
@@ -133,9 +148,10 @@ const speechSchema = z.object({
 });
 
 /** Says something in the instructor's voice. */
-export async function speak(text: string, calm = false) {
+export async function speak(text: string, calm = false, voice?: string) {
   const { audio_url, original_words } = await call("POST", "/v3/models/audio/tts", speechSchema, {
-    voice_id: process.env.HEYGEN_VOICE_ID,
+    // Another avatar than the instructor speaks with its own voice.
+    voice_id: voice || process.env.HEYGEN_VOICE_ID,
     text,
     output_format: { encoding: "mp3", sample_rate_hertz: 44100 },
     with_timestamps: true,
@@ -153,15 +169,24 @@ export async function speak(text: string, calm = false) {
   };
 }
 
-/** Starts a video of the instructor, and returns its ID. With the same `once`, it isn't made or paid for twice. */
-export async function startVideo(audioUrl: string, title: string, once: string) {
+/**
+ * Starts a video of the instructor, and returns its ID. With the same `once`, it isn't made or paid for twice. `look`
+ * is an avatar look chosen in the editor; without it, the approved look in the settings is used. `instructor` says
+ * whether the look is one of the instructor's own: only those move like the instructor's motion reference.
+ */
+export async function startVideo(
+  audioUrl: string,
+  title: string,
+  once: string,
+  look?: { id: string; instructor: boolean },
+) {
   const { video_id } = await call(
     "POST",
     "/v3/videos",
     z.object({ video_id: z.string() }),
     {
       type: "avatar",
-      avatar_id: process.env.HEYGEN_AVATAR_ID,
+      avatar_id: look?.id || process.env.HEYGEN_AVATAR_ID,
       audio_url: audioUrl,
       title,
       resolution: "1080p",
@@ -170,9 +195,10 @@ export async function startVideo(audioUrl: string, title: string, once: string) 
       engine: {
         type: process.env.HEYGEN_ENGINE || "heygen-avatar-6-turbo",
         motion_expressiveness: "less",
-        ...(process.env.HEYGEN_MOTION_LOOK_ID && {
-          reference_look_id: process.env.HEYGEN_MOTION_LOOK_ID,
-        }),
+        ...((!look || look.instructor) &&
+          process.env.HEYGEN_MOTION_LOOK_ID && {
+            reference_look_id: process.env.HEYGEN_MOTION_LOOK_ID,
+          }),
       },
     },
     once,
@@ -241,4 +267,126 @@ export async function checkAccount(): Promise<
       problem: error instanceof StudioError ? error.message : "HeyGen can't be reached right now.",
     };
   }
+}
+
+// ---------- Avatars and looks, for the editor's avatar picker ----------
+
+const groupSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  preview_image_url: z.string().nullish(),
+  looks_count: z.number().nullish(),
+});
+const lookSchema = z.object({
+  id: z.string(),
+  name: z.string().nullish(),
+  avatar_type: z.string().nullish(),
+  preview_image_url: z.string().nullish(),
+  preferred_orientation: z.string().nullish(),
+  image_width: z.number().nullish(),
+  image_height: z.number().nullish(),
+  supported_api_engines: z.array(z.string()).nullish(),
+  default_voice_id: z.string().nullish(),
+  status: z.string().nullish(),
+});
+const page = <T extends z.ZodType>(item: T) =>
+  z.object({
+    data: z.array(item),
+    has_more: z.boolean().nullish(),
+    next_token: z.string().nullish(),
+  });
+
+export type AvatarGroup = { id: string; name: string; image: string | null; looks: number };
+export type AvatarLook = {
+  id: string;
+  name: string;
+  image: string | null;
+  /** The voice it speaks with. Null: the instructor's own voice, for the instructor's own looks. */
+  voice: string | null;
+  /** Why it can't be used, if it can't. */
+  problem: string | null;
+};
+
+const engine = () => process.env.HEYGEN_ENGINE || "heygen-avatar-6-turbo";
+const https = (url: string | null | undefined) => (url && url.startsWith("https://") ? url : null);
+
+// The lists change seldom, and HeyGen's tool takes a moment to answer.
+const remembered = new Map<string, { at: number; value: unknown }>();
+async function remember<T>(key: string, make: () => Promise<T>): Promise<T> {
+  const kept = remembered.get(key);
+  if (kept && Date.now() - kept.at < 10 * 60_000) return kept.value as T;
+  const value = await make();
+  remembered.set(key, { at: Date.now(), value });
+  return value;
+}
+
+/** Avatars (people) of the account, or HeyGen's own, one page at a time. */
+export function listAvatarGroups(mine: boolean, token?: string) {
+  const query = new URLSearchParams({ ownership: mine ? "private" : "public", limit: "50" });
+  if (token) query.set("token", token);
+  return remember(`groups:${query}`, async () => {
+    const answer = await call(
+      "GET",
+      `/v3/avatars?${query}`,
+      page(groupSchema),
+      undefined,
+      undefined,
+      true,
+    );
+    return {
+      groups: answer.data.map((g): AvatarGroup => ({
+        id: g.id,
+        name: g.name,
+        image: https(g.preview_image_url),
+        looks: g.looks_count ?? 0,
+      })),
+      next: answer.has_more ? (answer.next_token ?? null) : null,
+    };
+  });
+}
+
+/** The looks of one avatar, with what each sounds like and whether a 16:9 video can be made of it. */
+export function listAvatarLooks(groupId: string) {
+  return remember(`looks:${groupId}`, async () => {
+    const looks: z.infer<typeof lookSchema>[] = [];
+    let token: string | null | undefined;
+    do {
+      const query = new URLSearchParams({ group_id: groupId, limit: "50" });
+      if (token) query.set("token", token);
+      const answer = await call(
+        "GET",
+        `/v3/avatars/looks?${query}`,
+        page(lookSchema),
+        undefined,
+        undefined,
+        true,
+      );
+      looks.push(...answer.data);
+      token = answer.has_more ? answer.next_token : null;
+    } while (token && looks.length < 200);
+    // The instructor's own avatar speaks with the instructor's approved voice.
+    const instructor = looks.some((l) => l.id === process.env.HEYGEN_AVATAR_ID);
+    return looks.map((l): AvatarLook => {
+      const upright =
+        l.preferred_orientation === "portrait" ||
+        (!!l.image_width && !!l.image_height && l.image_height > l.image_width);
+      const voice = instructor ? null : (l.default_voice_id ?? null);
+      return {
+        id: l.id,
+        name: l.name?.trim() || "Look",
+        image: https(l.preview_image_url),
+        voice,
+        problem:
+          l.status && l.status !== "completed"
+            ? "Still being made in HeyGen"
+            : l.supported_api_engines && !l.supported_api_engines.includes(engine())
+              ? "Doesn't work with the video engine in use"
+              : upright
+                ? "Upright picture: the video would have bars beside it"
+                : !instructor && !voice
+                  ? "Has no voice"
+                  : null,
+      };
+    });
+  });
 }

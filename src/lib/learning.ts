@@ -1,4 +1,5 @@
 import "server-only";
+import { getAudience, productsFor } from "./audience";
 import { seriesColor } from "./chart-colors";
 import { stepMs } from "./courses";
 import { db } from "./db";
@@ -19,7 +20,7 @@ const byOrder = { order: "asc" } as const;
 export async function listLearning(userId: string) {
   const [products, certificates] = await Promise.all([
     db.product.findMany({
-      where: { hidden: false, disabled: false, courses: { some: { published: true } } },
+      where: { ...productsFor(await getAudience()), courses: { some: { published: true } } },
       orderBy: [{ section: "asc" }, byOrder],
       select: {
         id: true,
@@ -115,7 +116,7 @@ export type TrainingDetail = {
 /** Every topic of every training in the library, with how long it takes and when the user finished it. */
 export async function getLearningDetail(userId: string): Promise<TrainingDetail[]> {
   const products = await db.product.findMany({
-    where: { hidden: false, disabled: false, courses: { some: { published: true } } },
+    where: { ...productsFor(await getAudience()), courses: { some: { published: true } } },
     orderBy: [{ section: "asc" }, byOrder],
     select: {
       id: true,

@@ -57,7 +57,9 @@ const RULES: Rule[] = [
   // About NOVI
   {
     says: /((so )?who are you|what are you|introduce yourself|tell me (something )?about yourself|what is your name|your name|do you have a name|what should i call you)/,
-    reply: [`I'm NOVI, your learning guide in ${PRODUCT_NAME}. I find lessons, answer from them, and open courses for you.`],
+    reply: [
+      `I'm NOVI, your learning guide in ${PRODUCT_NAME}. I find lessons, answer from them, and open courses for you.`,
+    ],
   },
   {
     says: /((so )?what (can|do) you do( for me)?|what can i (ask|say)( you)?|how can you help( me)?|can you help( me)?|help( me)?|i need (some |your )?help|what are your (features|skills|abilities)|how do (i use you|you work))/,
@@ -111,7 +113,9 @@ const RULES: Rule[] = [
   },
   {
     says: /(i am|i'm|i feel) (so |very |really |a (bit|little) |feeling )*(confused|lost|stuck|nervous|worried)|i (do not|don't) (understand|get it)|this is (too )?(hard|difficult|confusing)/,
-    reply: ["No problem, let's take it one step at a time. Which topic should we look at together?"],
+    reply: [
+      "No problem, let's take it one step at a time. Which topic should we look at together?",
+    ],
   },
   {
     says: /(i am|i'm|i feel) (so |very |really |feeling )*(happy|excited|ready|motivated)|(let us|let's) (go|learn|start learning)|i want to learn( something( new)?)?|teach me( something( new)?)?/,
@@ -119,7 +123,9 @@ const RULES: Rule[] = [
   },
   {
     says: /(i am|i'm|i feel) (so |very |really |feeling )*(sad|upset|angry|unhappy|sick|unwell|not (good|well|fine|okay|ok|feeling well))/,
-    reply: ["I'm sorry to hear that. Please take care of yourself first. I'll be here when you're ready."],
+    reply: [
+      "I'm sorry to hear that. Please take care of yourself first. I'll be here when you're ready.",
+    ],
   },
 
   // Courses and the app
@@ -145,7 +151,9 @@ const RULES: Rule[] = [
   },
   {
     says: /how (do|can) i (enrol|enroll|join|start|take|open|begin|register for) (in |for )?(a |the |any )?(course|lesson|class|training)s?/,
-    reply: ['Choose a training in the library, and its topics are on the left. Or tell me what you want to learn, and I\'ll open it.'],
+    reply: [
+      "Choose a training in the library, and its topics are on the left. Or tell me what you want to learn, and I'll open it.",
+    ],
   },
   {
     says: /who (is|are) (the|my|our) (instructor|teacher|trainer|tutor)s?|who (teaches|will teach)( me| us)?( this| the)?( courses?| lessons?)?/,
@@ -165,11 +173,17 @@ const RULES: Rule[] = [
   // Manners
   {
     says: /(ok(ay)? )?(thanks|thank you|thank u|many thanks|cheers)( so much| very much| a lot| again| for (your|the) help| for that)*/,
-    reply: ["You're welcome. Is there anything else?", "Happy to help. Anything else you'd like to know?"],
+    reply: [
+      "You're welcome. Is there anything else?",
+      "Happy to help. Anything else you'd like to know?",
+    ],
   },
   {
     says: /(you are |you're |that is |that was |this is )?(so |very |really )*(good job|well done|great job|nice work|awesome|amazing|brilliant|smart|clever|cute|funny|sweet|cool|nice|helpful|the best|excellent|wonderful|fantastic|perfect|great)( robot)?|i (love|like) you( too| so much)?/,
-    reply: ["Thank you, that's kind of you. What shall we learn next?", "That made my antenna glow. What's next?"],
+    reply: [
+      "Thank you, that's kind of you. What shall we learn next?",
+      "That made my antenna glow. What's next?",
+    ],
   },
   {
     says: /(you are |you're |that is |that was )?(so |very |really )*(stupid|dumb|useless|bad|terrible|wrong|not helpful|annoying|rubbish|not right|incorrect)( robot)?|i (hate|do not like|don't like) you|that is not what i (said|asked|meant)/,
@@ -197,8 +211,7 @@ const RULES: Rule[] = [
   },
   {
     says: /(can you )?(tell me )?(what )?(time is it|is the time|the time)( now| right now| please)?|what time it is/,
-    reply: ({ timeZone }) =>
-      `It's ${format({ hour: "numeric", minute: "2-digit" }, timeZone)}.`,
+    reply: ({ timeZone }) => `It's ${format({ hour: "numeric", minute: "2-digit" }, timeZone)}.`,
     general: true,
   },
   {
@@ -209,7 +222,9 @@ const RULES: Rule[] = [
   },
   {
     says: /(say something|talk to me|speak( to me)?|entertain me)/,
-    reply: ["Here's a thought: ten minutes of learning a day adds up to sixty hours in a year. Shall we start today?"],
+    reply: [
+      "Here's a thought: ten minutes of learning a day adds up to sixty hours in a year. Shall we start today?",
+    ],
     general: true,
   },
 
@@ -238,20 +253,30 @@ export async function smallTalk(turns: Turn[], person: Person): Promise<NoviEven
   const said = plain(turns.at(-1)!.text);
   const before = turns.at(-2)?.text;
 
-  if (/^((can|could) you )?(repeat( that| it)?|say (that|it) again|come again|pardon( me)?|what did you say|sorry what|what)$/.test(said)) {
+  if (
+    /^((can|could) you )?(repeat( that| it)?|say (that|it) again|come again|pardon( me)?|what did you say|sorry what|what)$/.test(
+      said,
+    )
+  ) {
     return [{ type: "text", text: before ?? "I haven't said anything yet. How may I help you?" }];
   }
-  if (before?.endsWith("which courses there are?") && /^(yes|yeah|yep|sure|ok|okay|go ahead)\b/.test(said)) {
+  if (
+    before?.endsWith("which courses there are?") &&
+    /^(yes|yeah|yep|sure|ok|okay|go ahead)\b/.test(said)
+  ) {
     return [{ type: "text", text: await describeCourses(person) }];
   }
   // "No" after an offer to open something is handled together with "yes".
-  if (before?.endsWith("?") && /^(yes|no|nope|ok|okay)( thanks| thank you)?$/.test(said) && /Shall I/.test(before)) {
+  if (
+    before?.endsWith("?") &&
+    /^(yes|no|nope|ok|okay)( thanks| thank you)?$/.test(said) &&
+    /Shall I/.test(before)
+  ) {
     return null;
   }
 
   const short = withoutExtras(said);
-  const rule =
-    COMPILED.find((r) => r.says.test(said)) ?? COMPILED.find((r) => r.says.test(short));
+  const rule = COMPILED.find((r) => r.says.test(said)) ?? COMPILED.find((r) => r.says.test(short));
   if (!rule) return null;
   if (rule.general && person.scope) return outside(person.scope);
   const text = Array.isArray(rule.reply)
@@ -315,7 +340,9 @@ function plain(text: string) {
     .replace(/\s+/g, " ")
     .trim();
   // "Hey, how are you" is about the question, but "hey" alone is a greeting.
-  return words.replace(/^(hey|hi|hello)( there)? (?=\S)(?!there$|again$|buddy$|friend$)/, "") || "hi";
+  return (
+    words.replace(/^(hey|hi|hello)( there)? (?=\S)(?!there$|again$|buddy$|friend$)/, "") || "hi"
+  );
 }
 
 async function describeCourses({ scope }: Person) {
@@ -351,7 +378,8 @@ async function describeProgress(person: Person) {
       : `You've completed all ${total} topics in ${scope.product.name}. Well done!`;
   }
   const courses = await listEnrolledCourses(id);
-  if (courses.length === 0) return `You haven't completed a lesson yet. ${await describeCourses(person)}`;
+  if (courses.length === 0)
+    return `You haven't completed a lesson yet. ${await describeCourses(person)}`;
   const current = courses.find((c) => c.next);
   if (!current?.next) return "You've completed every course you started. Well done!";
   const { completed, total, title, next } = current;

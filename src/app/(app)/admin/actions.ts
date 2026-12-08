@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { after } from "next/server";
 import { z } from "zod";
+import { AUDIENCE_IDS, type Audience } from "@/lib/audience";
 import { COVER_IDS } from "@/lib/covers";
 import { db } from "@/lib/db";
 import { ICON_LIBRARY } from "@/lib/icon-library";
@@ -22,7 +23,7 @@ import { draftSchema, emptyDraft, lessonTopicsOf, topicsOf, PRESENTERS } from "@
 import { keepInFolder, moveFolder } from "@/lib/studio/folder";
 import { queueSteps, startWorker, statesOf, stopWaiting } from "@/lib/studio/jobs";
 import { getTraining, lostProgress, publish, toSection, type Problem } from "@/lib/studio/training";
-import { StudioError } from "@/lib/studio/heygen";
+import { StudioError, listAvatarGroups, listAvatarLooks } from "@/lib/studio/heygen";
 import { writeVideo, type PlanInput } from "@/lib/studio/writer";
 
 // Everything here only works on trainings that were made on the admin page. `getTraining` doesn't find imported ones,
@@ -324,6 +325,24 @@ export async function renameTile(productId: string, name: string): Promise<strin
   return null;
 }
 
+/**
+ * Who finds a training in their Learning Studio: employees, customers, prospects. Prospects never get its final
+ * assessment or a certificate. Progress and certificates of people who no longer see it are kept.
+ */
+export async function setAudiences(productId: string, audiences: string[]) {
+  await requireAdmin();
+  const chosen = z
+    .array(z.enum(AUDIENCE_IDS as [Audience, ...Audience[]]))
+    .max(3)
+    .parse(audiences);
+  await db.product.update({
+    where: { id: idSchema.parse(productId) },
+    data: { audiences: [...new Set(chosen)] },
+  });
+  refresh();
+  revalidatePath("/dashboard", "layout");
+}
+
 /** The color and icon of a tile's book in the library. Only how it looks changes, also for imported tiles. */
 export async function saveLook(productId: string, cover: string, icon: string) {
   await requireAdmin();
@@ -381,4 +400,41 @@ export async function saveSigner(trainingId: string, signer: string, signerTitle
 export async function removeSignature(trainingId: string) {
   const { training } = await find(trainingId);
   await db.training.update({ where: { id: training.id }, data: { signature: null } });
+}
+
+/** The avatars for the editor's avatar picker: the account's own, or HeyGen's, a page at a time. Listing is free. */
+export async function avatarGroups(mine: boolean, token?: string) {
+  await requireAdmin();
+  if (!usesHeyGenVoice()) return { problem: "HeyGen isn't connected." };
+  try {
+    return await listAvatarGroups(
+      z.boolean().parse(mine),
+      z.string().max(500).optional().parse(token),
+    );
+  } catch (error) {
+    console.error("HeyGen avatars:", error);
+    return {
+      problem: error instanceof StudioError ? error.message : "HeyGen can't be reached right now.",
+    };
+  }
+}
+
+export async function avatarLooks(groupId: string) {
+  await requireAdmin();
+  if (!usesHeyGenVoice()) return { problem: "HeyGen isn't connected." };
+  try {
+    return {
+      looks: await listAvatarLooks(
+        z
+          .string()
+          .regex(/^[A-Za-z0-9_-]{6,80}$/)
+          .parse(groupId),
+      ),
+    };
+  } catch (error) {
+    console.error("HeyGen looks:", error);
+    return {
+      problem: error instanceof StudioError ? error.message : "HeyGen can't be reached right now.",
+    };
+  }
 }

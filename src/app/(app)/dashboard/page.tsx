@@ -4,7 +4,7 @@ import { DashboardHeader } from "@/components/dashboard/header";
 import { SubjectIcon } from "@/components/subject-icon";
 import { dateOf, percentOf } from "@/lib/certificates";
 import { listLearning, STATUSES, summaryOf, type Learning, type Status } from "@/lib/learning";
-import { requireUser } from "@/lib/session";
+import { requireLearner } from "@/lib/session";
 
 export const metadata: Metadata = { title: "My Learning Dashboard" };
 
@@ -25,7 +25,7 @@ export default async function DashboardPage({
 }: {
   searchParams: Promise<{ status?: string | string[] }>;
 }) {
-  const user = await requireUser();
+  const user = await requireLearner();
   const [trainings, { status: asked }] = await Promise.all([listLearning(user.id), searchParams]);
   const filter = isStatus(asked) ? asked : null;
   const summary = summaryOf(trainings);

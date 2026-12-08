@@ -32,6 +32,20 @@ export const thumbnailOf = (step: { thumbnail?: Thumbnail }, video: string | nul
 /** Counts how often the author wanted a different one, although nothing else changed. */
 const take = z.number().int().min(0).max(99).default(0);
 
+const heygenId = z.string().regex(/^[A-Za-z0-9_-]{6,80}$/);
+/** The HeyGen avatar look an instructor video is made with, chosen in the editor. Without it, the approved look. */
+export const avatarSchema = z.object({
+  /** The look's ID, which HeyGen calls avatar_id. */
+  id: heygenId,
+  /** The avatar (person) and the look (outfit), for the editor. */
+  name: text(120),
+  look: text(120),
+  image: z.url().startsWith("https://").max(2000).nullable(),
+  /** Its own voice. Null: the instructor's approved voice, for the instructor's own looks. */
+  voice: heygenId.nullable(),
+});
+export type Avatar = z.infer<typeof avatarSchema>;
+
 /** A question, as a step of a topic, in a knowledge check, or in the final assessment. */
 const questionSchema = z.object({
   ...common,
@@ -79,6 +93,7 @@ export const draftStepSchema = z.discriminatedUnion("type", [
     type: z.literal("instructor"),
     /** Words beside the instructor. */
     bullets: z.array(text(160)).max(8),
+    avatar: avatarSchema.optional(),
     note,
     take,
     thumbnail,

@@ -2,7 +2,14 @@
 
 import { authClient } from "@/lib/auth-client";
 
-export function SignOutButton() {
+/** Prospects "leave the tour" and go back to its start; everyone else signs out. */
+export function SignOutButton({
+  label = "Sign out",
+  to = "/sign-in",
+}: {
+  label?: string;
+  to?: string;
+}) {
   return (
     <button
       type="button"
@@ -10,10 +17,10 @@ export function SignOutButton() {
       onClick={async () => {
         await authClient.signOut();
         // A full page load, so nothing from this account stays in the browser's memory.
-        window.location.replace("/sign-in");
+        window.location.replace(to);
       }}
     >
-      Sign out
+      {label}
     </button>
   );
 }

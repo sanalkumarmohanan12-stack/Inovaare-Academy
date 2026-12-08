@@ -1,4 +1,4 @@
-import { ViewTransition } from "react";
+import { Suspense, ViewTransition } from "react";
 import { PEAKS, PEAKS_VIEWBOX } from "@/lib/brand";
 import { AUTH_PAGE } from "@/lib/page-transitions";
 import styles from "./auth.module.css";
@@ -63,7 +63,10 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
           >
             <path d={PEAKS} pathLength={1} className={styles.draw} />
           </svg>
-          <AuthTabs />
+          {/* The tabs read the address, which an invitation link only has when it is opened. */}
+          <Suspense>
+            <AuthTabs />
+          </Suspense>
           {children}
         </TiltCard>
       </div>

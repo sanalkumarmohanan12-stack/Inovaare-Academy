@@ -3,6 +3,8 @@ import { Outfit, Playfair_Display } from "next/font/google";
 import Link from "next/link";
 import { ViewTransition } from "react";
 import { Novi } from "@/components/novi/novi";
+import { ProductTour } from "@/components/tour/product-tour";
+import { audienceOf } from "@/lib/audience";
 import { subjectDrawing, subjectPicture, subjectTint } from "@/components/subject-icon";
 import { DRAWINGS } from "@/components/topic-icons";
 import { listEnrolledCourses, suggestTopics } from "@/lib/courses";
@@ -32,12 +34,19 @@ const SECTIONS = [
 /** The library: one glass bookcase with every training as a book, compliance on the left and products on the right, on one screen. */
 export default async function WelcomePage() {
   const user = await requireUser();
+  const audience = audienceOf(user);
+  // Prospects have a Learning Studio of their own: a tour of the products.
+  if (audience === "PROSPECT") return <ProductTour user={user} />;
   const [enrolled, products, topics] = await Promise.all([
     listEnrolledCourses(user.id),
     listProducts(),
     suggestTopics(user.id),
   ]);
   const name = firstName(user.name);
+  // Employees always see both compartments. Customers only those with trainings ticked for them.
+  const shelves = SECTIONS.filter(
+    (s) => audience === "EMPLOYEE" || products.some((p) => p.section === s.id),
+  );
 
   /** How much of a product's courses this person has completed, from 0 to 100. */
   function progressIn({ courses }: Product) {
@@ -48,13 +57,24 @@ export default async function WelcomePage() {
     return lessons ? Math.floor((completed / lessons) * 100) : 0;
   }
 
+  if (shelves.length === 0) {
+    return (
+      <div className="mx-auto mt-16 max-w-xl px-4 text-center">
+        <h1 className="text-2xl font-bold">Your trainings are on their way</h1>
+        <p className="mt-2 text-lg text-muted">
+          Inovaare is preparing the trainings for your company. They will appear here.
+        </p>
+      </div>
+    );
+  }
+
   return (
     <>
       <h1 className="sr-only">Library</h1>
       <ViewTransition {...LIBRARY}>
         <div className={styles.library}>
-          <div className={styles.bookcase}>
-            {SECTIONS.map(({ id, title, unit, columns }, shelf) => {
+          <div className={styles.bookcase} data-single={shelves.length === 1 || undefined}>
+            {shelves.map(({ id, title, unit, columns }, shelf) => {
               const items = products.filter((p) => p.section === id);
               return (
                 <section

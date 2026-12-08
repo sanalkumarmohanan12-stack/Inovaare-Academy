@@ -139,9 +139,11 @@ export async function waitForName(
     const hide = () => document.hidden && hidden.abort();
     document.addEventListener("visibilitychange", hide);
     const started = Date.now();
-    const heard = await listen({ ...options, signal: AbortSignal.any([signal, hidden.signal]) }).heard;
+    const heard = await listen({ ...options, signal: AbortSignal.any([signal, hidden.signal]) })
+      .heard;
     document.removeEventListener("visibilitychange", hide);
-    if (heard.called || heard.problem === "blocked" || heard.problem === "no-microphone") return heard;
+    if (heard.called || heard.problem === "blocked" || heard.problem === "no-microphone")
+      return heard;
     // If listening keeps failing straight away, try less often and then give up.
     const failed = !hidden.signal.aborted && Date.now() - started < 2000;
     rest = failed ? rest * 2 : 250;

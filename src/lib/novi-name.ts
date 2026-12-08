@@ -17,7 +17,10 @@ export function afterName(text: string) {
   if (ALONE.test(text)) return "";
   const call = [...text.matchAll(CALL)].at(-1);
   if (!call) return null;
-  return text.slice(call.index + call[0].length).replace(/^[\s,.!?]+/, "").trim();
+  return text
+    .slice(call.index + call[0].length)
+    .replace(/^[\s,.!?]+/, "")
+    .trim();
 }
 
 const CLOSE_TO_NAME = new RegExp(

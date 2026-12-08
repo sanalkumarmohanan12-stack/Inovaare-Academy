@@ -31,7 +31,14 @@ export const animationInput = z.object({
   take: z.number(),
 });
 export const voiceInput = z.object({ text: z.string(), presenter: z.enum(["ava", "sanal"]) });
-export const instructorInput = z.object({ text: z.string(), take: z.number() });
+export const instructorInput = z.object({
+  text: z.string(),
+  take: z.number(),
+  /** A look chosen in the editor. Missing for the approved look, so finished videos stay as they are. */
+  avatar: z.string().optional(),
+  /** The chosen look's own voice. Missing for the instructor's own looks. */
+  voice: z.string().optional(),
+});
 
 export const madeSchema = z.object({
   file: z.string(),
@@ -88,7 +95,18 @@ export function needsOf(step: DraftStep, presenter: Presenter, place: Place): Ne
         }),
       ];
     case "instructor":
-      return [need("INSTRUCTOR", { text: step.script.trim(), take: step.take })];
+      return [
+        need("INSTRUCTOR", {
+          text: step.script.trim(),
+          take: step.take,
+          // Choosing the approved look again doesn't make a new video.
+          ...(step.avatar &&
+            (step.avatar.id !== process.env.HEYGEN_AVATAR_ID || step.avatar.voice) && {
+              avatar: step.avatar.id,
+              ...(step.avatar.voice && { voice: step.avatar.voice }),
+            }),
+        }),
+      ];
     case "screen":
       return [voice(step.script)];
     case "question":

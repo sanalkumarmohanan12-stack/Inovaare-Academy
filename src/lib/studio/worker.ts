@@ -164,12 +164,17 @@ async function makeAnimation(job: StudioJob): Promise<Made> {
 const LONGEST_MS = 60 * 60_000;
 
 async function makeInstructor(job: StudioJob): Promise<Made> {
-  const { text } = instructorInput.parse(job.input);
+  const { text, avatar, voice } = instructorInput.parse(job.input);
   let id = job.externalId;
   if (!id) {
-    const { url } = await speak(text, true);
+    const { url } = await speak(text, true, voice);
     // The same key after a crash, so that HeyGen doesn't start a second one. It is new when the author tries again.
-    id = await startVideo(url, "Inovaare Elevate", `${job.id}-${job.createdAt.getTime()}`);
+    id = await startVideo(
+      url,
+      "Inovaare Elevate",
+      `${job.id}-${job.createdAt.getTime()}`,
+      avatar ? { id: avatar, instructor: !voice } : undefined,
+    );
     await db.studioJob.update({ where: { id: job.id }, data: { externalId: id } });
   }
   const start = Date.now();

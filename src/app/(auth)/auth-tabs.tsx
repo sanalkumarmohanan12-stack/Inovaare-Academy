@@ -10,6 +10,8 @@ const options = [
 
 export function AuthTabs() {
   const current = useSelectedLayoutSegment();
+  // The prospects' form and the invitation page aren't signing in or up.
+  if (current !== "sign-in" && current !== "sign-up") return null;
   return (
     <nav
       aria-label="Account"

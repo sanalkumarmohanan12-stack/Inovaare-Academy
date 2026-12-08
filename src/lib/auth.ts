@@ -16,6 +16,9 @@ export const auth = betterAuth({
     additionalFields: {
       // input: false stops anyone from choosing their own role at sign-up.
       role: { type: "string", defaultValue: "LEARNER", input: false },
+      // Set by the app (prospect form, customer invite), never by the person signing up.
+      audience: { type: "string", defaultValue: "EMPLOYEE", input: false },
+      companyId: { type: "string", required: false, input: false },
     },
   },
   hooks: {
@@ -25,7 +28,8 @@ export const auth = betterAuth({
       if (ctx.path === "/sign-in/email" || ctx.path === "/sign-up/email") {
         if (typeof email === "string" && usesCompanySso(email)) {
           throw new APIError("FORBIDDEN", {
-            message: "Your company has its own sign-in. Choose “Sign in with your company” instead.",
+            message:
+              "Your company has its own sign-in. Choose “Sign in with your company” instead.",
           });
         }
       }

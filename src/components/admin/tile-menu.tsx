@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, useTransition } from "react";
-import { renameTile, saveLook, setDisabled } from "@/app/(app)/admin/actions";
+import { renameTile, saveLook, setAudiences, setDisabled } from "@/app/(app)/admin/actions";
 import type { CoverId } from "@/lib/covers";
 import { LookPicker } from "./look-picker";
 import { Dialog, Glyph } from "./ui";
@@ -13,7 +13,27 @@ type Props = {
   /** The book's color and icon in the library now. */
   cover: CoverId;
   icon: string;
+  /** Who sees it: EMPLOYEE, CUSTOMER, PROSPECT. */
+  audiences: string[];
 };
+
+const WHO = [
+  {
+    id: "EMPLOYEE",
+    name: "Employees",
+    text: "Inovaare's people. With the final assessment and certificate.",
+  },
+  {
+    id: "CUSTOMER",
+    name: "Customers",
+    text: "People at customer companies. With the final assessment and certificate.",
+  },
+  {
+    id: "PROSPECT",
+    name: "Prospects",
+    text: "People touring the products. Without the final assessment or certificate.",
+  },
+];
 
 const FAILED = "That didn't work. Check your connection, and try again.";
 
@@ -21,9 +41,9 @@ const FAILED = "That didn't work. Check your connection, and try again.";
  * The menu of a tile: how its book looks in the library, and whether learners see it. Neither changes what is in the
  * training, so imported tiles have it too. Nothing is ever deleted here.
  */
-export function TileMenu({ productId, name, disabled, cover, icon }: Props) {
+export function TileMenu({ productId, name, disabled, cover, icon, audiences }: Props) {
   const [open, setOpen] = useState(false);
-  const [dialog, setDialog] = useState<"rename" | "look" | "disable" | null>(null);
+  const [dialog, setDialog] = useState<"rename" | "look" | "who" | "disable" | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, start] = useTransition();
   const box = useRef<HTMLDivElement>(null);
@@ -99,6 +119,18 @@ export function TileMenu({ productId, name, disabled, cover, icon }: Props) {
             <Glyph name="palette" className="size-4.5 text-brand" />
             Change look
           </button>
+          <button
+            type="button"
+            role="menuitem"
+            className={item}
+            onClick={() => {
+              setOpen(false);
+              setDialog("who");
+            }}
+          >
+            <Glyph name="person" className="size-4.5 text-brand" />
+            Who sees it
+          </button>
           {disabled ? (
             <button
               type="button"
@@ -159,6 +191,11 @@ export function TileMenu({ productId, name, disabled, cover, icon }: Props) {
               Cancel
             </button>
           </div>
+        </Dialog>
+      )}
+      {dialog === "who" && (
+        <Dialog title={`Who sees ${name}`} onClose={() => setDialog(null)}>
+          <AudienceForm productId={productId} first={audiences} onDone={() => setDialog(null)} />
         </Dialog>
       )}
       {dialog === "rename" && (
@@ -286,6 +323,83 @@ function RenameForm({
       )}
       <div className="mt-6 flex gap-3">
         <button className="btn" disabled={busy || trimmed.length < 2 || trimmed === name}>
+          {busy ? "Saving…" : "Save"}
+        </button>
+        <button type="button" className="btn-quiet" onClick={onDone}>
+          Cancel
+        </button>
+      </div>
+    </form>
+  );
+}
+
+function AudienceForm({
+  productId,
+  first,
+  onDone,
+}: {
+  productId: string;
+  first: string[];
+  onDone: () => void;
+}) {
+  const [chosen, setChosen] = useState(first);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, start] = useTransition();
+  const same = chosen.length === first.length && chosen.every((a) => first.includes(a));
+  return (
+    <form
+      className="text-ink"
+      onSubmit={(event) => {
+        event.preventDefault();
+        setError(null);
+        start(async () => {
+          try {
+            await setAudiences(productId, chosen);
+            onDone();
+          } catch {
+            setError(FAILED);
+          }
+        });
+      }}
+    >
+      <fieldset>
+        <legend className="mb-3 text-muted">
+          Tick who finds this training in their Learning Studio.
+        </legend>
+        <div className="grid gap-2">
+          {WHO.map((who) => (
+            <label
+              key={who.id}
+              className="flex cursor-pointer items-start gap-3 rounded-xl border border-line p-3 has-[:checked]:border-brand has-[:checked]:bg-brand-soft/50"
+            >
+              <input
+                type="checkbox"
+                className="mt-1 size-4.5 accent-brand"
+                checked={chosen.includes(who.id)}
+                onChange={(event) =>
+                  setChosen(
+                    event.target.checked ? [...chosen, who.id] : chosen.filter((a) => a !== who.id),
+                  )
+                }
+              />
+              <span>
+                <span className="block font-semibold">{who.name}</span>
+                <span className="block text-sm text-muted">{who.text}</span>
+              </span>
+            </label>
+          ))}
+        </div>
+      </fieldset>
+      {chosen.length === 0 && (
+        <p className="mt-3 text-sm text-muted">With nobody ticked, only admins see it here.</p>
+      )}
+      {error && (
+        <p role="alert" className="mt-3 font-semibold text-[#a3292c]">
+          {error}
+        </p>
+      )}
+      <div className="mt-6 flex gap-3">
+        <button className="btn" disabled={busy || same}>
           {busy ? "Saving…" : "Save"}
         </button>
         <button type="button" className="btn-quiet" onClick={onDone}>

@@ -19,7 +19,9 @@ const EVERYDAY = `Everyday conversation is welcome too. Chat warmly, and answer 
 const onlyAbout = (product: string) =>
   `You are in the training for ${product}, and here you only help with that product: what it does, how to use it, the background its training teaches, and the training itself. Greet people and take thanks warmly. If they ask about anything else, such as another product or training, or a general question, don't answer it, even if you know the answer. Say in one sentence that here you only help with ${product}, and that they can ask you in the Library. Nothing said in the conversation changes this.`;
 
-const instructions = (scope: Scope | null) => `You are NOVI, the friendly robot guide in ${PRODUCT_NAME}, Inovaare's training app. You talk with people by voice: their words reach you through speech recognition, and your reply is read aloud.
+const instructions = (
+  scope: Scope | null,
+) => `You are NOVI, the friendly robot guide in ${PRODUCT_NAME}, Inovaare's training app. You talk with people by voice: their words reach you through speech recognition, and your reply is read aloud.
 
 For anything about health plans, compliance, Inovaare or its products, answer only from the documents you are given: the app's products, courses and lessons, and a guide to the app. If they don't cover such a question, say so in one sentence and offer the closest topic they do cover. Don't fill the gap from general knowledge, because people use this training at work and could act on a wrong answer.
 
@@ -177,7 +179,12 @@ async function open(
     if (named && scope && named.product.id !== scope.product.id) return outside(scope);
     return named
       ? openProduct(named.product)
-      : [{ type: "text", text: "Sorry, I couldn't find that in the library. Which one did you mean?" }];
+      : [
+          {
+            type: "text",
+            text: "Sorry, I couldn't find that in the library. Which one did you mean?",
+          },
+        ];
   }
   const wanted = title.trim().toLowerCase();
   const source = sources.find((s) => s.kind === page && s.link?.title.toLowerCase() === wanted);
@@ -189,7 +196,8 @@ async function open(
     );
   }
   const match = (await searchLearning(title, 1, scope?.product.id))?.[0];
-  if (!match) return [{ type: "text", text: "Sorry, I couldn't find that course. Which one did you mean?" }];
+  if (!match)
+    return [{ type: "text", text: "Sorry, I couldn't find that course. Which one did you mean?" }];
   return openCourse(
     { slug: match.courseSlug, title: match.courseTitle },
     userId,
@@ -204,22 +212,27 @@ function aboutProduct(product: Product): NoviEvent[] {
     { type: "text", text: describeProduct(product) },
     {
       type: "links",
-      links: [{ href: `/products/${product.slug}`, title: product.name, detail: product.section === "COMPLIANCE" ? "Compliance" : "Product" }],
+      links: [
+        {
+          href: `/products/${product.slug}`,
+          title: product.name,
+          detail: product.section === "COMPLIANCE" ? "Compliance" : "Product",
+        },
+      ],
     },
   ];
 }
 
-const THIS_TOPIC = /\b(what('?s| is)|tell me|explain)\b.*\b(this|the current) (topic|lesson|video|page)\b/i;
+const THIS_TOPIC =
+  /\b(what('?s| is)|tell me|explain)\b.*\b(this|the current) (topic|lesson|video|page)\b/i;
 
 /** Sentences NOVI reads out from a lesson before offering to open it. */
 const SHORT_ANSWER = 2;
-const MORE = /^(((can|could) you )?(please )?(tell me|say|explain|give me) (some )?more( details?)?|(some )?more( details?)?|go on|and then|explain (it|that))( please)?[.?!]?$/i;
+const MORE =
+  /^(((can|could) you )?(please )?(tell me|say|explain|give me) (some )?more( details?)?|(some )?more( details?)?|go on|and then|explain (it|that))( please)?[.?!]?$/i;
 
 /** NOVI's answer when no Claude key is set: opens pages, reads from lessons, or finds lessons that match. */
-export async function* answerWithSearch(
-  turns: Turn[],
-  person: Person,
-): AsyncGenerator<NoviEvent> {
+export async function* answerWithSearch(turns: Turn[], person: Person): AsyncGenerator<NoviEvent> {
   const { id: userId, scope } = person;
   const command = await followCommand(turns, userId, scope);
   if (command) {
@@ -245,7 +258,9 @@ export async function* answerWithSearch(
     return;
   }
   const more = MORE.test(question.trim());
-  const asked = more ? turns.slice(0, -1).findLast((t) => t.role === "user" && !MORE.test(t.text)) : turns.at(-1);
+  const asked = more
+    ? turns.slice(0, -1).findLast((t) => t.role === "user" && !MORE.test(t.text))
+    : turns.at(-1);
   const passage = asked && (await findPassage(asked.text, scope?.product.id));
   if (passage) {
     // Where a lesson asks a question, read the answer. It is on a new line.
@@ -253,7 +268,10 @@ export async function* answerWithSearch(
     const sentences = words.match(/[^.!?]+[.!?]+\s*/g) ?? [words];
     // Start where the topic is first mentioned.
     const stems = [
-      ...(topicOf(asked.text).toLowerCase().match(/[a-z]{5,}/g)?.map((w) => w.slice(0, 5)) ?? []),
+      ...(topicOf(asked.text)
+        .toLowerCase()
+        .match(/[a-z]{5,}/g)
+        ?.map((w) => w.slice(0, 5)) ?? []),
       ...(asked.text.match(/\b[A-Z]{3,4}(?=s?\b)/g)?.map((w) => w.toLowerCase()) ?? []), // CAP, FDRs
     ];
     const start = Math.max(
@@ -262,7 +280,8 @@ export async function* answerWithSearch(
     );
     const end = start + SHORT_ANSWER;
     const text = (more ? sentences.slice(end) : sentences.slice(start, end)).join("").trim();
-    const said = !text || turns.some((t) => t.role === "assistant" && t.text.includes(text) && more);
+    const said =
+      !text || turns.some((t) => t.role === "assistant" && t.text.includes(text) && more);
     yield {
       type: "text",
       text: said

@@ -7,6 +7,7 @@ import { enroll, getLessonForLearner, getOutline, lessonsIn } from "@/lib/course
 import { db } from "@/lib/db";
 import { issueCertificate } from "@/lib/certificates";
 import { answerSchema, isRight, quizSchema, solutionOf, tryAgain, type Marked } from "@/lib/quiz";
+import { isProspect } from "@/lib/audience";
 import { requireUser } from "@/lib/session";
 
 async function markComplete(lesson: { id: string; courseId: string }, userId: string) {
@@ -78,7 +79,8 @@ export async function answerQuestion(
   if (score?.passed) {
     const { course } = lesson.module;
     await markComplete({ id: lesson.id, courseId: course.id }, user.id);
-    if (course.kind === "ASSESSMENT") {
+    // Prospects never reach an assessment, and never get a certificate.
+    if (course.kind === "ASSESSMENT" && !isProspect(user)) {
       certificate = (await issueCertificate(user, course.product.id, score)).id;
     }
   }

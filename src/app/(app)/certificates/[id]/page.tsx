@@ -4,13 +4,13 @@ import { notFound } from "next/navigation";
 import { Certificate } from "@/components/certificate/certificate";
 import { PageBody } from "@/components/page-body";
 import { getCertificate, toData } from "@/lib/certificates";
-import { requireUser } from "@/lib/session";
+import { requireLearner } from "@/lib/session";
 
 export const metadata: Metadata = { title: "Certificate" };
 
 /** A certificate, for the learner who earned it, to look at and download. Admins can open everyone's. */
 export default async function CertificatePage({ params }: PageProps<"/certificates/[id]">) {
-  const user = await requireUser();
+  const user = await requireLearner();
   const { id } = await params;
   const certificate = await getCertificate(id, user);
   if (!certificate) notFound();

@@ -1,26 +1,35 @@
 import "server-only";
+import { getAudience, productsFor } from "./audience";
 import { courseCard } from "./courses";
 import { db } from "./db";
 
 const byOrder = { order: "asc" } as const;
 
-const withCourses = {
-  courses: { where: { published: true }, orderBy: byOrder, include: courseCard },
-} as const;
+/** The courses of a training that the viewer can take: prospects never get its final assessment. */
+const withCourses = async () => {
+  const prospect = (await getAudience()) === "PROSPECT";
+  return {
+    courses: {
+      where: { published: true, ...(prospect ? { kind: { not: "ASSESSMENT" as const } } : {}) },
+      orderBy: byOrder,
+      include: courseCard,
+    },
+  } as const;
+};
 
-/** Every compliance training and then every product in the library, with its published courses. */
-export function listProducts() {
+/** Every compliance training and then every product in the viewer's library, with the courses they can take. */
+export async function listProducts() {
   return db.product.findMany({
-    where: { hidden: false, disabled: false },
+    where: productsFor(await getAudience()),
     orderBy: [{ section: "asc" }, byOrder],
-    include: withCourses,
+    include: await withCourses(),
   });
 }
 
-export function getProduct(slug: string) {
+export async function getProduct(slug: string) {
   return db.product.findUnique({
-    where: { slug, hidden: false, disabled: false },
-    include: withCourses,
+    where: { slug, ...productsFor(await getAudience()) },
+    include: await withCourses(),
   });
 }
 

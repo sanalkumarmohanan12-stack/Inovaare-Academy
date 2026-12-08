@@ -7,8 +7,10 @@ import { NewTile } from "@/components/admin/new-tile";
 import { TileMenu } from "@/components/admin/tile-menu";
 import { Glyph } from "@/components/admin/ui";
 import { libraryIcon, SubjectIcon } from "@/components/subject-icon";
+import { AUDIENCE_IDS, AUDIENCES } from "@/lib/audience";
 import { coverOf } from "@/lib/covers";
 import { requireAdmin } from "@/lib/session";
+import { emailReady } from "@/lib/email";
 import { claudeSignInMissing, getConnections } from "@/lib/studio/connections";
 import { checkAccount } from "@/lib/studio/heygen";
 import { listTiles, type Tile } from "@/lib/studio/training";
@@ -55,6 +57,13 @@ export default async function AdminPage() {
           ? "Not signed in: run `ant auth login` on the server"
           : "Not connected: add ANTHROPIC_API_KEY, or sign in with ant",
     },
+    {
+      name: "Email",
+      on: emailReady(),
+      text: emailReady()
+        ? "Sends invitations to customers and prospects"
+        : "Not set up: invitations are copied or opened in Outlook",
+    },
   ];
 
   return (
@@ -62,7 +71,13 @@ export default async function AdminPage() {
       <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-3 px-4 pt-4 sm:px-8 xl:px-10">
         <div>
           <h1 className="text-2xl font-bold">Create a training</h1>
-          <p className="text-muted">Choose a tile to work on it, or add a new one.</p>
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+            <p className="text-muted">Choose a tile to work on it, or add a new one.</p>
+            <Link href="/admin/people" className="btn gap-2">
+              <Glyph name="person" className="size-4.5" />
+              Customers &amp; prospects
+            </Link>
+          </div>
           <ul aria-label="Tile colors" className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm">
             {[
               ["#1d8a4b", "Published"],
@@ -167,6 +182,15 @@ export default async function AdminPage() {
                           )}
                           {status(tile)}
                         </p>
+                        <p className="flex w-full items-center gap-1 text-xs text-white/80">
+                          <Glyph name="person" className="size-3.5 shrink-0" />
+                          <span className="sr-only">Seen by:</span>
+                          {tile.audiences.length
+                            ? AUDIENCE_IDS.filter((a) => tile.audiences.includes(a))
+                                .map((a) => AUDIENCES[a].name)
+                                .join(" · ")
+                            : "Only admins"}
+                        </p>
                         {tile.kind !== "protected" && (
                           // The whole tile opens the editor. This shows that it does.
                           <span aria-hidden="true" className={styles.edit}>
@@ -182,6 +206,7 @@ export default async function AdminPage() {
                       disabled={tile.disabled}
                       cover={(covers.get(tile.id) ?? coverOf(tile.cover, 0)).id}
                       icon={libraryIcon(tile.slug, tile.icon).id}
+                      audiences={tile.audiences}
                     />
                   </li>
                 ))}

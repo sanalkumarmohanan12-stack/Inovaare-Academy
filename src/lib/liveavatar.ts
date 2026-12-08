@@ -22,12 +22,8 @@ const configSchema = z
     LIVEAVATAR_SANDBOX: optional(z.enum(["true", "false"]).default("true")),
     LIVEAVATAR_AVATAR_ID: optional(z.uuid().optional()),
     LIVEAVATAR_VOICE_ID: optional(z.uuid().optional()),
-    LIVEAVATAR_MAX_SESSION_SECONDS: optional(
-      z.coerce.number().int().positive().default(900),
-    ),
-    LIVEAVATAR_MAX_SESSIONS_PER_DAY: optional(
-      z.coerce.number().int().positive().default(20),
-    ),
+    LIVEAVATAR_MAX_SESSION_SECONDS: optional(z.coerce.number().int().positive().default(900)),
+    LIVEAVATAR_MAX_SESSIONS_PER_DAY: optional(z.coerce.number().int().positive().default(20)),
   })
   .transform((env) => ({
     apiKey: env.LIVEAVATAR_API_KEY,
@@ -68,9 +64,7 @@ async function post<T extends z.ZodType>(
     signal: AbortSignal.timeout(15_000),
   });
   if (!response.ok) {
-    throw new Error(
-      `LiveAvatar ${path} returned ${response.status}: ${await response.text()}`,
-    );
+    throw new Error(`LiveAvatar ${path} returned ${response.status}: ${await response.text()}`);
   }
   const envelope = z.object({ data: z.unknown() }).parse(await response.json());
   return data.parse(envelope.data);
@@ -130,14 +124,9 @@ async function ensureContext(config: LiveAvatarConfig, lesson: LearnerLesson) {
 }
 
 /** Creates a short-lived token the browser uses to join a live session for this lesson. */
-export async function createSessionToken(
-  config: LiveAvatarConfig,
-  lesson: LearnerLesson,
-) {
+export async function createSessionToken(config: LiveAvatarConfig, lesson: LearnerLesson) {
   const { instructor } = lesson.module.course;
-  const avatarId = config.sandbox
-    ? SANDBOX_AVATAR_ID
-    : (instructor.avatarId ?? config.avatarId);
+  const avatarId = config.sandbox ? SANDBOX_AVATAR_ID : (instructor.avatarId ?? config.avatarId);
   if (!avatarId) {
     throw new Error(
       "No avatar: set LIVEAVATAR_AVATAR_ID, or avatarId on the instructor, when sandbox is off.",

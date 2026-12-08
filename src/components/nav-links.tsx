@@ -11,9 +11,13 @@ const links = [
 
 const admin = { href: "/admin", label: "Admin", pages: /^\/admin/ };
 
-export function NavLinks({ isAdmin }: { isAdmin: boolean }) {
+/** Prospects only tour the products. */
+const tour = [{ href: "/welcome", label: "Products", pages: /^\/(welcome|products|courses)/ }];
+
+export function NavLinks({ isAdmin, prospect = false }: { isAdmin: boolean; prospect?: boolean }) {
   const path = usePathname();
-  return (isAdmin ? [...links, admin] : links).map(({ href, label, pages }) => (
+  const shown = prospect ? tour : isAdmin ? [...links, admin] : links;
+  return shown.map(({ href, label, pages }) => (
     <Link
       key={href}
       href={href}
