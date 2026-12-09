@@ -141,7 +141,10 @@ export function TopicEditor(props: Props) {
       </div>
 
       {topic.check.length > 0 && (
-        <details open className="mt-3 rounded-xl border border-[#e3c878] bg-[#fff8e3] px-4 py-3">
+        <details
+          open
+          className="mt-3 rounded-xl border border-[#e3c878]/50 bg-[#e3c878]/15 px-4 py-3"
+        >
           <summary className="cursor-pointer font-bold">
             Check these facts before you publish ({topic.check.length})
           </summary>
@@ -246,7 +249,7 @@ export function TopicEditor(props: Props) {
                 onClick={() => add(type)}
                 className="flex cursor-pointer items-center gap-3 rounded-2xl border border-line bg-surface p-3 text-left leading-snug shadow-[0_2px_6px_rgb(13_23_48/0.07)] hover:border-brand disabled:cursor-default disabled:opacity-50"
               >
-                <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-brand-soft text-brand">
+                <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-brand-soft text-accent">
                   <Glyph name={TYPES[type].glyph} className="size-6" />
                 </span>
                 <span>

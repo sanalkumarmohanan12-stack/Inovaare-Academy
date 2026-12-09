@@ -23,6 +23,14 @@ export function withPlan(
       ].slice(0, 30),
     };
   }
+  if (output?.for === "guideflow") {
+    // The walkthrough subsections come last, as learners see them.
+    if (draft.sections.some((s) => s.id === output.section.id)) return draft;
+    return {
+      ...draft,
+      sections: [...draft.sections, output.section].slice(0, 30),
+    };
+  }
   if (output?.for === "assessment") {
     const questions = output.questions.flatMap((q) => (q.type === "question" ? [q] : []));
     const known = draft.assessment?.questions ?? [];

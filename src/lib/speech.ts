@@ -28,7 +28,7 @@ export const canListen = () => recognitionClass() !== undefined;
 export type Heard = {
   text: string;
   problem: "blocked" | "no-microphone" | "offline" | null;
-  /** Someone said "Hey NOVI". `text` is what they said after it, if anything. */
+  /** Someone said "Hey Ally" or "Hey Apex". `text` is what they said after it, if anything. */
   called?: boolean;
 };
 
@@ -41,7 +41,7 @@ type ListenOptions = {
   onWords: (text: string) => void;
   /** Course and lesson titles. Words that sound like these are more likely to be what was said. */
   vocabulary: string[];
-  /** If given, ignores everything until someone says "Hey NOVI", then calls this. */
+  /** If given, ignores everything until someone says "Hey Ally", then calls this. */
   onCalled?: () => void;
 };
 
@@ -124,7 +124,7 @@ export function listen({ signal, onStart, onWords, vocabulary, onCalled }: Liste
 }
 
 /**
- * Keeps the microphone on until someone says "Hey NOVI", and returns what they said after it. Browsers
+ * Keeps the microphone on until someone says "Hey Ally" or "Hey Apex", and returns what they said after it. Browsers
  * stop listening every minute or so, so this starts again each time. It rests while the tab is hidden.
  */
 export async function waitForName(
@@ -185,7 +185,7 @@ function likeliest(guesses: string[], known: Set<string>) {
  * "Inovare" and "Innovair" with a long "aaa", just like "Inovaare", so this ends in a real word.
  */
 const speakable = (text: string) =>
-  text.replace(/Inovaare/gi, "Innov air").replace(/NOVI/g, "Novi");
+  text.replace(/Inovaare/gi, "Innov air").replace(/\bApex\b/g, "Ay-pex");
 
 /** Speaks sentences one after another, so a reply can start before all of it has arrived. */
 export function createSpeaker(signal: AbortSignal, onStart: () => void, rate = 1) {

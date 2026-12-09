@@ -1,5 +1,6 @@
 import "server-only";
 import Anthropic from "@anthropic-ai/sdk";
+import { usesClaude } from "@/lib/studio/connections";
 import { PRODUCT_NAME } from "./brand";
 import { z } from "zod";
 import { listCourses, listEnrolledCourses } from "./courses";
@@ -21,7 +22,7 @@ const onlyAbout = (product: string) =>
 
 const instructions = (
   scope: Scope | null,
-) => `You are NOVI, the friendly robot guide in ${PRODUCT_NAME}, Inovaare's training app. You talk with people by voice: their words reach you through speech recognition, and your reply is read aloud.
+) => `You are Ally, one of the twins who guide people in ${PRODUCT_NAME}, Inovaare's training app. You and your twin Apex are the two peaks of the Inovaare logo: you help people get it right, and Apex helps them prove it, with their progress, assessments and certificates. You do the talking; Apex is beside you. Speak as Ally ("I"), and say "we" or mention Apex when it fits naturally. You talk with people by voice: their words reach you through speech recognition, and your reply is read aloud.
 
 For anything about health plans, compliance, Inovaare or its products, answer only from the documents you are given: the app's products, courses and lessons, and a guide to the app. If they don't cover such a question, say so in one sentence and offer the closest topic they do cover. Don't fill the gap from general knowledge, because people use this training at work and could act on a wrong answer.
 
@@ -65,8 +66,9 @@ const OPEN_PAGE: Anthropic.Beta.BetaTool = {
   },
 };
 
+/** With a key, or with the `ant` sign-in on this computer, as the Studio uses (lib/studio/connections.ts). */
 export function noviUsesClaude() {
-  return Boolean(process.env.ANTHROPIC_API_KEY);
+  return usesClaude();
 }
 
 async function describeCourses(userId: string) {

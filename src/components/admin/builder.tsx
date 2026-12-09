@@ -17,6 +17,7 @@ import type { Connections } from "@/lib/studio/connections";
 import {
   ASSESSMENT,
   ASSESSMENT_ID,
+  GUIDEFLOW_JOB,
   PASS_MARK,
   PRACTICE,
   PRESENTERS,
@@ -43,6 +44,7 @@ import tree from "../topics.module.css";
 import { AssessmentPanel, CertificatePanel, countOf, PracticePanel } from "./assessment-panels";
 import { AutopilotPanel } from "./autopilot-panel";
 import { PROMPT_TEMPLATE } from "./build-with-claude";
+import { GuideflowImport } from "./guideflow-import";
 import { TopicEditor } from "./topic-editor";
 import { Dialog, Field, Glyph, IconButton, moved } from "./ui";
 import { useTraining, type Saved } from "./use-training";
@@ -286,6 +288,28 @@ export function Builder(props: Props) {
   const sections = draft.sections.filter((s) => !s.walkthrough);
   const walkthrough = draft.sections.filter((s) => s.walkthrough);
 
+  /**
+   * Where the attachment area for a Guideflow export is when there are no walkthrough subsections yet: in a section that
+   * the author named "Product Walkthrough" by hand, if there is one, as that is where they look for it.
+   */
+  const namedWalkthrough =
+    walkthrough.length === 0
+      ? sections.find((s) => s.title.trim().toLowerCase() === WALKTHROUGH.toLowerCase())
+      : undefined;
+
+  /** A subsection of the Product Walkthrough from a Guideflow export. */
+  const guideflow = (
+    <GuideflowImport
+      trainingId={id}
+      claude={connections.claude}
+      freeVoice={draft.presenter === "ava"}
+      plan={state.plans.find((p) => p.topicId === GUIDEFLOW_JOB)}
+      save={flush}
+      refresh={reload}
+      onDismiss={dismiss}
+    />
+  );
+
   /** The name of a section or subsection, to write in place. */
   const nameOf = (section: DraftSection) => {
     const what = section.walkthrough ? "subsection" : "section";
@@ -334,8 +358,9 @@ export function Builder(props: Props) {
 
   /** The topics of a section. In a walkthrough subsection, each group of topics has its name above it. */
   const topicList = (section: DraftSection) => {
+    // The knowledge check has its own row below the topics.
     const groups = section.walkthrough
-      ? groupsOf(section)
+      ? groupsOf({ ...section, practice: undefined })
       : [{ id: section.id, title: "", topics: section.topics }];
     const named = groups.length > 1 || groups.some((g) => g.title !== section.title.trim());
     return (
@@ -356,12 +381,13 @@ export function Builder(props: Props) {
           <button
             type="button"
             onClick={() => addTopic(section.id)}
-            className="flex min-h-9 cursor-pointer items-center gap-1.5 rounded-lg px-2 font-semibold text-brand hover:bg-brand-soft"
+            className="flex min-h-9 cursor-pointer items-center gap-1.5 rounded-lg px-2 font-semibold text-accent hover:bg-brand-soft"
           >
             <Glyph name="plus" className="size-4" />
             Add a topic
           </button>
         </li>
+        {section === namedWalkthrough && <li>{guideflow}</li>}
         <li>
           {extraRow({
             id: checkView(section.id),
@@ -388,11 +414,11 @@ export function Builder(props: Props) {
       onClick={() => show(row.id)}
       className={`${tree.topic} flex min-h-9 w-full cursor-pointer items-center gap-2 rounded-lg px-2 py-2 text-left leading-snug`}
     >
-      <Glyph name={row.glyph} className="size-4.5 shrink-0 text-brand" />
+      <Glyph name={row.glyph} className="size-4.5 shrink-0 text-accent" />
       <span className="min-w-0 flex-1 aria-[current]:font-semibold">{row.title}</span>
       {row.all !== undefined && (
         <span
-          className={`shrink-0 text-[0.8125rem] tabular-nums ${row.open ? "font-semibold text-[#a3292c]" : "text-muted"}`}
+          className={`shrink-0 text-[0.8125rem] tabular-nums ${row.open ? "font-semibold text-danger" : "text-muted"}`}
         >
           {row.all === 0
             ? "None"
@@ -451,7 +477,7 @@ export function Builder(props: Props) {
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 pt-3 sm:px-5">
         <Link
           href="/admin"
-          className="inline-flex min-h-11 items-center gap-1 font-semibold text-brand"
+          className="inline-flex min-h-11 items-center gap-1 font-semibold text-accent"
         >
           <Glyph name="back" className="size-4.5" />
           All trainings
@@ -465,7 +491,7 @@ export function Builder(props: Props) {
         <p role="status" className="text-sm text-muted sm:ml-auto">
           {state.left > 0 && (
             <>
-              <strong className="text-brand">Making {state.left}…</strong>{" "}
+              <strong className="text-accent">Making {state.left}…</strong>{" "}
               <button
                 type="button"
                 className="cursor-pointer font-semibold underline"
@@ -502,7 +528,7 @@ export function Builder(props: Props) {
       {(saved === "conflict" || saved === "failed" || message) && (
         <div
           role="alert"
-          className="mx-4 mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border border-[#eab3b3] bg-[#fdf0f0] px-4 py-2 sm:mx-5"
+          className="mx-4 mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border border-[#ff8a85]/40 bg-[#ff8a85]/12 px-4 py-2 sm:mx-5"
         >
           <p className="mr-auto">
             {saved === "conflict"
@@ -538,7 +564,7 @@ export function Builder(props: Props) {
         {draft.sections.length > 0 && (
           <nav
             aria-label="Sections and topics"
-            className={`${tree.panel} shrink-0 overflow-y-auto px-2 pt-3 pb-5 max-lg:mt-3 max-lg:max-h-[45dvh] lg:w-84 [&_:focus-visible]:-outline-offset-2`}
+            className={`${tree.panel} night shrink-0 overflow-y-auto px-2 pt-3 pb-5 max-lg:mt-3 max-lg:max-h-[45dvh] lg:w-84 [&_:focus-visible]:-outline-offset-2`}
           >
             <ol className="space-y-4 text-sm">
               {sections.map((section, i) => (
@@ -617,12 +643,13 @@ export function Builder(props: Props) {
                       <button
                         type="button"
                         onClick={() => addSection(true)}
-                        className="flex min-h-9 cursor-pointer items-center gap-1.5 rounded-lg px-2 font-semibold text-brand hover:bg-brand-soft"
+                        className="flex min-h-9 cursor-pointer items-center gap-1.5 rounded-lg px-2 font-semibold text-accent hover:bg-brand-soft"
                       >
                         <Glyph name="plus" className="size-4" />
                         Add a subsection
                       </button>
                     </li>
+                    <li>{guideflow}</li>
                   </ol>
                 </li>
               )}
@@ -644,6 +671,9 @@ export function Builder(props: Props) {
                 <Glyph name="plus" className="size-4.5" />
                 Add a {WALKTHROUGH}
               </button>
+            )}
+            {walkthrough.length === 0 && !namedWalkthrough && (
+              <div className="mt-1">{guideflow}</div>
             )}
             <div className="mt-5 space-y-1 border-t border-line pt-4 text-sm">
               {extraRow({
@@ -761,6 +791,7 @@ export function Builder(props: Props) {
               onDismiss={dismiss}
               // Not `onHand={addSection}`: the click would arrive as `walkthrough`, and no save would work.
               onHand={() => addSection()}
+              attach={guideflow}
             />
           )}
         </div>
@@ -836,7 +867,7 @@ function TopicMark({ topic, state }: { topic: DraftTopic; state: TrainingState }
   const done = topic.steps.filter((s) => !unfinished(s) && state.steps[s.id]?.state === "ready");
   if (done.length === topic.steps.length) {
     return (
-      <span role="img" aria-label="Done" className="pr-2 text-[#2c8a59]">
+      <span role="img" aria-label="Done" className="pr-2 text-[#6fe0a0]">
         ✓
       </span>
     );
@@ -860,11 +891,14 @@ type StartProps = {
   building: boolean;
   onDismiss: (planId: string) => void;
   onHand: () => void;
+  /** The attachment area for a Guideflow walkthrough. */
+  attach: React.ReactNode;
 };
 
 /** The first thing in a new training. */
 function Start(props: StartProps) {
-  const { name, claude, plan, onAsk, onBuild, freeVideos, building, onDismiss, onHand } = props;
+  const { name, claude, plan, onAsk, onBuild, freeVideos, building, onDismiss, onHand, attach } =
+    props;
   const [about, setAbout] = useState("");
   const [videos, setVideos] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -887,7 +921,7 @@ function Start(props: StartProps) {
           {!about.trim() && (
             <button
               type="button"
-              className="mt-1 cursor-pointer text-sm font-semibold text-brand hover:underline"
+              className="mt-1 cursor-pointer text-sm font-semibold text-accent hover:underline"
               onClick={() => setAbout(PROMPT_TEMPLATE)}
             >
               Start from a template
@@ -955,7 +989,7 @@ function Start(props: StartProps) {
               "Look at the preview, and publish it when you are happy.",
             ].map((text, i) => (
               <li key={text} className="flex gap-3">
-                <span className="grid size-7 shrink-0 place-items-center rounded-full bg-brand-soft font-bold text-brand">
+                <span className="grid size-7 shrink-0 place-items-center rounded-full bg-brand-soft font-bold text-accent">
                   {i + 1}
                 </span>
                 {text}
@@ -970,6 +1004,13 @@ function Start(props: StartProps) {
           </p>
         </>
       )}
+      <div className="mt-7 border-t border-line pt-5">
+        <h3 className="font-bold">Or start from a product walkthrough</h3>
+        <p className="mt-1 text-sm text-muted">
+          A walkthrough recorded with Guideflow becomes a subsection of the {WALKTHROUGH}.
+        </p>
+        <div className="mt-2 max-w-sm">{attach}</div>
+      </div>
     </div>
   );
 }
@@ -1040,7 +1081,7 @@ function PublishDialog(props: PublishProps) {
                 <button
                   type="button"
                   onClick={() => onShow(topicId, stepId)}
-                  className="w-full cursor-pointer rounded-lg px-3 py-1.5 text-left font-semibold text-brand hover:bg-brand-soft"
+                  className="w-full cursor-pointer rounded-lg px-3 py-1.5 text-left font-semibold text-accent hover:bg-brand-soft"
                 >
                   {text}
                 </button>
@@ -1083,7 +1124,7 @@ function PublishDialog(props: PublishProps) {
         </p>
       )}
       {unchecked > 0 && (
-        <p className="mt-3 rounded-xl bg-[#fff8e3] px-4 py-2">
+        <p className="mt-3 rounded-xl bg-[#e3c878]/15 px-4 py-2">
           <strong>{unchecked} facts from Claude aren&apos;t checked yet.</strong> You find them at
           the top of the topics.
         </p>

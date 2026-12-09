@@ -1,20 +1,33 @@
 @import "tailwindcss";
 
-/* The app's colours: light glass around light pages, and dark panels for the training. The logo keeps Inovaare's red. */
+/*
+ * The app's colours: blue and light together, as on the sign-in page, where a light card sits on
+ * night blue. The frame (the top bar, the library, the topics, the player) is night blue; the pages
+ * people work in are light. The logo's red is for the main buttons.
+ */
 @theme {
-  --color-canvas: #edf1f8;
+  --color-canvas: #eef3fc;
   --color-surface: #ffffff;
   --color-ink: #0d1730;
   --color-muted: #51607a;
-  --color-line: #d0d9e8;
-  --color-field: #74839b;
-  --color-brand: #1b45b4;
-  --color-brand-strong: #12307f;
-  --color-brand-soft: #e2eafb;
-  --color-night: #091230; /* the darkest blue */
-  --color-stage: #0c2169; /* dark panels, and half of the sign-in page */
-  --color-glow: #4cd7f6; /* highlights on dark backgrounds only */
-  --color-danger: #b42323;
+  --color-line: #d3ddef;
+  --color-field: #8d9bb4;
+  --color-brand: #2f66e0; /* filled things with white text: chips, avatars, bars */
+  --color-brand-strong: #1b45b4;
+  --color-brand-soft: #e4ecfc;
+  --color-accent: #1f56d6; /* links and highlighted words */
+  --color-brand-ink: #1b45b4; /* blue words on the few white things */
+  --color-meter: #2f66e0; /* progress */
+  --color-focus: #2f66e0;
+  --color-field-bg: #ffffff;
+  --color-night: #071338; /* the darkest blue */
+  --color-navy: #0b1f5c; /* the night-blue frame */
+  --color-stage: #0c2169; /* dark panels */
+  --color-glow: #4cd7f6; /* light on night blue */
+  --color-danger: #b4232b;
+  --color-danger-strong: #d92a2e;
+  --color-red: #e3262e; /* the logo's red, for the main buttons */
+  --color-red-strong: #c81d26;
 }
 
 @theme inline {
@@ -25,22 +38,43 @@
   body {
     @apply bg-canvas text-ink;
   }
+  /* Night blue: everything inside takes the colours for a dark background. */
+  .night {
+    --color-canvas: #0b1f5c;
+    --color-surface: #15307d;
+    --color-ink: #ffffff;
+    --color-muted: #c3cdee;
+    --color-line: rgb(255 255 255 / 0.16);
+    --color-field: rgb(255 255 255 / 0.32);
+    --color-brand-strong: #ffffff;
+    --color-brand-soft: rgb(255 255 255 / 0.1);
+    --color-accent: #8fe9ff;
+    --color-meter: #4cd7f6;
+    --color-focus: #4cd7f6;
+    --color-field-bg: rgb(7 19 56 / 0.5);
+    --color-danger: #ff8a85;
+    color: var(--color-ink);
+    color-scheme: dark;
+  }
   h1,
   h2,
   h3 {
     @apply text-balance;
   }
   :focus-visible {
-    @apply outline-2 outline-offset-2 outline-brand;
+    @apply outline-2 outline-offset-2 outline-focus;
   }
 }
 
 @layer components {
   .btn {
-    @apply inline-flex min-h-11 cursor-pointer items-center justify-center rounded-lg bg-brand px-5 font-semibold text-white transition-colors hover:bg-brand-strong disabled:cursor-not-allowed disabled:opacity-50;
+    @apply inline-flex min-h-11 cursor-pointer items-center justify-center rounded-lg bg-red px-5 font-semibold text-white transition-colors hover:bg-red-strong disabled:cursor-not-allowed disabled:opacity-50;
   }
   .btn-quiet {
-    @apply inline-flex min-h-11 cursor-pointer items-center justify-center rounded-lg border border-line bg-surface px-5 font-semibold text-ink transition-colors hover:border-brand hover:text-brand disabled:cursor-not-allowed disabled:opacity-50;
+    @apply inline-flex min-h-11 cursor-pointer items-center justify-center rounded-lg border border-line bg-surface px-5 font-semibold text-ink transition-colors hover:border-accent hover:text-accent disabled:cursor-not-allowed disabled:opacity-50;
+  }
+  .night .btn-quiet {
+    @apply bg-brand-soft;
   }
   .progress {
     @apply block h-2 w-full appearance-none overflow-hidden rounded-full border-0 bg-line;
@@ -49,13 +83,13 @@
     @apply bg-line;
   }
   .progress::-webkit-progress-value {
-    @apply rounded-full bg-brand;
+    @apply rounded-full bg-meter;
   }
   .progress::-moz-progress-bar {
-    @apply rounded-full bg-brand;
+    @apply rounded-full bg-meter;
   }
   .field {
-    @apply min-h-11 w-full rounded-lg border border-field bg-surface px-3 text-ink placeholder:text-muted;
+    @apply min-h-11 w-full rounded-lg border border-field bg-field-bg px-3 text-ink placeholder:text-muted focus:border-focus;
   }
 }
 

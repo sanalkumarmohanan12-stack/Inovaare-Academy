@@ -23,7 +23,7 @@ export function AuthTabs() {
           href={`/${segment}`}
           replace
           aria-current={current === segment ? "page" : undefined}
-          className="flex min-h-10 items-center justify-center rounded-lg font-semibold text-muted transition-all hover:text-brand-strong aria-[current=page]:bg-surface aria-[current=page]:text-brand-strong aria-[current=page]:shadow-[0_1px_3px_rgb(16_34_94/0.14)]"
+          className="flex min-h-10 items-center justify-center rounded-lg font-semibold text-muted transition-all hover:text-white aria-[current=page]:bg-surface aria-[current=page]:text-white aria-[current=page]:shadow-[0_1px_3px_rgb(16_34_94/0.14)]"
         >
           {label}
         </Link>

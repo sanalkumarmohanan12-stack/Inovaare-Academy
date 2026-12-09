@@ -68,7 +68,7 @@ export function IconButton({ name, label, onClick, disabled, danger }: IconButto
       title={label}
       disabled={disabled}
       onClick={onClick}
-      className={`grid size-9 cursor-pointer place-items-center rounded-lg text-muted hover:bg-brand-soft disabled:cursor-default disabled:opacity-30 ${danger ? "hover:text-danger" : "hover:text-brand"}`}
+      className={`grid size-9 cursor-pointer place-items-center rounded-lg text-muted hover:bg-brand-soft disabled:cursor-default disabled:opacity-30 ${danger ? "hover:text-danger" : "hover:text-accent"}`}
     >
       <Glyph name={name} className="size-4.5" />
     </button>

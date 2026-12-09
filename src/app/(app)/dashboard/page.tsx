@@ -13,7 +13,7 @@ const SECTIONS = { COMPLIANCE: "Compliance", PRODUCT: "Product" } as const;
 /** The colors of each status. */
 const LOOK: Record<Status, { chip: string; bar: string; dot: string }> = {
   completed: { chip: "bg-[#e0f4e8] text-[#17613a]", bar: "bg-[#2c8a59]", dot: "bg-[#2c8a59]" },
-  progress: { chip: "bg-brand-soft text-brand", bar: "bg-brand", dot: "bg-brand" },
+  progress: { chip: "bg-brand-soft text-accent", bar: "bg-brand", dot: "bg-brand" },
   new: { chip: "bg-line/70 text-ink", bar: "bg-line", dot: "bg-field" },
 };
 
@@ -197,12 +197,12 @@ function Row({ training: t }: { training: Learning }) {
   return (
     <li className="flex flex-col gap-4 border-b border-line p-4 last:border-b-0 sm:flex-row sm:items-center sm:px-5">
       <div className="flex min-w-0 flex-1 items-center gap-4">
-        <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-brand-soft text-brand">
+        <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-brand-soft text-accent">
           <SubjectIcon slug={t.slug} icon={t.icon} className="size-6" />
         </span>
         <div className="min-w-0">
           <h3 className="font-bold">
-            <Link href={`/products/${t.slug}`} className="hover:text-brand">
+            <Link href={`/products/${t.slug}`} className="hover:text-accent">
               {t.name}
             </Link>
           </h3>

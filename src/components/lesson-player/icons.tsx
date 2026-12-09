@@ -31,6 +31,39 @@ export const icons = {
   ),
   play: icon(<path d="M8 5.5v13l10.5-6.5Z" fill="currentColor" />),
   pause: icon(<path d="M8.5 6v12M15.5 6v12" strokeWidth="4" />),
+  /** Back and forward 10 seconds: a circular arrow with 10 in it. */
+  back10: icon(
+    <>
+      <path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3M4 3.5v3.7h3.7" />
+      <text
+        x="12.4"
+        y="15.3"
+        textAnchor="middle"
+        fontSize="7.6"
+        fontWeight="700"
+        fill="currentColor"
+        stroke="none"
+      >
+        10
+      </text>
+    </>,
+  ),
+  forward10: icon(
+    <>
+      <path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3M20 3.5v3.7h-3.7" />
+      <text
+        x="11.6"
+        y="15.3"
+        textAnchor="middle"
+        fontSize="7.6"
+        fontWeight="700"
+        fill="currentColor"
+        stroke="none"
+      >
+        10
+      </text>
+    </>,
+  ),
   previous: icon(<path d="m14.5 6-6 6 6 6" />),
   next: icon(<path d="m9.5 6 6 6-6 6" />),
   sound: icon(

@@ -35,10 +35,10 @@ async function* replay(events: NoviEvent[]) {
   yield* events;
 }
 
-/** Streams NOVI's answer, so that the browser can start speaking before it is complete. */
+/** Streams the twins' answer, so that the browser can start speaking before it is complete. */
 export async function POST(request: Request) {
   const user = await getUser();
-  if (!user) return fail(401, "Sign in to talk to NOVI.");
+  if (!user) return fail(401, "Sign in to talk to Ally and Apex.");
 
   const body = bodySchema.safeParse(await request.json().catch(() => null));
   if (!body.success) return fail(400, "I didn't get that. Try a shorter question.");
@@ -79,7 +79,7 @@ export async function POST(request: Request) {
         else controller.enqueue(line(value));
       } catch (error) {
         if (stop.signal.aborted) return;
-        console.error("NOVI could not answer:", error);
+        console.error("The twins could not answer:", error);
         controller.enqueue(line({ type: "failed" }));
         controller.close();
       }

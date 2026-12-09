@@ -1,0 +1,684 @@
+/* The twins logo (twins-logo.tsx). Lengths inside the drawing are in logo units: 1704 across. */
+.twins {
+  --x: 0;
+  --y: 0;
+  --lx: 0;
+  --ly: 0;
+  display: block;
+  overflow: visible;
+}
+.twins g,
+.twins path,
+.twins circle,
+.twins ellipse {
+  transform-box: fill-box;
+}
+
+/* The slices behind a face, which show its thickness on the side away from where they look. */
+.layer {
+  translate: calc(var(--i) * (-2.2 + var(--lx) * -1.4) * 1px)
+    calc(var(--i) * (2.6 + var(--ly) * -1) * 1px);
+  transition: translate 0.25s ease-out;
+}
+.face {
+  stroke: rgb(255 255 255 / 0.22);
+  stroke-width: 4;
+  stroke-linejoin: round;
+}
+
+.white {
+  fill: #fff;
+  stroke: rgb(11 31 92 / 0.25);
+  stroke-width: 3;
+}
+.iris {
+  fill: #13235f;
+}
+.pupil {
+  translate: calc(var(--lx) * 14px) calc(var(--ly) * 12px);
+  transition: translate 0.15s ease-out;
+}
+.smile,
+.small,
+.arc,
+.brow {
+  fill: none;
+  stroke: #0b1f5c;
+  stroke-width: 9;
+  stroke-linecap: round;
+}
+.eye {
+  transform-origin: center;
+  transition: scale 0.18s ease-out;
+  animation:
+    joy 0.5s 1.9s,
+    blink 5.4s 3s infinite;
+}
+.apex .eye {
+  animation-delay: 1.9s, 4.9s;
+}
+@keyframes joy {
+  30%,
+  60% {
+    scale: 1 0.1;
+  }
+}
+@keyframes blink {
+  0%,
+  95%,
+  100% {
+    scale: 1 1;
+  }
+  97% {
+    scale: 1 0.1;
+  }
+}
+
+/* Apex's light, on the summit. */
+.orb {
+  fill: #d4faff;
+}
+.halo {
+  transform-origin: center;
+  animation:
+    flare 0.8s ease-out 1.8s,
+    glow 2.8s ease-in-out 2.6s infinite alternate;
+}
+@keyframes glow {
+  from {
+    opacity: 0.5;
+    scale: 0.85;
+  }
+  to {
+    opacity: 1;
+    scale: 1.05;
+  }
+}
+
+/*
+ * They walk in from either side, looking at each other, and join into the logo at 1.8 s: they
+ * squash a little, light flashes where their legs cross, Apex's light flares and they blink.
+ * Then they breathe.
+ */
+.enter {
+  animation: ally-in 1.6s cubic-bezier(0.3, 0.3, 0.6, 1) 0.2s both;
+}
+.apex.enter {
+  animation-name: apex-in;
+}
+@keyframes ally-in {
+  from {
+    opacity: 0;
+    translate: -2000px 0;
+  }
+  20% {
+    opacity: 1;
+  }
+}
+@keyframes apex-in {
+  from {
+    opacity: 0;
+    translate: 1800px 0;
+  }
+  20% {
+    opacity: 1;
+  }
+}
+/* A waddle while walking, three strides, then a squash as they lock together. */
+.step {
+  transform-origin: 50% 100%;
+  animation:
+    waddle 0.53s ease-in-out 0.2s 3,
+    join 0.5s ease-out 1.8s;
+}
+.apex .step {
+  animation-delay: 0.32s, 1.8s;
+}
+@keyframes waddle {
+  25% {
+    rotate: -4deg;
+    translate: 0 -55px;
+  }
+  50% {
+    rotate: 0deg;
+    translate: 0 0;
+  }
+  75% {
+    rotate: 4deg;
+    translate: 0 -55px;
+  }
+}
+@keyframes join {
+  35% {
+    scale: 1.05 0.93;
+  }
+  70% {
+    scale: 0.98 1.03;
+  }
+}
+.ally .pupil {
+  animation: look-right 1.9s;
+}
+.apex .pupil {
+  animation: look-left 1.9s;
+}
+@keyframes look-right {
+  from,
+  to {
+    translate: 14px 2px;
+  }
+}
+@keyframes look-left {
+  from,
+  to {
+    translate: -14px 5px;
+  }
+}
+.flash {
+  opacity: 0;
+  transform-origin: center;
+  animation: flash 0.9s ease-out 1.75s;
+}
+.ring {
+  fill: none;
+  stroke: #c8f8ff;
+  stroke-width: 6;
+}
+@keyframes flash {
+  from {
+    opacity: 0;
+    scale: 0.2;
+  }
+  20% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+    scale: 2.2;
+  }
+}
+.face {
+  animation: shine 0.8s ease-out 1.8s;
+}
+@keyframes shine {
+  30% {
+    filter: brightness(1.35);
+  }
+}
+.shadow {
+  animation: appear 1.4s ease-out 0.6s both;
+}
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
+.bob {
+  animation: bob 3.4s ease-in-out infinite alternate;
+}
+.apex .bob {
+  animation-delay: -1.7s;
+}
+@keyframes bob {
+  to {
+    translate: 0 -16px;
+  }
+}
+.act {
+  transform-origin: 50% 100%;
+}
+
+/* The parts of a face that come and go with a feeling. */
+.mouth,
+.arc,
+.brow,
+.blush {
+  opacity: 0;
+  transition:
+    opacity 0.15s,
+    translate 0.2s ease-out,
+    rotate 0.2s ease-out;
+}
+.smile {
+  opacity: 1;
+}
+.inside {
+  fill: #0b1f5c;
+}
+.tongue {
+  fill: #ff7d96;
+}
+.arc {
+  stroke-width: 11;
+}
+.brow {
+  stroke-width: 10;
+  transform-origin: center;
+}
+.blush {
+  fill: #ff9fb4;
+}
+.iris {
+  transform-origin: center;
+  transition: scale 0.15s;
+}
+.fx > * {
+  opacity: 0;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.heart {
+  fill: #ff6f91;
+}
+.sparkle {
+  fill: #d4faff;
+}
+.thought,
+.z {
+  font-size: 110px;
+  font-weight: 800;
+  fill: #ffffff;
+  text-anchor: middle;
+}
+.z {
+  font-size: 70px;
+  fill: #c9d4f5;
+}
+
+/* Eyes closed in a smile: happy, fond, proud, celebrating; winking closes the eye that faces the other twin. */
+.enter:is([data-feel="happy"], [data-feel="love"], [data-feel="proud"], [data-feel="celebrate"])
+  .eye,
+.enter[data-feel="wink"] .eye.near {
+  opacity: 0;
+}
+.enter:is([data-feel="happy"], [data-feel="love"], [data-feel="proud"], [data-feel="celebrate"])
+  .arc,
+.enter[data-feel="wink"] .arc.near {
+  opacity: 1;
+}
+/* Shy: eyes shut. Sleepy: half shut. Peeking: one eye open. */
+.enter:is([data-feel="shy"], [data-feel="peek"]) .eye {
+  animation: none;
+  scale: 1 0.1;
+}
+.enter[data-feel="peek"] .eye.near {
+  scale: 1 1;
+}
+.enter[data-feel="sleepy"] .eye {
+  animation: none;
+  scale: 1 0.35;
+}
+.enter[data-feel="surprised"] .eye {
+  animation: none;
+  scale: 1.15;
+}
+.enter[data-feel="surprised"] .iris {
+  scale: 0.7;
+}
+
+/* Eyebrows only show with a feeling. Never frowning: when worried for someone, the inner ends rise. */
+.enter:is(
+    [data-feel="curious"],
+    [data-feel="surprised"],
+    [data-feel="oops"],
+    [data-feel="sleepy"],
+    [data-feel="happy"],
+    [data-feel="love"],
+    [data-feel="proud"],
+    [data-feel="celebrate"],
+    [data-feel="wink"]
+  )
+  .brow {
+  opacity: 1;
+}
+.enter:is(
+    [data-feel="happy"],
+    [data-feel="love"],
+    [data-feel="proud"],
+    [data-feel="celebrate"],
+    [data-feel="wink"]
+  )
+  .brow {
+  translate: 0 -10px;
+}
+.enter[data-feel="curious"] .brow.right {
+  translate: 0 -22px;
+  rotate: 8deg;
+}
+.enter[data-feel="surprised"] .brow {
+  translate: 0 -26px;
+}
+.enter[data-feel="oops"] .brow.left {
+  translate: 0 -8px;
+  rotate: -24deg;
+}
+.enter[data-feel="oops"] .brow.right {
+  translate: 0 -8px;
+  rotate: 24deg;
+}
+.enter[data-feel="sleepy"] .brow {
+  translate: 0 12px;
+}
+
+/* Mouths. */
+.enter:not([data-feel="calm"]) .smile {
+  opacity: 0;
+}
+.enter:is([data-feel="curious"], [data-feel="shy"]) .small {
+  opacity: 1;
+}
+.enter:is(
+    [data-feel="happy"],
+    [data-feel="wink"],
+    [data-feel="love"],
+    [data-feel="proud"],
+    [data-feel="celebrate"],
+    [data-feel="peek"]
+  )
+  .grin {
+  opacity: 1;
+}
+.enter:is([data-feel="surprised"], [data-feel="oops"], [data-feel="sleepy"]) .o {
+  opacity: 1;
+}
+.enter[data-feel="oops"] .o {
+  scale: 0.95;
+}
+.enter[data-feel="sleepy"] .o {
+  animation: yawn 3s ease-in-out infinite;
+}
+@keyframes yawn {
+  0%,
+  100% {
+    scale: 0.5;
+  }
+  40%,
+  60% {
+    scale: 1.3;
+  }
+}
+
+/* Rosy cheeks. */
+.enter:is(
+    [data-feel="happy"],
+    [data-feel="wink"],
+    [data-feel="love"],
+    [data-feel="shy"],
+    [data-feel="peek"],
+    [data-feel="celebrate"]
+  )
+  .blush {
+  opacity: 0.75;
+}
+
+/* Hearts, sparkles, a question, a surprise, sleep. */
+.enter:is([data-feel="love"], [data-feel="celebrate"]) .heart {
+  animation: float-up 1.5s ease-out infinite;
+}
+.enter:is([data-feel="love"], [data-feel="celebrate"]) .heart.second {
+  animation-delay: 0.7s;
+}
+@keyframes float-up {
+  from {
+    opacity: 0;
+    translate: 0 30px;
+    scale: 0.5;
+  }
+  25% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+    translate: 30px -150px;
+    scale: 1.1;
+  }
+}
+.enter:is([data-feel="proud"], [data-feel="celebrate"]) .sparkle {
+  animation: twinkle 0.9s ease-in-out infinite;
+  animation-delay: calc(var(--n) * 0.25s);
+}
+@keyframes twinkle {
+  0%,
+  100% {
+    opacity: 0;
+    scale: 0.3;
+    rotate: 0deg;
+  }
+  50% {
+    opacity: 1;
+    scale: 1;
+    rotate: 45deg;
+  }
+}
+.enter[data-feel="curious"] .thought:not(.bang) {
+  animation: pop 1.6s ease-out;
+}
+.enter[data-feel="surprised"] .bang {
+  animation: pop 0.8s ease-out;
+}
+@keyframes pop {
+  from {
+    opacity: 0;
+    scale: 0.3;
+  }
+  20%,
+  70% {
+    opacity: 1;
+    scale: 1;
+  }
+  to {
+    opacity: 0;
+    translate: 0 -30px;
+  }
+}
+.enter[data-feel="sleepy"] .z {
+  animation: drift-up 2.4s ease-out infinite;
+  animation-delay: calc(var(--n) * 0.8s);
+}
+@keyframes drift-up {
+  from {
+    opacity: 0;
+    translate: 0 20px;
+  }
+  30% {
+    opacity: 0.9;
+  }
+  to {
+    opacity: 0;
+    translate: 40px -80px;
+  }
+}
+
+/* How the body moves with a feeling. */
+.enter[data-feel="happy"] .act {
+  animation: giggle 0.2s ease-in-out 5;
+}
+@keyframes giggle {
+  25% {
+    rotate: -3deg;
+  }
+  75% {
+    rotate: 3deg;
+  }
+}
+.enter[data-feel="celebrate"] .act {
+  animation: hop 0.6s cubic-bezier(0.3, 0, 0.3, 1) 2;
+}
+.apex[data-feel="celebrate"] .act {
+  animation-delay: 0.12s;
+}
+@keyframes hop {
+  40% {
+    translate: 0 -110px;
+  }
+}
+.enter[data-feel="surprised"] .act {
+  animation: jump 0.35s ease-out;
+}
+@keyframes jump {
+  40% {
+    translate: 0 -50px;
+    scale: 0.97 1.04;
+  }
+}
+.enter[data-feel="love"] .act {
+  animation: sway 1.4s ease-in-out infinite alternate;
+}
+@keyframes sway {
+  from {
+    rotate: -2.5deg;
+  }
+  to {
+    rotate: 2.5deg;
+  }
+}
+.enter[data-feel="sleepy"] .act {
+  animation: sway 3s ease-in-out infinite alternate;
+}
+/* Leaning towards each other: sympathy, and Ally's wink and peek. */
+.ally:is([data-feel="oops"], [data-feel="wink"], [data-feel="peek"]) .act {
+  rotate: 4deg;
+}
+.apex[data-feel="oops"] .act {
+  rotate: -4deg;
+}
+.enter[data-feel="proud"] .act {
+  translate: 0 -24px;
+  rotate: -2deg;
+}
+.act {
+  transition:
+    rotate 0.3s ease-out,
+    translate 0.3s ease-out;
+}
+
+/* Apex's light: dim when asleep, bright when proud or celebrating. */
+.apex[data-feel="sleepy"] .halo {
+  opacity: 0.25;
+  animation: none;
+}
+.apex:is([data-feel="proud"], [data-feel="celebrate"]) .halo {
+  animation: flare 0.8s ease-out;
+}
+@keyframes flare {
+  50% {
+    opacity: 1;
+    scale: 1.8;
+  }
+}
+
+/* Already together, as the guides in the corner: no walking in, no flash. */
+.still .enter,
+.still .step,
+.still .flash,
+.still .face,
+.still .shadow,
+.still .pupil {
+  animation: none;
+}
+.still .eye {
+  animation: blink 5.4s infinite;
+}
+.still .apex .eye {
+  animation-delay: 1.9s;
+}
+.still .halo {
+  animation: glow 2.8s ease-in-out infinite alternate;
+}
+
+/* In a conversation. Listening: eyebrows up, eyes a little wider, leaning in. */
+.enter[data-feel="listen"] .eye {
+  animation: none;
+  scale: 1.08;
+}
+.enter[data-feel="listen"] .brow {
+  opacity: 1;
+  translate: 0 -14px;
+}
+.enter[data-feel="listen"] .smile {
+  opacity: 0;
+}
+.enter[data-feel="listen"] .small {
+  opacity: 1;
+}
+.ally[data-feel="listen"] .act {
+  rotate: 3deg;
+}
+.apex[data-feel="listen"] .act {
+  rotate: -3deg;
+}
+/* Thinking, which is Apex's part: eyes up, one eyebrow raised, the light on the summit pulsing. */
+.enter[data-feel="think"] .pupil {
+  animation: none;
+  translate: 8px -12px;
+}
+.enter[data-feel="think"] .brow {
+  opacity: 1;
+}
+.enter[data-feel="think"] .brow.right {
+  translate: 0 -20px;
+  rotate: 8deg;
+}
+.enter[data-feel="think"] .smile {
+  opacity: 0;
+}
+.enter[data-feel="think"] .small {
+  opacity: 1;
+}
+.apex[data-feel="think"] .halo {
+  animation: glow 0.45s ease-in-out infinite alternate;
+}
+/* Talking, which is Ally's part: the mouth opens and closes, with a small nod. */
+.enter[data-feel="talk"] .smile {
+  opacity: 0;
+}
+.enter[data-feel="talk"] .o {
+  opacity: 1;
+  animation: talk 0.26s ease-in-out infinite alternate;
+}
+.enter[data-feel="talk"] .brow {
+  opacity: 1;
+  translate: 0 -8px;
+}
+.enter[data-feel="talk"] .act {
+  animation: nod 1.2s ease-in-out infinite;
+}
+@keyframes talk {
+  from {
+    scale: 0.35 0.3;
+  }
+  to {
+    scale: 1 1;
+  }
+}
+@keyframes nod {
+  50% {
+    rotate: 1.5deg;
+    translate: 0 -6px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .enter,
+  .step,
+  .pupil,
+  .flash,
+  .face,
+  .shadow,
+  .bob,
+  .eye,
+  .halo,
+  .act,
+  .o,
+  .fx > *,
+  .enter[data-feel] .act,
+  .enter[data-feel] .o,
+  .enter[data-feel] .fx > * {
+    animation: none !important;
+  }
+  .layer,
+  .pupil,
+  .act {
+    transition: none;
+  }
+}

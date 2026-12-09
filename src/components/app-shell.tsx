@@ -18,7 +18,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   return (
     <ViewTransition {...APP}>
       <div className={`${styles.page} flex min-h-dvh flex-col`}>
-        <header className={styles.bar}>
+        <header className={`${styles.bar} night`}>
           <div className="flex min-h-14 flex-wrap items-center justify-between gap-x-4 px-4 py-1.5 sm:px-8 xl:px-10">
             <Logo />
             <Suspense fallback={<p className={greeting}>&nbsp;</p>}>
@@ -46,7 +46,7 @@ async function Greeting() {
   if (!user) return null;
   return (
     <p className={greeting}>
-      Welcome, <strong className="font-bold text-brand">{firstName(user.name)}</strong>, to{" "}
+      Welcome, <strong className="font-bold text-accent">{firstName(user.name)}</strong>, to{" "}
       <SpaceName prospect={isProspect(user)} />
     </p>
   );

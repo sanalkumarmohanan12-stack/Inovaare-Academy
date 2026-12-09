@@ -1,30 +1,19 @@
-/* A thick white board, lit from the top left, that stands out from the page. Sections are tinted bars, subsections are blue, and the current topic is marked in blue. */
+/* A night-blue board, like the bar at the top, beside the light page. Sections are tinted bars, subsections are cyan, and the current topic is marked in cyan. */
 .panel {
-  --side: #a9b9d4;
   position: relative;
-  background: linear-gradient(150deg, #fff 35%, #f1f5fc);
+  border: 1px solid rgb(255 255 255 / 0.2);
+  background:
+    radial-gradient(120% 40% at 0% 0%, rgb(76 215 246 / 0.16), transparent),
+    linear-gradient(170deg, #17368c, var(--color-navy) 55%, #0a1c52);
   box-shadow:
-    inset 0 -1px 0 #dbe4f2,
-    0 4px 0 var(--side),
-    0 10px 18px rgb(13 23 48 / 0.16);
+    inset 0 1px 0 rgb(255 255 255 / 0.2),
+    0 10px 24px rgb(7 19 56 / 0.25);
 }
 @media (width >= 64rem) {
   .panel {
     margin: 0.875rem 0.5rem 1.5rem 0.875rem;
     border-radius: 1rem;
     overflow: hidden;
-    /* Its right and bottom sides, one pixel at a time, and then its shadow on the page. */
-    box-shadow:
-      inset 1px 1px 0 #fff,
-      inset -1px -1px 0 #dbe4f2,
-      1px 1px 0 #c3d0e5,
-      2px 2px 0 #bccae1,
-      3px 3px 0 #b5c4dd,
-      4px 4px 0 #afbfd9,
-      5px 5px 0 var(--side),
-      6px 6px 0 #a2b3d0,
-      9px 11px 12px rgb(13 23 48 / 0.22),
-      16px 20px 34px rgb(13 23 48 / 0.16);
   }
 }
 .section,
@@ -34,30 +23,30 @@
   transition: background-color 0.15s;
 }
 .section {
-  background: #eaf0fa;
-  border-color: #d3deef;
+  background: rgb(255 255 255 / 0.1);
+  border-color: rgb(255 255 255 / 0.14);
   color: var(--color-ink);
 }
 .subsection {
-  color: var(--color-brand-strong);
+  color: var(--color-accent);
 }
 .topic {
-  color: #33415c;
+  color: #dbe3fa;
 }
 .subsection:hover,
 .topic:hover {
-  background: #f1f5fb;
+  background: rgb(255 255 255 / 0.08);
 }
 .topic[aria-current] {
-  background: var(--color-brand-soft);
-  border-color: #bccff5;
-  box-shadow: inset 3px 0 0 var(--color-brand);
-  color: var(--color-brand-strong);
+  background: rgb(76 215 246 / 0.14);
+  border-color: rgb(143 233 255 / 0.35);
+  box-shadow: inset 3px 0 0 var(--color-glow);
+  color: #fff;
 }
 
 /* The lines of the tree. Each item has its own piece: the corner to its first line of text, and the way down. */
 .branch {
-  --line: 1px solid #b9c6dc;
+  --line: 1px solid rgb(255 255 255 / 0.22);
   --gap: 0.3rem; /* above each item */
   --middle: 1.1rem; /* of the first line of an item */
   margin-left: 1.0625rem; /* below the middle of the arrow */

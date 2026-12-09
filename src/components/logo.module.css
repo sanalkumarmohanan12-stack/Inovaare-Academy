@@ -9,11 +9,10 @@
   width: 6.13em;
   height: auto;
 }
-/* Navy glass, as on the sign-in page (wall-logo.tsx): a sharp shine, and a thin side. */
+/* White, as on the sign-in page, with a faint cyan glow. */
 .name {
-  background: linear-gradient(#4a67bd 18%, #2c4697 49%, #15286e 50%, #2c4697 85%) text;
-  color: transparent;
-  font-weight: 600;
-  letter-spacing: 0.035em;
-  filter: drop-shadow(0.03em 0.03em 0 #a9bbec);
+  color: #fff;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  text-shadow: 0 0 0.6em rgb(76 215 246 / 0.35);
 }

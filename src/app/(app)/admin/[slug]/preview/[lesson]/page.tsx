@@ -103,7 +103,7 @@ export default async function PreviewPage({ params }: PageProps<"/admin/[slug]/p
         }}
       />
       <div className="min-w-0 flex-1 px-4 pt-4 pb-8 sm:px-6 lg:h-full lg:overflow-y-auto xl:px-8">
-        <div className="mb-3 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border border-[#e3c878] bg-[#fff8e3] px-4 py-2">
+        <div className="mb-3 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border border-[#e3c878]/50 bg-[#e3c878]/15 px-4 py-2">
           <p className="mr-auto">
             <strong>Preview.</strong> Nothing is stored here.
             {left > 0 && ` ${left} unfinished ${left === 1 ? "step is" : "steps are"} left out.`}
@@ -112,7 +112,7 @@ export default async function PreviewPage({ params }: PageProps<"/admin/[slug]/p
           </p>
           <Link
             href={`/admin/${slug}`}
-            className="inline-flex min-h-9 items-center gap-1 font-semibold text-brand"
+            className="inline-flex min-h-9 items-center gap-1 font-semibold text-accent"
           >
             <Glyph name="back" className="size-4.5" />
             Back to editing

@@ -53,7 +53,7 @@ const SCRIPTS: Record<StepType, { label: string; hint: string; lines: number }> 
   screen: { label: "What the voice says", hint: "Say what to click, and why.", lines: 2 },
   video: {
     label: "What happens in the video",
-    hint: "Learners can read this, and NOVI answers questions from it.",
+    hint: "Learners can read this, and Ally and Apex answer questions from it.",
     lines: 3,
   },
   question: { label: "Question", hint: "", lines: 2 },
@@ -105,7 +105,7 @@ export function StepCard(props: Props) {
       className={`scroll-mt-4 rounded-2xl border bg-surface shadow-[0_2px_6px_rgb(13_23_48/0.07)] ${open ? "border-brand" : "border-line hover:border-brand"}`}
     >
       <div className="relative flex items-center gap-3 p-3">
-        <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-brand-soft text-brand">
+        <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-brand-soft text-accent">
           <Glyph name={type.glyph} className="size-6" />
         </span>
         <h3 className="min-w-0 flex-1 leading-snug">
@@ -147,7 +147,7 @@ function StepStatus({ step, state }: { step: DraftStep; state: StepState | undef
         : state.state === "working"
           ? [`Making ${state.progress ? `${state.progress}%` : "…"}`, "bg-brand text-white"]
           : state.state === "failed"
-            ? ["Didn't work", "bg-[#fde8e8] text-danger"]
+            ? ["Didn't work", "bg-[#ff8a85]/15 text-danger"]
             : ["Done", "bg-[#e0f4e8] text-[#17613a]"];
   return (
     <span
@@ -235,7 +235,7 @@ function Describe({ step, onWrite, onWritten, onOwn }: DescribeProps) {
         <button type="submit" className="btn" disabled={busy || prompt.trim().length < 10}>
           {busy ? "Claude is writing…" : "Create the video"}
         </button>
-        <button type="button" className="cursor-pointer font-semibold text-brand" onClick={onOwn}>
+        <button type="button" className="cursor-pointer font-semibold text-accent" onClick={onOwn}>
           Write it myself
         </button>
       </div>
@@ -314,7 +314,7 @@ function StepFields(props: Props) {
             {connections.claude && (
               <button
                 type="button"
-                className="mt-3 cursor-pointer font-semibold text-brand"
+                className="mt-3 cursor-pointer font-semibold text-accent"
                 onClick={() => onChange({ ...step, scene: null })}
               >
                 Let Claude choose the picture
@@ -434,7 +434,7 @@ function Result({ step, state, paid, onMake, onAgain, onThumbnail }: ResultProps
               {" Or "}
               <button
                 type="button"
-                className="cursor-pointer font-semibold text-brand"
+                className="cursor-pointer font-semibold text-accent"
                 onClick={onAgain}
               >
                 try another version
@@ -537,7 +537,7 @@ function VideoEditor({
         </div>
       )}
       {step.video && narrow === step.video.name && (
-        <p className="mb-2 rounded-xl bg-[#fff8e3] px-4 py-2">
+        <p className="mb-2 rounded-xl bg-[#e3c878]/15 px-4 py-2">
           This video isn&apos;t widescreen (16:9), so there will be empty space beside it. Export it
           as 1920 × 1080 to fill the whole frame.
         </p>
@@ -545,7 +545,7 @@ function VideoEditor({
       <label
         className={
           step.video
-            ? "relative cursor-pointer font-semibold text-brand focus-within:outline-2"
+            ? "relative cursor-pointer font-semibold text-accent focus-within:outline-2"
             : "relative grid min-h-40 cursor-pointer place-items-center rounded-xl border-2 border-dashed border-field bg-canvas p-6 text-center focus-within:outline-2 hover:border-brand"
         }
       >
@@ -557,7 +557,7 @@ function VideoEditor({
           )
         ) : (
           <span>
-            <Glyph name="upload" className="mx-auto mb-2 size-8 text-brand" />
+            <Glyph name="upload" className="mx-auto mb-2 size-8 text-accent" />
             <strong className="block">
               {busy ? "Uploading…" : "Drop an MP4 video here, or click to choose"}
             </strong>

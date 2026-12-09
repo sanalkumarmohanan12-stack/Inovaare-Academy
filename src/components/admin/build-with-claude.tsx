@@ -36,7 +36,7 @@ export function BuildWithClaude({ section, name, claude, freeVideos }: Props) {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="inline-flex min-h-10 cursor-pointer items-center gap-1.5 rounded-lg bg-white px-3.5 font-semibold text-brand hover:bg-brand-soft"
+        className="inline-flex min-h-10 cursor-pointer items-center gap-1.5 rounded-lg bg-white px-3.5 font-semibold text-brand-ink hover:bg-[#e2eafb]"
       >
         <Glyph name="spark" className="size-4.5" />
         Build with Claude
@@ -102,7 +102,7 @@ function PromptForm({ section, freeVideos }: { section: string; freeVideos: bool
           {!prompt.trim() && (
             <button
               type="button"
-              className="cursor-pointer text-sm font-semibold text-brand hover:underline"
+              className="cursor-pointer text-sm font-semibold text-accent hover:underline"
               onClick={() => setPrompt(PROMPT_TEMPLATE)}
             >
               Start from a template

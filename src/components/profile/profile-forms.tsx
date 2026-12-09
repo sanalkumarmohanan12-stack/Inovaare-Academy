@@ -29,7 +29,7 @@ function Card({
 function Message({ error, done }: { error: string | null; done?: string | null }) {
   if (error)
     return (
-      <p role="alert" className="mt-3 font-semibold text-[#a3292c]">
+      <p role="alert" className="mt-3 font-semibold text-danger">
         {error}
       </p>
     );
@@ -124,7 +124,7 @@ export function PictureCard({ name, image }: { name: string; image: string | nul
           {current && (
             <button
               type="button"
-              className="min-h-11 cursor-pointer rounded-lg px-3 font-semibold text-[#a3292c] hover:bg-[#fdf0f0]"
+              className="min-h-11 cursor-pointer rounded-lg px-3 font-semibold text-danger hover:bg-[#ff8a85]/12"
               disabled={busy}
               onClick={() => void remove()}
             >
@@ -285,9 +285,7 @@ export function PasswordCard() {
             onChange={(event) => setAgain(event.target.value)}
           />
           {different && (
-            <span className="mt-1 block text-sm text-[#a3292c]">
-              Not the same as the new password
-            </span>
+            <span className="mt-1 block text-sm text-danger">Not the same as the new password</span>
           )}
         </label>
         <label className="flex items-start gap-3">

@@ -78,7 +78,7 @@ export function QuestionEditor({
             type="button"
             aria-pressed={kind === type}
             onClick={() => change(type)}
-            className="min-h-9 cursor-pointer rounded-lg px-3 font-semibold aria-pressed:bg-surface aria-pressed:text-brand aria-pressed:shadow-sm"
+            className="min-h-9 cursor-pointer rounded-lg px-3 font-semibold aria-pressed:bg-surface aria-pressed:text-accent aria-pressed:shadow-sm"
           >
             {KINDS[type]}
           </button>
@@ -309,7 +309,7 @@ function Add({ onClick, children }: { onClick: () => void; children: React.React
     <button
       type="button"
       onClick={onClick}
-      className="mt-1 inline-flex min-h-10 cursor-pointer items-center gap-1.5 rounded-lg px-2 font-semibold text-brand hover:bg-brand-soft"
+      className="mt-1 inline-flex min-h-10 cursor-pointer items-center gap-1.5 rounded-lg px-2 font-semibold text-accent hover:bg-brand-soft"
     >
       <Glyph name="plus" className="size-4.5" />
       {children}

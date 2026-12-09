@@ -61,6 +61,16 @@ It works only on the computer where the tool is signed in, so it suits a demo. A
   the video about?". Claude writes the title, what the voice says and the picture (`writeVideo` in `writer.ts`), and the
   video is made with the voice right away. "Write it myself" shows the usual fields. Each description costs one call to
   Claude, a few cents.
+- Guideflow walkthroughs: the attachment area under Product Walkthrough (and on the first screen of a new training)
+  takes the HTML file that Guideflow downloads for a walkthrough, dropped on it or chosen, (`src/lib/studio/guideflow.ts`). That file holds only a picture per step, with Guideflow's
+  blue bubble and a blue ring or dot drawn into it, and no text or positions. So the app cuts each picture out of
+  Guideflow's player, finds the ring by its color, and leaves out a picture that repeats the one before. Claude then
+  looks at all the screens in one call (`writeWalkthrough` in `writer.ts`) and writes a new subsection: a short animated
+  overview ("Start here"), the screens as steps in topics of one task each ("Walkthrough"), with the place to click and
+  2 to 4 sentences for the voice, and three questions as its knowledge check. A box that isn't near Guideflow's ring is
+  replaced by one around the ring. The page puts the subsection in the draft when it is ready. With Ava's voice, the
+  worker makes the recordings and the animated videos right away; with Sanal's, the author makes them as usual. The
+  bubble stays in the screenshots, so check every step before publishing.
 - Animated videos: an author or Claude fills a simple scene (`scene.ts`), and `video/studio.ts` turns it into the same
   cartoons as in the HIPAA training. Claude never writes code that runs.
 - Publishing writes the course with `saveCourse`, as the importer does. Topics keep their learners' progress. Each published
@@ -140,7 +150,8 @@ should be one to three short sentences. A `CLICK` step should end by saying what
 
 ## Later
 
-- **Guideflow walkthroughs**, when the company's account is available.
+- **Guideflow's own export or API**, when the company's account is available: clean screenshots and the positions of
+  the hotspots, instead of reading them from the pictures.
 - A screen for adding admins, and an approval step by an expert before publishing.
 - Other questions (finding places in a picture), and bringing imported courses into the page, if that is wanted.
 - The free Ava voice isn't meant for a hosted product. Before hosting, use Azure Speech, which has the same voice.

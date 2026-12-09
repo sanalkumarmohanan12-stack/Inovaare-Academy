@@ -156,7 +156,7 @@ export function useNovi({
         if (!(await answer(text.slice(0, MAX_QUESTION), signal))) continue;
       } else {
         const turns: Turn[] = [
-          { role: "user", text: "Hey NOVI" },
+          { role: "user", text: "Hey Ally" },
           { role: "assistant", text: hello },
         ];
         history.current.push(...turns);

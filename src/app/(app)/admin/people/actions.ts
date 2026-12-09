@@ -147,6 +147,21 @@ export async function withdrawInvite(inviteId: string) {
   refresh();
 }
 
+/**
+ * Removes a customer's access, or gives it back. Removing signs them out everywhere and stops them signing in again;
+ * their progress and certificates stay. Only for customers: employees' access is managed by IT.
+ */
+export async function setCustomerAccess(userId: string, allowed: boolean) {
+  await requireAdmin();
+  const id = idSchema.parse(userId);
+  const changed = await db.user.updateMany({
+    where: { id, audience: "CUSTOMER" },
+    data: { accessRemovedAt: z.boolean().parse(allowed) ? null : new Date() },
+  });
+  if (changed.count > 0 && !allowed) await db.session.deleteMany({ where: { userId: id } });
+  refresh();
+}
+
 // ---------- Prospects ----------
 
 const tourMessage = async (invite: { id: string; name: string }) => {

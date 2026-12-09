@@ -43,6 +43,24 @@ export const auth = betterAuth({
       }
     }),
   },
+  databaseHooks: {
+    session: {
+      create: {
+        // Every way of signing in makes a session, so this stops a customer whose access an admin removed.
+        before: async (session) => {
+          const user = await db.user.findUnique({
+            where: { id: session.userId },
+            select: { accessRemovedAt: true },
+          });
+          if (user?.accessRemovedAt) {
+            throw new APIError("FORBIDDEN", {
+              message: "Your access has been removed. Contact Inovaare if you need it again.",
+            });
+          }
+        },
+      },
+    },
+  },
   // Would let anyone check which user IDs exist.
   disabledPaths: ["/is-username-available"],
   plugins: [

@@ -23,7 +23,7 @@ export default function ExplorePage({ searchParams }: PageProps<"/explore">) {
       </Suspense>
       <p className="mt-5 text-center text-muted">
         Already have an account?{" "}
-        <Link href="/sign-in" className="font-semibold text-brand">
+        <Link href="/sign-in" className="font-semibold text-accent">
           Sign in
         </Link>
       </p>

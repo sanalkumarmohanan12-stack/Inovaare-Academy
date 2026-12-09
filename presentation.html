@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Elevate, and the twins · Inovaare</title>
+<!--
+  The leadership story: scroll, or use the arrow keys or a clicker. F = full screen, N = speaker notes.
+  The words are in the story text below (id="story-data"); edit them there and reload.
+  The animations come from video/presentation (Remotion). After changing a scene, rebuild with:
+    cd video && npx tsx presentation/web/build.ts
+-->
+<link rel="stylesheet" href="presentation-media/story.css">
+<style>
+  :root { --navy: #071338; --cyan: #5fe3fb; --red: #ff6f6a; --ink: #ffffff; --soft: #c9d4f5; }
+  * { box-sizing: border-box; }
+  html { background: var(--navy); }
+  body { margin: 0; color: var(--ink); font-family: "Source Sans 3 Variable", "Source Sans 3", system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+  strong { font-weight: 800; color: var(--red); }
+
+  .chapter { position: relative; }
+  .stage { position: sticky; top: 0; height: 100vh; overflow: hidden; background: radial-gradient(120% 120% at 70% 30%, #1d2b5e 0%, #0b1f5c 55%, #071338 100%); }
+  .scene { position: absolute; left: 50%; top: 50%; width: max(100vw, 177.78vh); height: max(56.25vw, 100vh); transform: translate(-50%, -50%); }
+
+  /* A soft shade behind the words, on the side they sit. */
+  .scrim { position: absolute; inset: 0; pointer-events: none; }
+  .scrim-left, .scrim-top-left { background: linear-gradient(90deg, rgb(7 19 56 / .72) 0%, rgb(7 19 56 / .35) 38%, transparent 60%); }
+  .scrim-bottom-right { background: radial-gradient(70% 60% at 100% 100%, rgb(7 19 56 / .7), transparent 70%); }
+  .scrim-right { background: linear-gradient(270deg, rgb(7 19 56 / .72) 0%, rgb(7 19 56 / .35) 38%, transparent 60%); }
+  .scrim-top { background: linear-gradient(180deg, rgb(7 19 56 / .7) 0%, transparent 34%); }
+  .scrim-bottom { background: linear-gradient(0deg, rgb(7 19 56 / .75) 0%, transparent 38%); }
+  .scrim-center { background: radial-gradient(60% 50% at 50% 50%, rgb(7 19 56 / .6), transparent); }
+
+  /* The words of a beat. Only the beat on screen shows; the others wait below or leave upwards. */
+  .words { position: absolute; max-width: min(34vw, 660px); opacity: 0; translate: 0 28px; transition: opacity .55s ease, translate .7s cubic-bezier(.2, .7, .2, 1); pointer-events: none; }
+  .words.past { translate: 0 -28px; }
+  .words.on { opacity: 1; translate: 0 0; pointer-events: auto; }
+  .words-left { left: 7vw; top: 50%; transform: translateY(-50%); }
+  .words-right { right: 7vw; top: 50%; transform: translateY(-50%); max-width: min(38vw, 700px); }
+  .words-top-left { left: 7vw; top: 9vh; max-width: min(40vw, 720px); }
+  .words-bottom-right { right: 7vw; bottom: 10vh; max-width: min(34vw, 640px); }
+  .words-top { left: 50%; top: 7vh; transform: translateX(-50%); text-align: center; max-width: min(80vw, 1200px); }
+  .words-bottom { left: 50%; bottom: 8vh; transform: translateX(-50%); text-align: center; max-width: min(80vw, 1200px); }
+  .words-center { left: 50%; top: 50%; transform: translate(-50%, -50%); text-align: center; max-width: min(80vw, 1200px); }
+
+  .kicker { font-size: clamp(13px, 1.05vw, 18px); font-weight: 800; letter-spacing: .16em; text-transform: uppercase; color: var(--cyan); margin-bottom: 1.1em; }
+  .text { margin: 0; font-size: clamp(34px, 3.9vw, 72px); line-height: 1.06; font-weight: 800; letter-spacing: -.015em; text-wrap: balance; text-shadow: 0 2px 30px rgb(0 0 0 / .35); }
+  .sub { margin: .9em 0 0; font-size: clamp(17px, 1.45vw, 26px); line-height: 1.42; color: var(--soft); font-weight: 450; text-wrap: pretty; }
+  .sub strong { color: #fff; }
+  .words-line { max-width: min(36vw, 700px); }
+  .words-line .text { font-size: clamp(40px, 4.4vw, 88px); line-height: 1.04; }
+  .words-line .text strong { color: var(--cyan); }
+
+  .list { list-style: none; counter-reset: ask; margin: 1.4em 0 0; padding: 0; display: grid; gap: .9em; }
+  .list li { counter-increment: ask; display: grid; grid-template-columns: 2.1em 1fr; align-items: baseline; font-size: clamp(17px, 1.45vw, 26px); line-height: 1.35; color: var(--soft); opacity: 0; translate: 0 14px; transition: opacity .5s, translate .6s; }
+  .list li::before { content: counter(ask); font-weight: 800; color: var(--cyan); font-size: 1.25em; }
+  .list li strong { color: #fff; }
+  .on .list li { opacity: 1; translate: 0 0; }
+
+  .cards { display: grid; gap: 14px; margin-top: 1.4em; max-width: 32vw; }
+  .card { padding: 18px 22px; border-radius: 20px; background: rgb(255 255 255 / .08); border: 1px solid rgb(255 255 255 / .18); backdrop-filter: blur(10px); opacity: 0; translate: 0 14px; transition: opacity .5s, translate .6s; }
+  .on .card { opacity: 1; translate: 0 0; }
+  .card-title { font-weight: 800; font-size: clamp(19px, 1.6vw, 28px); }
+  .card-text { color: var(--soft); font-size: clamp(15px, 1.2vw, 21px); line-height: 1.4; margin-top: 4px; }
+  .tone-red { border-left: 5px solid #e3262e; } .tone-red .card-title { color: var(--red); }
+  .tone-cyan { border-left: 5px solid var(--cyan); } .tone-cyan .card-title { color: var(--cyan); }
+  .tone-amber { border-left: 5px solid #f5b544; } .tone-amber .card-title { color: #f5b544; }
+  .tone-white { border-left: 5px solid #fff; }
+
+  .progress { position: fixed; z-index: 5; left: 0; top: 0; height: 3px; width: 100%; transform-origin: 0 0; background: linear-gradient(90deg, var(--cyan), #e3262e); }
+  .rail { position: fixed; z-index: 5; right: 22px; top: 50%; transform: translateY(-50%); display: grid; gap: 4px; }
+  .rail a { display: flex; flex-direction: row-reverse; align-items: center; gap: 10px; padding: 4px 0; text-decoration: none; color: #fff; }
+  .rail .dot { width: 8px; height: 8px; border-radius: 50%; background: rgb(255 255 255 / .28); transition: background .3s, transform .3s; }
+  .rail .done .dot { background: rgb(95 227 251 / .55); }
+  .rail .on .dot { background: var(--cyan); transform: scale(1.5); }
+  .rail .label { font-size: 13px; font-weight: 700; letter-spacing: .04em; opacity: 0; transition: opacity .3s; white-space: nowrap; text-shadow: 0 1px 8px rgb(0 0 0 / .5); }
+  .rail:hover .label { opacity: .9; }
+  .hint { position: fixed; z-index: 5; left: 50%; bottom: 26px; transform: translateX(-50%); font-size: 14px; letter-spacing: .08em; color: rgb(255 255 255 / .7); transition: opacity .5s; animation: bob 2.4s ease-in-out infinite; }
+  .hint.gone { opacity: 0; }
+  @keyframes bob { 50% { translate: 0 6px; } }
+  .note { position: absolute; z-index: 4; left: 50%; bottom: 20px; transform: translateX(-50%); width: min(900px, 90vw); padding: 14px 20px; border-radius: 14px; background: rgb(0 0 0 / .72); color: #e8eeff; font-size: 17px; line-height: 1.45; }
+  @media (prefers-reduced-motion: reduce) { .words, .list li, .card { transition: opacity .3s; translate: none !important; } .hint { animation: none; } }
+</style>
+</head>
+<body>
+<div id="story"></div>
+
+<!--
+  The story. Each chapter shows one scene: logo, range, hello, pair, climb, shapes, high-five, beyond or intro.
+  mode "scrub": the animation follows the scroll, from frame `from` to `to`; a beat's `at` is the frame shown at that beat.
+  mode "play": the scene plays while on screen (a beat's `at` makes it start there) and loops back to `loopFrom`.
+  align: left (the default), right, top-left, bottom-right, top, bottom or center. **bold** marks words, \n breaks a line.
+  `note` is for the presenter and shows with N.
+-->
+<script type="application/json" id="story-data">
+{
+  "chapters": [
+    {
+      "id": "prologue", "label": "Prologue", "scene": "logo", "mode": "scrub", "from": 0, "to": 190,
+      "beats": [
+        { "at": 0, "kicker": "Inovaare · Leadership briefing", "text": "Every company has a mountain to climb.",
+          "note": "Let the line draw itself as you scroll. Don't rush this one." },
+        { "at": 160, "text": "Ours is drawn right into our logo.", "sub": "Two peaks, side by side.",
+          "note": "Pause on the finished logo before moving on." }
+      ]
+    },
+    {
+      "id": "today", "label": "The climb today", "scene": "range", "mode": "scrub", "from": 0, "to": 300,
+      "beats": [
+        { "at": 30, "align": "right", "kicker": "The climb today", "text": "Three groups of people are on this mountain every day." },
+        { "at": 90, "align": "right", "text": "**Our employees** have to learn the rules, and prove they did.",
+          "sub": "Compliance, privacy, our own products. Every year, for every person.",
+          "note": "HIPAA and compliance training. Audits ask for proof, not good intentions." },
+        { "at": 150, "align": "right", "text": "**Our customers** have to learn our products.",
+          "sub": "Every new user at every client, taught again and again: on calls, one at a time." },
+        { "at": 210, "align": "right", "text": "**Our prospects** want to see the view before they commit.",
+          "sub": "Today that means waiting for a sales call and a slide deck." },
+        { "at": 280, "align": "right", "text": "Without a path, everyone climbs alone.",
+          "sub": "Training lives in calls, files and inboxes. Nobody can say who has learned what." }
+      ]
+    },
+    {
+      "id": "elevate", "label": "Elevate", "scene": "range", "mode": "scrub", "from": 300, "to": 420,
+      "beats": [
+        { "at": 300, "align": "bottom-right", "kicker": "Elevate", "text": "So we built a path. We call it **Elevate**." },
+        { "at": 370, "align": "bottom-right", "text": "Learn. Practise. Check. Certify.",
+          "sub": "Short lessons led by our own experts. Practice on the real thing. Questions that check understanding. A certificate that proves it." },
+        { "at": 420, "align": "bottom-right", "text": "Our own team builds every training.",
+          "sub": "In our words and our voice, kept up to date the day a rule or a feature changes.",
+          "note": "Keep the product itself for the demo. Here it's only the idea." }
+      ]
+    },
+    {
+      "id": "journeys", "label": "Three journeys", "scene": "range", "mode": "scrub", "from": 420, "to": 559,
+      "beats": [
+        { "at": 420, "align": "bottom-right", "kicker": "One platform. Three journeys.", "text": "**Employees** learn, then certify.",
+          "sub": "Proof of training for every person, ready for any audit." },
+        { "at": 480, "align": "bottom-right", "text": "**Customers** learn at their own pace.",
+          "sub": "Each client sees only the trainings we give them, and we see how their people are doing." },
+        { "at": 540, "align": "bottom-right", "text": "**Prospects** take the tour, then tell us they're ready.",
+          "sub": "A guided look at our products without a sales call. When they've seen enough, they say: let's talk." }
+      ]
+    },
+    {
+      "id": "guide", "label": "A guide", "scene": "logo", "mode": "scrub", "from": 190, "to": 299,
+      "beats": [
+        { "at": 190, "kicker": "Every climb is easier with a guide", "text": "Look closer at our logo." },
+        { "at": 250, "text": "Two peaks.\n**Two guides.**", "note": "Let them wake up and look around." }
+      ]
+    },
+    {
+      "id": "meet", "label": "Meet them", "scene": "hello", "mode": "play",
+      "beats": [
+        { "align": "bottom", "kicker": "Meet the twins", "text": "**Ally** and **Apex**",
+          "note": "Let them introduce themselves. About twelve seconds." }
+      ]
+    },
+    {
+      "id": "line", "label": "The line", "scene": "pair", "mode": "play",
+      "beats": [
+        { "style": "line", "kicker": "What they stand for", "text": "One helps you\n**get it right**.\nOne helps you\n**prove it**.",
+          "note": "Say the line, then stop. Let it land." },
+        { "kicker": "Two characters", "text": "A guide and a checker.",
+          "cards": [
+            { "title": "Ally · the guide", "text": "Friendly and curious. Shows the way, explains, points to the next step.", "tone": "red" },
+            { "title": "Apex · the checker", "text": "Calm and precise. Checks the answers, marks what's passed, hands over the proof.", "tone": "cyan" }
+          ] }
+      ]
+    },
+    {
+      "id": "in-elevate", "label": "In Elevate", "scene": "climb", "mode": "scrub", "from": 0, "to": 479,
+      "beats": [
+        { "at": 0, "align": "top-left", "kicker": "The twins in Elevate · a proposal", "text": "**Ally** walks every learner through the lessons." },
+        { "at": 200, "align": "top-left", "text": "At the knowledge check, Ally hands over to **Apex**." },
+        { "at": 300, "align": "top-left", "text": "Apex checks the answers and leads to the certificate." },
+        { "at": 450, "align": "top-left", "text": "Every course follows the same climb.",
+          "sub": "Nothing changes in Elevate until we agree on this.",
+          "note": "This is how they could live in the product. The demo shows Elevate as it is today." }
+      ]
+    },
+    {
+      "id": "language", "label": "Their language", "scene": "shapes", "mode": "scrub", "from": 0, "to": 260,
+      "beats": [
+        { "at": 0, "align": "top", "kicker": "Their own language", "text": "They can say things without words." },
+        { "at": 75, "align": "top", "text": "**Ally** becomes an arrow: this is your next step." },
+        { "at": 190, "align": "top", "text": "**Apex** becomes a tick: you've passed." }
+      ]
+    },
+    {
+      "id": "celebrate", "label": "Celebrate", "scene": "high-five", "mode": "play",
+      "beats": [
+        { "align": "top", "text": "When you finish, they celebrate.", "note": "They high-five and land as our logo." }
+      ]
+    },
+    {
+      "id": "beyond", "label": "Beyond Elevate", "scene": "beyond", "mode": "play", "loopFrom": 200,
+      "beats": [
+        { "align": "top", "kicker": "Beyond Elevate", "text": "Two guides for the whole company.",
+          "note": "Not a mascot for one app: a face for how Inovaare helps people." }
+      ]
+    },
+    {
+      "id": "ask", "label": "The ask", "scene": "pair", "mode": "play",
+      "beats": [
+        { "kicker": "What we're asking for", "text": "Four decisions.",
+          "list": [
+            "**Back Elevate** as our one place to train employees, customers and prospects.",
+            "**Approve the twins** and the line: one helps you get it right, one helps you prove it.",
+            "**Confirm the names** Ally and Apex.",
+            "**Name an owner** in marketing and **start the pilot**."
+          ] }
+      ]
+    },
+    {
+      "id": "demo", "label": "Demo", "scene": "intro", "mode": "play", "loopFrom": 150,
+      "beats": [
+        { "kicker": "Elevate", "text": "Now, let me show you.", "note": "Switch to the live demo." }
+      ]
+    }
+  ]
+}
+</script>
+<script src="presentation-media/story.js"></script>
+</body>
+</html>

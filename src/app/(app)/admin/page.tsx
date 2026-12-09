@@ -71,11 +71,14 @@ export default async function AdminPage() {
       <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-3 px-4 pt-4 sm:px-8 xl:px-10">
         <div>
           <h1 className="text-2xl font-bold">Create a training</h1>
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-            <p className="text-muted">Choose a tile to work on it, or add a new one.</p>
-            <Link href="/admin/people" className="btn gap-2">
-              <Glyph name="person" className="size-4.5" />
-              Customers &amp; prospects
+          <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-2">
+            <Link
+              href="/admin/people"
+              className="btn gap-2"
+              title="Give customers the trainings, or send prospects a product tour, with an invitation link"
+            >
+              <Glyph name="mail" className="size-4.5" />
+              Invite Customers &amp; Prospects
             </Link>
           </div>
           <ul aria-label="Tile colors" className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm">
@@ -232,7 +235,7 @@ async function HeyGen() {
 }
 
 function HeyGenState({ on, text }: { on: boolean | null; text: string }) {
-  const dot = on ? "bg-[#2c8a59]" : on === false ? "bg-danger" : "border-2 border-field";
+  const dot = on ? "bg-[#2c8a59]" : on === false ? "bg-danger-strong" : "border-2 border-field";
   return (
     <>
       <span aria-hidden="true" className={`size-2.5 rounded-full ${dot}`} />

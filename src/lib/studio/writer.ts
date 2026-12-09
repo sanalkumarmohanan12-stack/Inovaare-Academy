@@ -2,7 +2,16 @@ import "server-only";
 import Anthropic from "@anthropic-ai/sdk";
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import { z } from "zod";
-import { draftStepSchema, newId, type DraftStep } from "./draft";
+import sharp from "sharp";
+import { mediaBytes } from "../media";
+import {
+  draftSectionSchema,
+  draftStepSchema,
+  newId,
+  newTopic,
+  type DraftSection,
+  type DraftStep,
+} from "./draft";
 import { usesClaudeSignIn } from "./connections";
 import { StudioError } from "./heygen";
 import {
@@ -165,7 +174,7 @@ const STYLE = `Write plain spoken English for adults who are busy: short sentenc
 
 async function ask<T extends z.ZodType>(
   system: string,
-  content: string,
+  content: Anthropic.MessageParam["content"],
   schema: T,
   effort: "medium" | "high",
 ) {
@@ -238,6 +247,27 @@ export const planInput = z.discriminatedUnion("for", [
     about: z.string(),
     /** What the topics teach. */
     taught: z.string(),
+    auto: z.boolean().optional(),
+  }),
+  /** A walkthrough that Guideflow exported as HTML: its pictures, cut out of the player, and where they are marked. */
+  z.object({
+    for: z.literal("guideflow"),
+    training: z.string(),
+    /** The walkthrough's name in Guideflow. */
+    title: z.string(),
+    host: z.enum(["ava", "raj"]),
+    presenter: z.enum(["ava", "sanal"]),
+    screens: z.array(
+      z.object({
+        image: z.object({
+          name: z.string(),
+          width: z.number(),
+          height: z.number(),
+        }),
+        /** The middle of Guideflow's ring or dot, as parts of the picture, or null. */
+        mark: z.tuple([z.number(), z.number()]).nullable(),
+      }),
+    ),
     auto: z.boolean().optional(),
   }),
 ]);
@@ -320,12 +350,18 @@ export const planOutput = z.discriminatedUnion("for", [
     steps: z.array(draftStepSchema),
     check: z.array(z.string()),
   }),
-  z.object({ for: z.literal("assessment"), questions: z.array(draftStepSchema) }),
+  z.object({
+    for: z.literal("assessment"),
+    questions: z.array(draftStepSchema),
+  }),
+  /** A whole subsection of the Product Walkthrough. */
+  z.object({ for: z.literal("guideflow"), section: draftSectionSchema }),
 ]);
 export type PlanOutput = z.infer<typeof planOutput>;
 
 export async function plan(input: PlanInput): Promise<PlanOutput> {
   if (input.for === "assessment") return writeAssessment(input);
+  if (input.for === "guideflow") return writeWalkthrough(input);
   if (input.for === "outline") {
     const end = input.auto
       ? "to what to do when something goes wrong. The training has a final assessment of its own, so don't plan a topic for it or for a test"
@@ -492,4 +528,224 @@ export async function designScene(step: {
     "medium",
   );
   return toScene(made, step.script, step.host);
+}
+
+const walkthroughSchema = z.object({
+  title: z.string().describe("The name of the subsection, 1 to 4 words, such as Intake"),
+  summary: z.string().describe("What learners can do afterwards, in one sentence"),
+  overview: z
+    .array(z.object({ title: z.string(), script: z.string(), scene: sceneSchema }))
+    .describe("2 or 3 animated scenes that introduce the walkthrough"),
+  topics: z.array(
+    z.object({
+      title: z.string().describe("2 to 6 words, a task"),
+      summary: z.string().describe("What the learner does in it, in one short sentence"),
+      role: z
+        .string()
+        .describe("The job role who does this task, as the screens name it, or empty"),
+      screens: z.array(
+        z.object({
+          screen: z.number().int().describe("The number of the screen"),
+          kind: z.enum(["click", "look", "skip"]),
+          title: z.string().describe("2 to 6 words"),
+          script: z.string().describe("What the voice says"),
+          box: z
+            .array(z.number())
+            .describe(
+              "[left, top, right, bottom] of the thing on the screen, each from 0 to 1, or empty",
+            ),
+        }),
+      ),
+    }),
+  ),
+  questions: z
+    .array(
+      z.object({
+        title: z.string().describe("2 to 6 words"),
+        question: z.string(),
+        options: z.array(z.object({ text: z.string(), right: z.boolean() })).describe("3 or 4"),
+        because: z.string().describe("Why the answer is right, in 1 or 2 sentences"),
+      }),
+    )
+    .describe("3 questions about the workflow"),
+});
+
+/** A box of Claude's, if it is a sensible part of the screen. */
+function boxOf(
+  box: number[],
+  mark: [number, number] | null,
+): [number, number, number, number] | null {
+  const round = (n: number) => Math.round(Math.min(1, Math.max(0, n)) * 1000) / 1000;
+  const [l, t, r, b] = box;
+  const sensible =
+    box.length === 4 &&
+    box.every((n) => Number.isFinite(n) && n >= 0 && n <= 1) &&
+    r - l >= 0.005 &&
+    b - t >= 0.005 &&
+    (r - l) * (b - t) <= 0.25;
+  // Guideflow marks the place, so the box has to be at the mark, or near it: the mark is sometimes beside a button.
+  const near =
+    !mark ||
+    (mark[0] >= l - 0.07 && mark[0] <= r + 0.07 && mark[1] >= t - 0.06 && mark[1] <= b + 0.06);
+  if (sensible && near) return [round(l), round(t), round(r), round(b)];
+  if (!mark) return null;
+  const [x, y] = mark;
+  return [round(x - 0.02), round(y - 0.035), round(x + 0.02), round(y + 0.035)];
+}
+
+/** A picture of a screen, small enough for Claude. */
+async function pictureOf(name: string) {
+  const bytes = await mediaBytes(name);
+  if (!bytes)
+    throw new StudioError("A screenshot of the walkthrough is missing. Upload the file again.");
+  const jpeg = await sharp(bytes)
+    .resize({ width: 1400, withoutEnlargement: true })
+    .jpeg({ quality: 80 })
+    .toBuffer();
+  return jpeg.toString("base64");
+}
+
+/**
+ * Writes a subsection of the Product Walkthrough from the pictures of a Guideflow walkthrough: an animated overview, the
+ * screens as steps in topics, with the place to click, and a knowledge check.
+ */
+async function writeWalkthrough(
+  input: Extract<PlanInput, { for: "guideflow" }>,
+): Promise<PlanOutput> {
+  if (input.screens.length === 0) throw new StudioError("The walkthrough has no pictures.");
+  const content: Anthropic.ContentBlockParam[] = [
+    {
+      type: "text",
+      text: [
+        `The training: ${input.training}`,
+        `The walkthrough's name in Guideflow: ${input.title || "none"}`,
+        `The presenter's character: ${input.host}`,
+        `There are ${input.screens.length} screens, in order.`,
+      ].join("\n"),
+    },
+  ];
+  for (const [i, screen] of input.screens.entries()) {
+    const where = screen.mark
+      ? `Guideflow marks the place at x = ${screen.mark[0]}, y = ${screen.mark[1]}.`
+      : "Nothing is marked.";
+    content.push(
+      { type: "text", text: `Screen ${i + 1}. ${where}` },
+      {
+        type: "image",
+        source: {
+          type: "base64",
+          media_type: "image/jpeg",
+          data: await pictureOf(screen.image.name),
+        },
+      },
+    );
+  }
+  const made = await ask(
+    `You turn a walkthrough of a software product into an interactive training. The walkthrough was recorded with Guideflow: each screen shows the product with Guideflow's blue bubble, which says what happens, and usually a blue ring or dot on the place to click. Learners will see the screens without being able to rely on the bubble, and a voice reads your script.
+
+For every screen:
+- kind: "click" if the learner does something at the marked place, such as clicking a button, a tab, a tile, OK, or choosing in a field. "look" if the screen explains something, such as what a tab or a tile is for, or a message, or a summary. "skip" only if the screen repeats the one before it.
+- script: 2 to 4 short spoken sentences, 25 to 60 words. Say what the learner is looking at, why it matters, and then what to do. A click step ends by saying what to click. Explain in your own words, don't read the bubble out, and never mention the bubble, Guideflow, a ring, a dot or a hotspot.
+- box: the thing that is marked or explained, such as the button, field, tab or tile, as [left, top, right, bottom], each from 0 to 1 of the screen, tight around it. The mark's position is given with each screen. Empty for a screen without anything in particular to point at.
+
+Put the screens in topics of 4 to 15 screens, each one task, in the order of the screens. Start a new topic where the job role changes, such as when someone signs out and another person signs in, or where a new task begins. Every screen is in exactly one topic, in order.
+
+Also write 2 or 3 animated scenes that introduce the walkthrough: what it is for, who takes part, and how the work flows from one person to the next, with scripts of 40 to 80 words; and 3 questions about the workflow, whose wrong answers are plausible.
+
+Take every fact from the screens. Never invent names, fields, buttons or rules that the screens don't show.
+
+${STYLE}
+
+${SCENES}`,
+    content,
+    walkthroughSchema,
+    "high",
+  );
+  const { host } = input;
+  const used = new Set<number>();
+  const topics = made.topics.flatMap((topic) => {
+    const steps = topic.screens.flatMap((s): DraftStep[] => {
+      const screen = input.screens[s.screen - 1];
+      if (!screen || used.has(s.screen) || s.kind === "skip") return [];
+      used.add(s.screen);
+      const target = boxOf(s.box, screen.mark);
+      return [
+        {
+          id: newId(),
+          type: "screen",
+          title: clip(s.title, 80),
+          script: s.script.trim().slice(0, 1000),
+          image: screen.image,
+          target,
+          click: s.kind === "click" && target !== null,
+        },
+      ];
+    });
+    if (steps.length === 0) return [];
+    return [
+      {
+        ...newTopic(clip(topic.title, 80)),
+        summary: clip(topic.summary, 200),
+        ...(topic.role.trim() && { role: clip(topic.role, 80) }),
+        module: "Walkthrough",
+        steps: steps.slice(0, 40),
+      },
+    ];
+  });
+  if (topics.length === 0)
+    throw new StudioError("Claude couldn't make steps from these pictures. Try again.");
+  const title = clip(made.title, 80) || clip(input.title, 80) || "Walkthrough";
+  const overview = made.overview.slice(0, 4).map((s): DraftStep => {
+    const script = s.script.trim().slice(0, 1000);
+    return {
+      id: newId(),
+      type: "animation",
+      title: clip(s.title, 80),
+      script,
+      wish: "",
+      scene: toScene(s.scene, script, host),
+      take: 0,
+    };
+  });
+  const practice = made.questions
+    .slice(0, 5)
+    .map((q) =>
+      toQuestion(
+        {
+          id: newId(),
+          title: clip(q.title, 80),
+          script: q.question.trim().slice(0, 1000),
+        },
+        { ...q, kind: "choice", groups: [], cards: [] },
+      ),
+    )
+    .flatMap((q) =>
+      q.type === "question" &&
+      q.quiz.type === "choice" &&
+      q.quiz.options.length >= 2 &&
+      q.quiz.options.some((o) => o.right)
+        ? [q]
+        : [],
+    );
+  const section: DraftSection = {
+    id: newId(),
+    title,
+    walkthrough: true,
+    summary: clip(made.summary, 300),
+    topics: [
+      ...(overview.length > 0
+        ? [
+            {
+              ...newTopic(clip(`${title} at a Glance`, 80)),
+              summary: clip(made.summary, 200),
+              module: "Start here",
+              steps: overview,
+            },
+          ]
+        : []),
+      ...topics,
+    ].slice(0, 40),
+    ...(practice.length > 0 && { practice }),
+  };
+  return { for: "guideflow", section: draftSectionSchema.parse(section) };
 }

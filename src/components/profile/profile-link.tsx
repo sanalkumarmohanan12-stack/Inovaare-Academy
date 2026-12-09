@@ -11,7 +11,7 @@ export function ProfileLink({ children }: { children: React.ReactNode }) {
       href="/profile"
       aria-current={path.startsWith("/profile") ? "page" : undefined}
       aria-label="Profile"
-      className="flex items-center gap-2 rounded-full bg-white/70 p-1 xl:pr-4 xl:pl-1 whitespace-nowrap shadow-[0_1px_4px_rgb(13_23_48/0.12)] transition-colors hover:bg-white aria-[current]:bg-white aria-[current]:text-brand"
+      className="flex items-center gap-2 rounded-full border border-white/15 bg-white/10 p-1 xl:pr-4 xl:pl-1 whitespace-nowrap transition-colors hover:bg-white/20 aria-[current]:bg-white/20 aria-[current]:text-accent"
     >
       {children}
       {/* Only the picture where the bar is narrow. */}

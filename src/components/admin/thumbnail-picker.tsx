@@ -208,7 +208,7 @@ function Chooser({
         <button
           type="button"
           aria-label="Play or pause"
-          className="grid size-10 shrink-0 cursor-pointer place-items-center rounded-full bg-brand-soft text-brand hover:bg-brand hover:text-white"
+          className="grid size-10 shrink-0 cursor-pointer place-items-center rounded-full bg-brand-soft text-accent hover:bg-brand hover:text-white"
           onClick={() => {
             const element = player.current;
             if (element) void (element.paused ? element.play() : element.pause());

@@ -35,7 +35,7 @@ export function AvatarChoice({
         {avatar && (
           <button
             type="button"
-            className="mt-1 cursor-pointer text-sm font-semibold text-brand hover:underline"
+            className="mt-1 cursor-pointer text-sm font-semibold text-accent hover:underline"
             onClick={() => onChange(undefined)}
           >
             Use the approved look again
@@ -146,7 +146,7 @@ function AvatarPicker({
       type="button"
       role="tab"
       aria-selected={mine === own}
-      className={`cursor-pointer border-b-2 px-3 py-2 font-semibold ${mine === own ? "border-brand text-brand" : "border-transparent text-muted hover:text-ink"}`}
+      className={`cursor-pointer border-b-2 px-3 py-2 font-semibold ${mine === own ? "border-brand text-accent" : "border-transparent text-muted hover:text-ink"}`}
       onClick={() => {
         setGroup(null);
         setError(null);
@@ -164,7 +164,7 @@ function AvatarPicker({
         <>
           <button
             type="button"
-            className="mb-3 flex cursor-pointer items-center gap-1 font-semibold text-brand hover:underline"
+            className="mb-3 flex cursor-pointer items-center gap-1 font-semibold text-accent hover:underline"
             onClick={() => {
               setGroup(null);
               setError(null);

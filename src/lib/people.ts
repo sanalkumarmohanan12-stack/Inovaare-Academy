@@ -18,6 +18,7 @@ export async function listCompanies() {
           email: true,
           username: true,
           createdAt: true,
+          accessRemovedAt: true,
           _count: { select: { progress: true, certificates: true } },
           sessions: { orderBy: { updatedAt: "desc" }, take: 1, select: { updatedAt: true } },
         },

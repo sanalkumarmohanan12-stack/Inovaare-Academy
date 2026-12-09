@@ -27,7 +27,7 @@ type Props = {
 
 const input = "field min-h-10 px-2.5";
 const add =
-  "inline-flex min-h-10 cursor-pointer items-center gap-1.5 rounded-lg px-2 font-semibold text-brand hover:bg-brand-soft";
+  "inline-flex min-h-10 cursor-pointer items-center gap-1.5 rounded-lg px-2 font-semibold text-accent hover:bg-brand-soft";
 
 /** What is on the screen while the voice speaks. */
 export function SceneEditor({ scene, host, onChange }: Props) {

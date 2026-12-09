@@ -8,18 +8,24 @@
   },
   "dependencies": {
     "@fontsource-variable/source-sans-3": "5.3.1",
+    "@react-three/fiber": "^9.8.2",
     "@remotion/bundler": "4.0.548",
     "@remotion/media-utils": "4.0.548",
+    "@remotion/player": "4.0.548",
     "@remotion/renderer": "4.0.548",
+    "@remotion/three": "^4.0.548",
     "lucide-react": "1.87.0",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "remotion": "4.0.548",
-    "sharp": "0.35.6"
+    "sharp": "0.35.6",
+    "three": "^0.170.0"
   },
   "devDependencies": {
     "@types/node": "^22.20.7",
     "@types/react": "^19.3.3",
+    "@types/three": "^0.170.0",
+    "esbuild": "0.28.1",
     "tsx": "^4.23.15",
     "typescript": "^5.9.3"
   }

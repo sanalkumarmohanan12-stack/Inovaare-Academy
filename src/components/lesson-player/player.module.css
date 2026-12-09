@@ -669,6 +669,101 @@
   transition: scale 0.2s;
   place-items: center;
 }
+/*
+ * A click on the video: its left third goes back 10 seconds, its middle plays or pauses, and its right third goes
+ * forward 10 seconds. The buttons are hidden while the lesson plays: each one shows for a moment after its click, and
+ * all three show while it is paused.
+ */
+.centre {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.zone {
+  display: grid;
+  cursor: pointer;
+  place-items: center;
+}
+.zone[data-zone="back"] {
+  justify-items: end;
+  padding-right: clamp(0.5rem, 4cqw, 2rem);
+}
+.zone[data-zone="forward"] {
+  justify-items: start;
+  padding-left: clamp(0.5rem, 4cqw, 2rem);
+}
+.zone span {
+  display: grid;
+  aspect-ratio: 1;
+  width: clamp(2.75rem, 13cqh, 4rem);
+  border-radius: 50%;
+  color: white;
+  background: rgb(9 18 48 / 0.7);
+  border: 1.5px solid rgb(255 255 255 / 0.25);
+  box-shadow: 0 6px 18px rgb(9 18 48 / 0.35);
+  opacity: 0;
+  place-items: center;
+  transition: opacity 0.25s;
+}
+.zone[data-zone="play"] span {
+  width: clamp(3.5rem, 19cqh, 5.75rem);
+}
+.zone span svg {
+  width: 58%;
+  height: 58%;
+}
+.zone[data-zone="play"] span svg {
+  width: 46%;
+  height: 46%;
+}
+/* While paused, a soft shade and all three buttons, so that it is clear how to go on. */
+.centre[data-paused] {
+  background: radial-gradient(
+    ellipse 60% 55% at center,
+    rgb(9 18 48 / 0.5),
+    rgb(9 18 48 / 0.18) 60%,
+    transparent
+  );
+}
+.centre[data-paused] span,
+.zone:focus-visible span {
+  opacity: 1;
+}
+.zone:focus-visible {
+  outline: none;
+}
+.zone:focus-visible span {
+  outline: 3px solid var(--color-glow);
+  outline-offset: 3px;
+}
+.zone span[data-flash] {
+  animation: flash 0.8s ease-out;
+}
+@keyframes flash {
+  0% {
+    opacity: 1;
+    scale: 0.85;
+  }
+  25% {
+    opacity: 1;
+    scale: 1.05;
+  }
+  100% {
+    opacity: 0;
+    scale: 1;
+  }
+}
+.centre[data-paused] span[data-flash] {
+  animation: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .zone span,
+  .zone span[data-flash] {
+    transition: none;
+    animation: none;
+  }
+}
 .stage[data-card="SCENE"] .start {
   align-content: center;
   gap: 7cqh;

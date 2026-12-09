@@ -87,7 +87,7 @@ export default async function TopicPage({ params }: PageProps<"/products/[slug]/
             </p>
           )}
           {certificate && !complete && (
-            <Link href={`/certificates/${certificate.id}`} className="font-semibold text-brand">
+            <Link href={`/certificates/${certificate.id}`} className="font-semibold text-accent">
               See your certificate
             </Link>
           )}

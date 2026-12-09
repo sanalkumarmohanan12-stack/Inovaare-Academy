@@ -7,22 +7,23 @@ import { outside, progressIn, type Scope } from "./novi-scope";
 import { describeProduct, listProducts, type Product } from "./products";
 import { topicOf } from "./search";
 
-// NOVI's conversation library: everyday talk that needs no AI. To teach NOVI something new, add a rule.
+// The twins' conversation library: everyday talk that needs no AI. Ally answers, with twin Apex
+// beside. To teach them something new, add a rule.
 // A rule has to match everything the person said, so real questions pass through to the courses.
 
 export type Person = { id: string; name: string; timeZone?: string; scope: Scope | null };
 type Rule = {
-  /** What people say, in lower case without "NOVI", "please" or punctuation. */
+  /** What people say, in lower case without the twins' names, "please" or punctuation. */
   says: RegExp;
   /** One of these is chosen at random. */
   reply: string[] | ((person: Person) => string | Promise<string>);
-  /** Stop listening after this reply, until someone says "Hey NOVI" again. */
+  /** Stop listening after this reply, until someone says "Hey Ally" again. */
   ends?: boolean;
-  /** Nothing to do with a product's training, so NOVI doesn't talk about it there. */
+  /** Nothing to do with a product's training, so the twins don't talk about it there. */
   general?: true;
 };
 
-const CALL_ME = 'Say "Hey NOVI" whenever you need me.';
+const CALL_ME = 'Say "Hey Ally" whenever you need us.';
 
 const RULES: Rule[] = [
   // Greetings
@@ -54,11 +55,11 @@ const RULES: Rule[] = [
     reply: ["I'm here and ready to help you learn. What topic is on your mind?"],
   },
 
-  // About NOVI
+  // About the twins
   {
     says: /((so )?who are you|what are you|introduce yourself|tell me (something )?about yourself|what is your name|your name|do you have a name|what should i call you)/,
     reply: [
-      `I'm NOVI, your learning guide in ${PRODUCT_NAME}. I find lessons, answer from them, and open courses for you.`,
+      `I'm Ally, and this is my twin, Apex. We're the two peaks of the Inovaare logo, and your guides in ${PRODUCT_NAME}. I help you get it right: I find lessons, answer from them and open courses. Apex helps you prove it, with your progress and certificates.`,
     ],
   },
   {
@@ -69,19 +70,21 @@ const RULES: Rule[] = [
   },
   {
     says: /(are you (a )?(real|human|person|robot|bot|ai|an ai|machine|computer)( person| human)?|is this (a )?(robot|real person|human))/,
-    reply: ["I'm a robot, so no coffee breaks for me. I'm always here to help you learn."],
+    reply: [
+      "We're not people. We're Ally and Apex, the twin peaks of the Inovaare logo, so no coffee breaks for us. We're always here to help you learn.",
+    ],
   },
   {
     says: /(who (made|created|built|designed) you|who is your (maker|creator|owner|boss)|where (are|do) you (come )?from|who do you work for)/,
-    reply: ["I was made for Inovaare's training app, to help people like you learn."],
+    reply: ["Apex and I were made for Inovaare's training app, to help people like you learn."],
   },
   {
     says: /(how old are you|when is your birthday|when were you (born|made))/,
-    reply: ["I'm brand new, and I'm still learning. Just like my favourite people."],
+    reply: ["Apex and I are brand new, and we're still learning. Just like our favourite people."],
   },
   {
     says: /(where (are|do) you( live)?|where are you (now|located))/,
-    reply: ["I live right here, in the corner of your screen."],
+    reply: ["Apex and I live right here, in the corner of your screen."],
   },
   {
     says: /(can|do|did) you (hear|listen to|understand) me( now| clearly)?|are you (there|listening|awake|here)|testing( testing)?|mic test|hello can you hear me/,
@@ -93,7 +96,7 @@ const RULES: Rule[] = [
   },
   {
     says: /(do you|can you) (sleep|eat|dream|have feelings|feel|have (a )?(family|friends|girlfriend|boyfriend))/,
-    reply: ["Not really. Robots like me run on good questions. Do you have one for me?"],
+    reply: ["Not really. Apex and I run on good questions. Do you have one for us?"],
   },
 
   // About the person
@@ -179,14 +182,14 @@ const RULES: Rule[] = [
     ],
   },
   {
-    says: /(you are |you're |that is |that was |this is )?(so |very |really )*(good job|well done|great job|nice work|awesome|amazing|brilliant|smart|clever|cute|funny|sweet|cool|nice|helpful|the best|excellent|wonderful|fantastic|perfect|great)( robot)?|i (love|like) you( too| so much)?/,
+    says: /(you are |you're |that is |that was |this is )?(so |very |really )*(good job|well done|great job|nice work|awesome|amazing|brilliant|smart|clever|cute|funny|sweet|cool|nice|helpful|the best|excellent|wonderful|fantastic|perfect|great)( robot| twins| ally| apex)?|i (love|like) you( too| so much)?/,
     reply: [
       "Thank you, that's kind of you. What shall we learn next?",
-      "That made my antenna glow. What's next?",
+      "That made Apex's light glow. What's next?",
     ],
   },
   {
-    says: /(you are |you're |that is |that was )?(so |very |really )*(stupid|dumb|useless|bad|terrible|wrong|not helpful|annoying|rubbish|not right|incorrect)( robot)?|i (hate|do not like|don't like) you|that is not what i (said|asked|meant)/,
+    says: /(you are |you're |that is |that was )?(so |very |really )*(stupid|dumb|useless|bad|terrible|wrong|not helpful|annoying|rubbish|not right|incorrect)( robot| twins| ally| apex)?|i (hate|do not like|don't like) you|that is not what i (said|asked|meant)/,
     reply: ["Sorry about that. Could you ask me again in different words?"],
   },
   {
@@ -198,7 +201,7 @@ const RULES: Rule[] = [
   {
     says: /(can you |could you )?(tell|say|give)( me| us)? (a|another|one more|some) (good |funny )?jokes?|(make me laugh|say something funny|joke|another one)/,
     reply: [
-      "Why did the robot go back to school? Its skills were getting a little rusty.",
+      "Why did the mountain go to school? To reach its peak. Apex and I know a thing or two about that.",
       "Why was the computer cold? It left its windows open.",
       "I told my battery a joke. It got a real charge out of it.",
     ],
@@ -206,7 +209,9 @@ const RULES: Rule[] = [
   },
   {
     says: /(can you |could you )?(sing|dance)( for me| a song| with me)?( a song)?/,
-    reply: ["I'd love to, but waving is my best move. I'm much better at finding lessons."],
+    reply: [
+      "Apex and I mostly hop, especially when you pass. We're much better at finding lessons.",
+    ],
     general: true,
   },
   {
@@ -248,7 +253,7 @@ const RULES: Rule[] = [
 
 const COMPILED = RULES.map((rule) => ({ ...rule, says: new RegExp(`^(?:${rule.says.source})$`) }));
 
-/** NOVI's reply to everyday talk, or null if the person said something else. */
+/** The twins' reply to everyday talk, or null if the person said something else. */
 export async function smallTalk(turns: Turn[], person: Person): Promise<NoviEvent[] | null> {
   const said = plain(turns.at(-1)!.text);
   const before = turns.at(-2)?.text;
@@ -336,7 +341,7 @@ function plain(text: string) {
     .replace(/\bthat'll\b/g, "that will")
     .replace(/\blet's\b/g, "let us")
     .replace(/[^a-z0-9' ]+/g, " ")
-    .replace(/\b(novi|please|kindly|actually|um+|uh+|hmm+)\b/g, " ")
+    .replace(/\b(ally|apex|twins|please|kindly|actually|um+|uh+|hmm+)\b/g, " ")
     .replace(/\s+/g, " ")
     .trim();
   // "Hey, how are you" is about the question, but "hey" alone is a greeting.

@@ -74,3 +74,14 @@ adding `--words` says how many first.
 
 Remotion is free for individuals, for companies with up to three employees, for non-profits, and for trying it out. Other
 companies need a company licence: https://remotion.dev/docs/license.
+
+## The leadership presentation
+
+`presentation/` holds the animated clips of `presentation.html` (in the project folder): the twins Ally and Apex in 3D,
+made with `@remotion/three`. The names are in `presentation/twins.tsx`.
+
+```bash
+cd video
+npx tsx presentation/render.ts                 # every clip, into ../presentation-media
+npx tsx presentation/render.ts --only=climb    # one clip
+```

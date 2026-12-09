@@ -2,11 +2,13 @@
 
 import { useState, useTransition } from "react";
 import { Glyph } from "@/components/admin/ui";
+import { Initials, Pill } from "./tabs";
 import {
   addCompany,
   inviteAgain,
   invitePerson,
   inviteProspect,
+  setCustomerAccess,
   tourInviteAgain,
   withdrawInvite,
   withdrawTourInvite,
@@ -28,7 +30,7 @@ export function AddCompany() {
   const [busy, start] = useTransition();
   return (
     <form
-      className="flex flex-wrap items-end gap-3 rounded-2xl border border-line bg-surface p-4 sm:p-5"
+      className="flex w-full flex-wrap items-start gap-2 sm:w-auto"
       onSubmit={(event) => {
         event.preventDefault();
         setError(null);
@@ -43,23 +45,26 @@ export function AddCompany() {
         });
       }}
     >
-      <label className="min-w-0 flex-1 basis-64">
-        <span className="mb-1 block font-semibold">Add a customer company</span>
+      <label className="min-w-0 flex-1 sm:w-80 sm:flex-none">
+        <span className="sr-only">Name of the new customer company</span>
         <input
           className="field"
           required
           maxLength={120}
-          placeholder="For example: Sunrise Health Plan"
+          placeholder="New company, e.g. Sunrise Health Plan"
           value={name}
           onChange={(event) => setName(event.target.value)}
         />
       </label>
-      <button className="btn gap-2" disabled={busy || name.trim().length < 2}>
+      <button className="btn-quiet gap-2" disabled={busy || name.trim().length < 2}>
         <Glyph name="plus" className="size-4.5" />
         {busy ? "Adding…" : "Add company"}
       </button>
       {error && (
-        <p role="alert" className="w-full font-semibold text-danger">
+        <p
+          role="alert"
+          className="w-full rounded-lg bg-surface px-3 py-2 font-semibold text-danger"
+        >
           {error}
         </p>
       )}
@@ -80,7 +85,7 @@ function Delivery({ sent, kind }: { sent: Sent; kind: Kind }) {
   return (
     <div
       role="status"
-      className={`mt-3 rounded-xl border p-3 ${sent.problem ? "border-[#f0c9a8] bg-[#fdf1e6]" : "border-[#b9e3c8] bg-[#e6f6ec]"}`}
+      className={`mt-3 rounded-xl border p-3 ${sent.problem ? "border-[#f0c9a8]/50 bg-[#f0c9a8]/12" : "border-[#5fd690]/50 bg-[#5fd690]/12"}`}
     >
       <p className="text-sm font-semibold">
         {sent.sent
@@ -192,7 +197,7 @@ export function InviteForm({
       <div className="mt-4">
         <button
           type="button"
-          className="btn-quiet gap-2"
+          className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed border-brand/40 px-4 py-3 font-semibold text-accent hover:border-brand hover:bg-brand-soft/50"
           onClick={() => {
             setSent(null);
             setOpen(true);
@@ -250,12 +255,20 @@ export function ProspectInviteForm({ canEmail }: { canEmail: boolean }) {
   const [busy, start] = useTransition();
   if (!open) {
     return (
-      <div className="rounded-2xl border border-line bg-surface p-4 sm:p-5">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <p className="min-w-0 flex-1 basis-72">
-            <strong className="block">Invite a prospect</strong>
-            They get a personal link to the product tour, with their details already filled in.
-          </p>
+      <div className="rounded-xl bg-surface p-5 text-ink shadow-[0_8px_20px_rgb(5_13_33/0.3)]">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div className="flex min-w-0 flex-1 basis-72 items-center gap-3">
+            <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-brand text-white">
+              <Glyph name="mail" className="size-5" />
+            </span>
+            <p>
+              <strong className="block text-lg">Send a prospect the product tour</strong>
+              <span className="text-muted">
+                They get a personal link, with their details already filled in. Anyone can also open
+                the tour at <strong>/explore</strong>.
+              </span>
+            </p>
+          </div>
           <button
             type="button"
             className="btn gap-2"
@@ -274,7 +287,7 @@ export function ProspectInviteForm({ canEmail }: { canEmail: boolean }) {
   }
   return (
     <form
-      className="grid gap-3 rounded-2xl border border-line bg-surface p-4 sm:grid-cols-[1fr_1fr_1fr_auto] sm:items-end sm:p-5"
+      className="grid gap-3 rounded-xl bg-surface p-4 text-ink shadow-[0_8px_20px_rgb(5_13_33/0.3)] sm:grid-cols-[1fr_1fr_1fr_auto] sm:items-end sm:p-5"
       onSubmit={(event) => {
         event.preventDefault();
         setError(null);
@@ -317,6 +330,7 @@ export function InviteRow({
   detail,
   canEmail,
   open = true,
+  status,
 }: {
   kind: Kind;
   id: string;
@@ -327,6 +341,8 @@ export function InviteRow({
   canEmail: boolean;
   /** False once a prospect has come: nothing more to do. */
   open?: boolean;
+  /** A short label: "Waiting", "Visited"… */
+  status?: string;
 }) {
   const [sent, setSent] = useState<Sent | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -342,15 +358,19 @@ export function InviteRow({
         setError(FAILED);
       }
     });
-  const action = "cursor-pointer text-sm font-semibold text-brand hover:underline";
+  const action = "cursor-pointer text-sm font-semibold text-accent hover:underline";
   return (
-    <li className="rounded-xl border border-line px-3 py-2">
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
-        <p className="min-w-0 flex-1">
+    <li className="rounded-xl border border-line bg-surface px-3 py-2.5 text-ink">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+        <Initials name={name} />
+        <p className="min-w-0 flex-1 basis-56">
           <span className="font-semibold">{name}</span>{" "}
           <span className="break-all text-muted">{email}</span>
           <span className="block text-sm text-muted">{detail}</span>
         </p>
+        {status && (
+          <Pill tone={open ? "wait" : status === "Visited" ? "done" : "plain"}>{status}</Pill>
+        )}
         {open && (
           <>
             {canEmail && (
@@ -363,7 +383,7 @@ export function InviteRow({
             </button>
             <button
               type="button"
-              className="cursor-pointer text-sm font-semibold text-[#a3292c] hover:underline"
+              className="cursor-pointer text-sm font-semibold text-danger hover:underline"
               disabled={busy}
               onClick={() =>
                 start(() => (kind === "customer" ? withdrawInvite(id) : withdrawTourInvite(id)))
@@ -381,5 +401,82 @@ export function InviteRow({
       )}
       {sent && <Delivery sent={sent} kind={kind} />}
     </li>
+  );
+}
+
+/** Removes a customer's access, after asking, or gives it back. */
+export function AccessButton({
+  userId,
+  name,
+  removed,
+}: {
+  userId: string;
+  name: string;
+  removed: boolean;
+}) {
+  const [asking, setAsking] = useState(false);
+  const [error, setError] = useState(false);
+  const [busy, start] = useTransition();
+  const change = (allowed: boolean) =>
+    start(async () => {
+      setError(false);
+      try {
+        await setCustomerAccess(userId, allowed);
+        setAsking(false);
+      } catch {
+        setError(true);
+      }
+    });
+  const link =
+    "cursor-pointer text-sm font-semibold hover:underline disabled:cursor-wait disabled:opacity-60";
+  if (removed) {
+    return (
+      <button
+        type="button"
+        className={`${link} text-accent`}
+        disabled={busy}
+        onClick={() => change(true)}
+      >
+        {busy ? "Giving back…" : "Give access back"}
+      </button>
+    );
+  }
+  if (!asking) {
+    return (
+      <button type="button" className={`${link} text-danger`} onClick={() => setAsking(true)}>
+        Remove access
+      </button>
+    );
+  }
+  return (
+    <span
+      role="group"
+      aria-label={`Remove ${name}'s access?`}
+      className="flex flex-wrap items-center justify-end gap-x-3 gap-y-1"
+    >
+      <span className="text-sm">
+        {error ? (
+          <span className="font-semibold text-danger">{FAILED}</span>
+        ) : (
+          `Sign ${name} out and stop their access?`
+        )}
+      </span>
+      <button
+        type="button"
+        className="cursor-pointer rounded-md bg-[#a3292c] px-3 py-1 text-sm font-semibold text-white hover:bg-[#8a2225] disabled:opacity-60"
+        disabled={busy}
+        onClick={() => change(false)}
+      >
+        {busy ? "Removing…" : "Remove"}
+      </button>
+      <button
+        type="button"
+        className={`${link} text-muted`}
+        disabled={busy}
+        onClick={() => setAsking(false)}
+      >
+        Cancel
+      </button>
+    </span>
   );
 }

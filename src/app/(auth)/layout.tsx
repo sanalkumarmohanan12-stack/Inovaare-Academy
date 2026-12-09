@@ -1,75 +1,87 @@
+import Image from "next/image";
 import { Suspense, ViewTransition } from "react";
-import { PEAKS, PEAKS_VIEWBOX } from "@/lib/brand";
+import { TwinsLogo } from "@/components/twins/twins-logo";
 import { AUTH_PAGE } from "@/lib/page-transitions";
 import styles from "./auth.module.css";
 import { AuthTabs } from "./auth-tabs";
 import { BrandPanel } from "./brand-panel";
-import { TiltCard } from "./tilt-card";
-
-/** Outlines of the peaks that rise slowly up the page: left in %, width in rem, seconds to rise, start. */
-const RISING = [
-  [6, 5, 26, -4],
-  [22, 3, 20, -14],
-  [38, 7, 34, -22],
-  [51, 4, 24, -8],
-  [64, 6, 30, -18],
-  [79, 3.5, 22, -2],
-  [91, 5.5, 28, -12],
-];
 
 /**
- * Light glass: the name on the left, and a frosted card on the right, which tilts like glass over
- * the dark blue, where panes of frosted glass float. Phones only have the card.
+ * Night blue, as in the leadership story: the twins and the name on the left, over two see-through
+ * mountains with a path of light up them, and a card of light frosted glass on the right, with the
+ * Inovaare logo on top. Phones only have the card, with the twins above the logo.
  */
 export default function AuthLayout({ children }: { children: React.ReactNode }) {
   return (
     <ViewTransition {...AUTH_PAGE}>
-      <div className="relative isolate grid min-h-dvh lg:grid-cols-[1.12fr_1fr]">
-        <div aria-hidden="true" className={styles.backdrop}>
-          <span className={styles.light} />
-          <span className={styles.light} />
-          <span className={styles.light} />
-          <span className={styles.light} />
-          <span className={styles.streaks} />
-          <span className={`${styles.pane} ${styles.round}`} />
-          <span className={`${styles.pane} ${styles.big}`} />
-          <span className={`${styles.pane} ${styles.tall}`} />
-          {RISING.map(([left, size, time, delay]) => (
-            <svg
-              key={left}
-              viewBox={PEAKS_VIEWBOX}
-              className={styles.rise}
-              data-dark={left > 55 ? "" : undefined}
-              style={
-                {
-                  left: `${left}%`,
-                  width: `${size}rem`,
-                  animationDuration: `${time}s`,
-                  animationDelay: `${delay}s`,
-                } as React.CSSProperties
-              }
-            >
-              <path d={PEAKS} />
-            </svg>
-          ))}
-        </div>
+      <div className="night relative isolate grid min-h-dvh lg:grid-cols-[1.1fr_1fr]">
+        <Backdrop />
         <BrandPanel />
-        <TiltCard>
-          <svg
-            role="img"
-            aria-label="Inovaare"
-            viewBox={PEAKS_VIEWBOX}
-            className="mx-auto block h-11 w-auto"
-          >
-            <path d={PEAKS} pathLength={1} className={styles.draw} />
-          </svg>
-          {/* The tabs read the address, which an invitation link only has when it is opened. */}
-          <Suspense>
-            <AuthTabs />
-          </Suspense>
-          {children}
-        </TiltCard>
+        <main className="relative flex px-4 py-10 sm:px-8 lg:pr-[8vw]">
+          <div className={`${styles.card} m-auto w-full max-w-md rounded-3xl p-7 sm:p-9`}>
+            <div className="mx-auto mb-3 w-28 lg:hidden">
+              <TwinsLogo />
+            </div>
+            <Image
+              src="/inovaare-on-dark.svg"
+              alt="Inovaare"
+              width={216}
+              height={25}
+              unoptimized
+              loading="eager"
+              className="mx-auto h-auto w-44 sm:w-54"
+            />
+            {/* The tabs read the address, which an invitation link only has when it is opened. */}
+            <Suspense>
+              <AuthTabs />
+            </Suspense>
+            {children}
+          </div>
+        </main>
       </div>
     </ViewTransition>
+  );
+}
+
+/** The mountains, in logo units of a 1600 by 900 screen: two peaks, the path up them, and its stops. */
+const PATH = [
+  [600, 900],
+  [830, 555],
+  [979, 660],
+  [1260, 370],
+];
+const STOPS = [
+  [669, 797],
+  [750, 676],
+  [830, 555],
+  [1260, 370],
+];
+
+function Backdrop() {
+  return (
+    <div aria-hidden="true" className={styles.backdrop}>
+      <span className={styles.light} />
+      <span className={styles.light} />
+      <span className={styles.light} />
+      <svg viewBox="0 0 1600 900" preserveAspectRatio="xMidYMax slice" className={styles.range}>
+        <path d="M300 900 830 520 1360 900Z" className={styles.peak} />
+        <path d="M720 900 1260 330 1800 900Z" className={styles.peak} />
+        <polyline
+          points={PATH.map((p) => p.join(" ")).join(" ")}
+          pathLength={1}
+          className={styles.path}
+        />
+        {STOPS.map(([x, y], i) => (
+          <circle
+            key={i}
+            cx={x}
+            cy={y}
+            r="5"
+            className={styles.stop}
+            style={{ "--i": i } as React.CSSProperties}
+          />
+        ))}
+      </svg>
+    </div>
   );
 }

@@ -14,7 +14,7 @@ export function Logo() {
         className={`${styles.logo} text-[1.625rem] sm:text-[1.75rem] xl:text-[2.125rem]`}
       >
         <Image
-          src="/inovaare.svg"
+          src="/inovaare-on-dark.svg"
           alt="Inovaare"
           width={155}
           height={18}

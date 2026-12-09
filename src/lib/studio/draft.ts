@@ -139,7 +139,7 @@ const topicSchema = z.object({
 });
 export type DraftTopic = z.infer<typeof topicSchema>;
 
-const sectionSchema = z.object({
+export const draftSectionSchema = z.object({
   id,
   title: text(80),
   /**
@@ -156,7 +156,7 @@ const sectionSchema = z.object({
    */
   practice: z.array(questionSchema).max(10).optional(),
 });
-export type DraftSection = z.infer<typeof sectionSchema>;
+export type DraftSection = z.infer<typeof draftSectionSchema>;
 
 export const draftSchema = z.object({
   /** The name of the introduction, if it isn't the training's. */
@@ -164,7 +164,7 @@ export const draftSchema = z.object({
   summary: text(300),
   /** Who presents, and so the voice. */
   presenter: z.enum(["ava", "sanal"]),
-  sections: z.array(sectionSchema).max(30),
+  sections: z.array(draftSectionSchema).max(30),
   /** The final assessment. Learners who pass it get a certificate. */
   assessment: z
     .object({
@@ -246,6 +246,9 @@ export const topicsOf = (draft: Draft) => draft.sections.flatMap((s) => s.topics
 
 /** The heading that learners see above the walkthrough subsections. */
 export const WALKTHROUGH = "Product Walkthrough";
+
+/** Where the job that makes a walkthrough subsection from a Guideflow export is kept, in place of a topic. */
+export const GUIDEFLOW_JOB = "guideflow";
 
 /** The sections of the introduction, then the subsections of the walkthrough, in the order learners see them. */
 export const inOrder = (sections: DraftSection[]) => [

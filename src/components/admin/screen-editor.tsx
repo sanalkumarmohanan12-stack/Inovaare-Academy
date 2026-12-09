@@ -136,13 +136,13 @@ export function ScreenEditor({
             {step.target && (
               <button
                 type="button"
-                className="cursor-pointer font-semibold text-brand"
+                className="cursor-pointer font-semibold text-accent"
                 onClick={() => onChange({ ...step, target: null })}
               >
                 Remove the box
               </button>
             )}
-            <label className="relative cursor-pointer font-semibold text-brand focus-within:outline-2">
+            <label className="relative cursor-pointer font-semibold text-accent focus-within:outline-2">
               {busy ? "Uploading…" : "Another screenshot"}
               {file}
             </label>
@@ -151,7 +151,7 @@ export function ScreenEditor({
       ) : (
         <label className="relative grid min-h-48 cursor-pointer place-items-center rounded-xl border-2 border-dashed border-field bg-canvas p-6 text-center focus-within:outline-2 hover:border-brand">
           <span>
-            <Glyph name="upload" className="mx-auto mb-2 size-8 text-brand" />
+            <Glyph name="upload" className="mx-auto mb-2 size-8 text-accent" />
             <strong className="block">
               {busy ? "Uploading…" : "Drop a screenshot here, or click to choose"}
             </strong>

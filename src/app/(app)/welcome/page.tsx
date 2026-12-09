@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Outfit, Playfair_Display } from "next/font/google";
+import { Nunito, Outfit } from "next/font/google";
 import Link from "next/link";
 import { ViewTransition } from "react";
 import { Novi } from "@/components/novi/novi";
@@ -11,7 +11,7 @@ import { listEnrolledCourses, suggestTopics } from "@/lib/courses";
 import { PEAKS, PEAKS_VIEWBOX } from "@/lib/brand";
 import { firstName } from "@/lib/first-name";
 import { LIBRARY, OPEN_PRODUCT, productName } from "@/lib/page-transitions";
-import { coverColor } from "@/lib/covers";
+import { coverOf } from "@/lib/covers";
 import { listProducts, type Product } from "@/lib/products";
 import { requireUser } from "@/lib/session";
 import { hasVoice } from "@/lib/voice";
@@ -23,12 +23,12 @@ export const metadata: Metadata = { title: "Library" };
 /** For the names of the shelves and the small capitals on the covers. */
 const outfit = Outfit({ subsets: ["latin"] });
 
-/** The typeface of the titles, on the cover and down the spine. */
-const playfair = Playfair_Display({ subsets: ["latin"], weight: ["700"] });
+/** The typeface of the titles: round and friendly, like Ally and Apex. */
+const nunito = Nunito({ subsets: ["latin"], weight: ["800", "900"] });
 
 const SECTIONS = [
-  { id: "COMPLIANCE", title: "Compliance", unit: "books", columns: 4 },
-  { id: "PRODUCT", title: "Product", unit: "books", columns: 5 },
+  { id: "COMPLIANCE", title: "Compliance", what: "Rules we all follow", unit: "books", columns: 4 },
+  { id: "PRODUCT", title: "Product", what: "Learn Inovaare’s products", unit: "books", columns: 5 },
 ] as const;
 
 /** The library: one glass bookcase with every training as a book, compliance on the left and products on the right, on one screen. */
@@ -74,7 +74,7 @@ export default async function WelcomePage() {
       <ViewTransition {...LIBRARY}>
         <div className={styles.library}>
           <div className={styles.bookcase} data-single={shelves.length === 1 || undefined}>
-            {shelves.map(({ id, title, unit, columns }, shelf) => {
+            {shelves.map(({ id, title, what, unit, columns }, shelf) => {
               const items = products.filter((p) => p.section === id);
               return (
                 <section
@@ -87,6 +87,7 @@ export default async function WelcomePage() {
                   <h2 id={id} className={styles.plate}>
                     {id === "COMPLIANCE" ? <Shield /> : <Peaks />}
                     <span className={outfit.className}>{title}</span>
+                    <span className={`${styles.what} max-sm:hidden`}>{what}</span>
                     <span className={styles.count}>
                       {items.length} {unit}
                     </span>
@@ -97,6 +98,8 @@ export default async function WelcomePage() {
                       const hasCourses = courses.length > 0;
                       const progress = progressIn(product);
                       const tint = subjectTint(slug, icon);
+                      const cover = coverOf(product.cover, i * 3 + shelf * 5);
+                      const passed = hasCourses && progress >= 100;
                       return (
                         <li
                           key={slug}
@@ -104,19 +107,23 @@ export default async function WelcomePage() {
                           data-ready={hasCourses}
                           style={
                             {
-                              "--cover": coverColor(product.cover, i * 3 + shelf * 5),
+                              "--light": cover.light,
+                              "--cover": cover.color,
+                              "--deep": cover.deep,
+                              "--side": cover.side,
+                              "--side-color": cover.side,
                               "--tint": tint,
                               "--i": i,
                             } as React.CSSProperties
                           }
                         >
                           <div className={styles.volume}>
-                            <span aria-hidden="true" className={styles.spine}>
-                              <span className={`${playfair.className} ${styles.spineTitle}`}>
-                                {name}
-                              </span>
-                            </span>
-                            {progress > 0 && <span aria-hidden="true" className={styles.ribbon} />}
+                            <span aria-hidden="true" className={styles.spine} />
+                            <span aria-hidden="true" className={styles.shine} />
+                            {progress > 0 && !passed && (
+                              <span aria-hidden="true" className={styles.ribbon} />
+                            )}
+                            {passed && <Star />}
                             <div className={styles.front}>
                               <span
                                 aria-hidden="true"
@@ -129,21 +136,32 @@ export default async function WelcomePage() {
                                 color={tint}
                                 picture={subjectPicture(slug, icon)}
                               />
-                              <h3 className={`${playfair.className} ${styles.title}`}>
+                              <h3 className={`${nunito.className} ${styles.title}`}>
                                 <Link href={`/products/${slug}`} transitionTypes={OPEN_PRODUCT}>
                                   <ViewTransition {...productName(slug)}>
                                     <span className="inline-block">{name}</span>
                                   </ViewTransition>
                                 </Link>
                               </h3>
-                              {hasCourses ? (
-                                <p className={`${outfit.className} ${styles.percent}`}>
-                                  <span className="sr-only">Your progress: </span>
-                                  {progress}% complete
-                                </p>
-                              ) : (
-                                <p className={styles.soon}>Coming soon</p>
+                              {progress > 0 && !passed && (
+                                <span aria-hidden="true" className={styles.bar}>
+                                  <span style={{ width: `${progress}%` }} />
+                                </span>
                               )}
+                              <p className={`${nunito.className} ${styles.chip}`}>
+                                {!hasCourses ? (
+                                  "Coming soon"
+                                ) : passed ? (
+                                  "Passed! ★"
+                                ) : progress > 0 ? (
+                                  <>
+                                    <span className="sr-only">Your progress: </span>
+                                    {progress}% complete
+                                  </>
+                                ) : (
+                                  "Start →"
+                                )}
+                              </p>
                             </div>
                           </div>
                         </li>
@@ -168,6 +186,21 @@ export default async function WelcomePage() {
         ]}
       />
     </>
+  );
+}
+
+/** A gold star on a book that has been passed. */
+function Star() {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 24 24" className={styles.star}>
+      <path
+        d="M12 1.5l3 7.3 7.8.7-5.9 5.2 1.8 7.7L12 18.3l-6.7 4.1 1.8-7.7-5.9-5.2 7.8-.7z"
+        fill="#ffc21a"
+        stroke="#fff"
+        strokeWidth="1.6"
+        strokeLinejoin="round"
+      />
+    </svg>
   );
 }
 

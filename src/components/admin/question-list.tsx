@@ -50,7 +50,7 @@ export function QuestionList({ questions, max, open, onOpen, onChange, onDelete 
                   onClick={() => onOpen(isOpen ? null : question.id)}
                   className="flex min-h-14 min-w-0 flex-1 cursor-pointer items-center gap-3 rounded-xl px-4 text-left"
                 >
-                  <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-brand-soft text-brand">
+                  <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-brand-soft text-accent">
                     <Glyph name="question" className="size-4.5" />
                   </span>
                   <span className="min-w-0 flex-1">

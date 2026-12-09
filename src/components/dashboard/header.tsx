@@ -23,7 +23,7 @@ export function DashboardHeader({ current, intro }: { current: Tab; intro: strin
             aria-current={tab.href === current ? "page" : undefined}
             className={`-mb-px shrink-0 border-b-[3px] px-4 py-2.5 font-semibold ${
               tab.href === current
-                ? "border-brand text-brand"
+                ? "border-brand text-accent"
                 : "border-transparent text-muted hover:text-ink"
             }`}
           >

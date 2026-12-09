@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { SIGN_IN } from "@/lib/page-transitions";
 import { useState } from "react";
 import { PasswordField } from "@/components/password-field";
+import { cueTwins } from "@/components/twins/twins-events";
 import { authClient } from "@/lib/auth-client";
 import { PRODUCT_NAME } from "@/lib/brand";
 import { requestGreeting } from "@/lib/novi-greeting";
@@ -27,6 +28,7 @@ export function SignInForm({ companyReady, companyFailed }: Props) {
     setPending(method);
     const message = await signIn().catch(() => NETWORK_ERROR);
     if (message) {
+      cueTwins("oops");
       setError(message);
       setPending(null);
     }
@@ -40,6 +42,7 @@ export function SignInForm({ companyReady, companyFailed }: Props) {
       ? await authClient.signIn.email({ email: id, password })
       : await authClient.signIn.username({ username: id, password });
     if (!error) {
+      cueTwins("yay");
       requestGreeting();
       router.push("/welcome", { transitionTypes: SIGN_IN });
       router.refresh();

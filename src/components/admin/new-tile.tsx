@@ -13,7 +13,7 @@ export function NewTile({ section, name }: { section: "COMPLIANCE" | "PRODUCT"; 
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="inline-flex min-h-10 cursor-pointer items-center gap-1.5 rounded-lg bg-white px-3.5 font-semibold text-brand hover:bg-brand-soft"
+        className="inline-flex min-h-10 cursor-pointer items-center gap-1.5 rounded-lg bg-white px-3.5 font-semibold text-brand-ink hover:bg-[#e2eafb]"
       >
         <Glyph name="plus" className="size-4.5" />
         New tile

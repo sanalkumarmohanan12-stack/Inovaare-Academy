@@ -113,7 +113,7 @@ export function Topics({
 
   return (
     <div
-      className={`${styles.panel} flex shrink-0 flex-col lg:w-92 [&_:focus-visible]:-outline-offset-2`}
+      className={`${styles.panel} night flex shrink-0 flex-col lg:w-92 [&_:focus-visible]:-outline-offset-2`}
     >
       <div className="border-b border-line px-5 py-4">
         <div className="flex items-center justify-between gap-3">
@@ -125,7 +125,7 @@ export function Topics({
             aria-expanded={shown}
             aria-controls="topics"
             onClick={() => setShown(!shown)}
-            className="min-h-11 shrink-0 cursor-pointer rounded-lg border border-line px-4 font-semibold hover:border-brand hover:text-brand lg:hidden"
+            className="min-h-11 shrink-0 cursor-pointer rounded-lg border border-line px-4 font-semibold hover:border-brand hover:text-accent lg:hidden"
           >
             {shown ? "Close" : "Topics"}
           </button>
@@ -175,7 +175,7 @@ function Tick() {
       viewBox="0 0 20 20"
       role="img"
       aria-label="Complete"
-      className="mt-px size-4.5 text-brand"
+      className="mt-px size-4.5 text-accent"
       fill="none"
       strokeLinecap="round"
       strokeLinejoin="round"

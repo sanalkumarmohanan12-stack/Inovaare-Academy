@@ -23,7 +23,7 @@ export function NavLinks({ isAdmin, prospect = false }: { isAdmin: boolean; pros
       href={href}
       transitionTypes={href === "/welcome" ? TO_LIBRARY : undefined}
       aria-current={pages.test(path) ? "true" : undefined}
-      className="whitespace-nowrap rounded-full px-3 py-1.5 transition-colors hover:bg-white/60 aria-[current]:text-brand sm:px-4"
+      className="whitespace-nowrap rounded-full px-3 py-1.5 transition-colors hover:bg-white/10 aria-[current]:bg-white/15 aria-[current]:text-accent sm:px-4"
     >
       {label}
     </Link>

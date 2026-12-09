@@ -260,7 +260,7 @@ export function CertificatePanel({
             <button
               type="button"
               onClick={onAssessment}
-              className="cursor-pointer font-semibold text-brand underline"
+              className="cursor-pointer font-semibold text-accent underline"
             >
               Add its questions
             </button>
@@ -336,7 +336,7 @@ export function CertificatePanel({
           {signature && (
             <button
               type="button"
-              className="min-h-11 cursor-pointer rounded-lg px-3 font-semibold text-[#a3292c] hover:bg-[#fdf0f0]"
+              className="min-h-11 cursor-pointer rounded-lg px-3 font-semibold text-danger hover:bg-[#ff8a85]/12"
               onClick={() =>
                 void removeSignature(trainingId).then(
                   () => setSignature(null),
@@ -354,7 +354,7 @@ export function CertificatePanel({
       </div>
 
       {error && (
-        <p role="alert" className="mt-3 font-semibold text-[#a3292c]">
+        <p role="alert" className="mt-3 font-semibold text-danger">
           {error}
         </p>
       )}

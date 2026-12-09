@@ -10,5 +10,5 @@
     "noEmit": true,
     "types": ["node"]
   },
-  "include": ["src", "cartoon", "build.ts", "frames.ts", "studio.ts", "make.ts", "pictures.tsx"]
+  "include": ["src", "cartoon", "presentation", "build.ts", "frames.ts", "studio.ts", "make.ts", "pictures.tsx"]
 }

@@ -25,24 +25,26 @@ enum Audience {
 }
 
 model User {
-  id            String   @id
-  name          String
-  email         String   @unique
+  id              String    @id
+  name            String
+  email           String    @unique
   /// The user ID chosen at sign-up, in lower case. Empty for people who use company sign-in.
-  username      String?  @unique
-  emailVerified Boolean  @default(false)
-  image         String?
-  role          Role     @default(LEARNER)
-  audience      Audience @default(EMPLOYEE)
+  username        String?   @unique
+  emailVerified   Boolean   @default(false)
+  image           String?
+  role            Role      @default(LEARNER)
+  audience        Audience  @default(EMPLOYEE)
   /// For a customer: the company that invited them.
-  companyId     String?
-  company       Company? @relation(fields: [companyId], references: [id])
+  companyId       String?
+  company         Company?  @relation(fields: [companyId], references: [id])
   /// For a prospect: the company they wrote in the form.
-  companyName   String?
+  companyName     String?
   /// For a prospect: they agreed that Inovaare may contact them.
-  mayContact    Boolean  @default(false)
-  createdAt     DateTime @default(now())
-  updatedAt     DateTime @updatedAt
+  mayContact      Boolean   @default(false)
+  /// For a customer: when an admin removed their access. They can't sign in; their progress and certificates stay.
+  accessRemovedAt DateTime?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
 
   sessions       Session[]
   accounts       Account[]

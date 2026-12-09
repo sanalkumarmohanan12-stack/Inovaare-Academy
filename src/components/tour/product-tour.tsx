@@ -93,7 +93,7 @@ export async function ProductTour({ user }: { user: { id: string; name: string }
                     <span className="text-muted">
                       {total} {total === 1 ? "topic" : "topics"}
                     </span>
-                    <span className="font-semibold text-brand">
+                    <span className="font-semibold text-accent">
                       {seen === 0 ? "Start the tour →" : seen >= total ? "Seen ✓" : "Continue →"}
                     </span>
                   </div>

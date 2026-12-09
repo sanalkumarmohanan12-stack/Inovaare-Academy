@@ -97,7 +97,7 @@ export function AutopilotPanel({
 
   const tone =
     stage === "failed"
-      ? "border-[#eab3b3] bg-[#fdf0f0]"
+      ? "border-[#ff8a85]/40 bg-[#ff8a85]/12"
       : stage === "done"
         ? "border-[#b9e3c8] bg-linear-to-r from-[#e6f6ec] to-surface"
         : "border-brand/25 bg-linear-to-r from-brand-soft to-surface";
@@ -116,7 +116,7 @@ export function AutopilotPanel({
         </p>
         <button
           type="button"
-          className="cursor-pointer text-sm font-semibold text-brand hover:underline"
+          className="cursor-pointer text-sm font-semibold text-accent hover:underline"
           aria-expanded={open}
           onClick={() => setOpen(!open)}
         >

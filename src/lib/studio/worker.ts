@@ -17,7 +17,7 @@ import { usesClaude } from "./connections";
 import { PRESENTERS, type Presenter } from "./draft";
 import { keepInFolder } from "./folder";
 import { StudioError, download, getVideo, speak, startVideo } from "./heygen";
-import { animationInput, instructorInput, voiceInput, type Made } from "./jobs";
+import { animationInput, instructorInput, queueSteps, voiceInput, type Made } from "./jobs";
 import { sceneFromScript } from "./scene";
 import { designScene, plan, planInput, type PlanOutput } from "./writer";
 
@@ -257,6 +257,7 @@ async function work(job: StudioJob) {
         return autopilotFailed(job, "Claude's answer couldn't be put in the training. Try again.");
       });
     }
+    if (job.kind === "PLAN") await madeWalkthrough(job, output as PlanOutput);
     if (job.trainingId) await keepInFolder(job.trainingId);
   } catch (error) {
     console.error(`${new Date().toISOString()} ${what}:`, error);
@@ -285,6 +286,29 @@ async function work(job: StudioJob) {
   } finally {
     clearInterval(beat);
   }
+}
+
+/**
+ * A walkthrough from Guideflow is ready. With Ava's voice, which is free, its recordings and animated videos are made
+ * at once, so that the subsection plays as soon as the author opens it. Sanal's voice costs, so the author asks for those.
+ */
+async function madeWalkthrough(job: StudioJob, output: PlanOutput) {
+  const input = planInput.safeParse(job.input);
+  if (!job.trainingId || !job.createdById || !input.success || input.data.for !== "guideflow")
+    return;
+  if (output.for !== "guideflow" || input.data.presenter !== "ava") return;
+  const draft = {
+    summary: "",
+    presenter: "ava" as const,
+    sections: [output.section],
+  };
+  const { problem } = await queueSteps(
+    draft,
+    { id: job.trainingId, name: input.data.training },
+    null,
+    job.createdById,
+  ).catch((error) => ({ problem: String(error) }));
+  if (problem) console.error(`${new Date().toISOString()} PLAN ${job.id} (videos): ${problem}`);
 }
 
 /** Does one thing at a time, until there is nothing left for a while. */

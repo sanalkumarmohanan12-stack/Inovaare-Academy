@@ -25,7 +25,7 @@ export function PasswordField({ hint, label = "Password", ...input }: Props) {
           type="button"
           onClick={() => setVisible(!visible)}
           aria-label={visible ? "Hide password" : "Show password"}
-          className="absolute inset-y-0 right-0 cursor-pointer rounded-lg px-4 font-semibold text-brand hover:text-brand-strong"
+          className="absolute inset-y-0 right-0 cursor-pointer rounded-lg px-4 font-semibold text-accent hover:text-brand-strong"
         >
           {visible ? "Hide" : "Show"}
         </button>

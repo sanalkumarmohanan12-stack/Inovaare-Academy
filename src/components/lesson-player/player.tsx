@@ -187,6 +187,32 @@ export function LessonPlayer(props: Props) {
     setPlaying(finished || !playing);
   }
 
+  /**
+   * Back or forward 10 seconds in the step's recording. Back at the start of a step goes to the step before; forward
+   * past the end lets the step finish, and the lesson moves on. A step that the browser's voice reads has no recording
+   * to move in, so it goes to the step before or after.
+   */
+  function skip(seconds: number) {
+    setStarted(true);
+    const media = mediaRef.current;
+    if (!media?.currentSrc || !Number.isFinite(media.duration))
+      return open(index + Math.sign(seconds));
+    const to = media.currentTime + seconds;
+    if (to < 0 && media.currentTime < 2 && index > 0) return open(index - 1);
+    media.currentTime = Math.min(Math.max(0, to), Math.max(0, media.duration - 0.05));
+    // After the end, going back plays the rest of the step again.
+    if (seconds < 0 && done === index) setDone(null);
+  }
+
+  /** A click on the video: its left third goes back, its middle plays or pauses, its right third goes forward. */
+  const [flash, setFlash] = useState<{ zone: Zone; at: number } | null>(null);
+  function tap(zone: Zone) {
+    setFlash((last) => ({ zone, at: (last?.at ?? 0) + 1 }));
+    if (zone === "back") skip(-SKIP_SECONDS);
+    else if (zone === "forward") skip(SKIP_SECONDS);
+    else play();
+  }
+
   function change(to: "watch" | "try") {
     if (to === mode) return;
     setMode(to);
@@ -261,6 +287,8 @@ export function LessonPlayer(props: Props) {
     if (event.key === "ArrowRight") open(index + 1);
     else if (event.key === "ArrowLeft") open(index - 1);
     else if (event.key === " " && !onButton && watching) play();
+    else if (event.key === "j" && watching && !onAir) skip(-SKIP_SECONDS);
+    else if (event.key === "l" && watching && !onAir) skip(SKIP_SECONDS);
     else if (event.key === "m") setMuted(!muted);
     else if (event.key === "f" && canFillScreen) fillScreen();
     else return;
@@ -345,6 +373,49 @@ export function LessonPlayer(props: Props) {
               )}
               <span>{icons.play}</span>
             </button>
+          )}
+          {started && watching && !onAir && !step.quiz && !finished && (
+            <div className={styles.centre} data-paused={playing ? undefined : ""}>
+              {ZONES.map((zone) => (
+                <button
+                  key={zone}
+                  type="button"
+                  className={styles.zone}
+                  data-zone={zone}
+                  onClick={() => tap(zone)}
+                  aria-label={
+                    zone === "back"
+                      ? `Back ${SKIP_SECONDS} seconds`
+                      : zone === "forward"
+                        ? `Forward ${SKIP_SECONDS} seconds`
+                        : playing
+                          ? "Pause"
+                          : "Play"
+                  }
+                  title={
+                    zone === "back"
+                      ? `Back ${SKIP_SECONDS} seconds (J)`
+                      : zone === "forward"
+                        ? `Forward ${SKIP_SECONDS} seconds (L)`
+                        : undefined
+                  }
+                >
+                  {/* Shown while paused, and for a moment after a click. A new key starts the moment again. */}
+                  <span
+                    key={flash?.zone === zone ? flash.at : zone}
+                    data-flash={flash?.zone === zone ? "" : undefined}
+                  >
+                    {zone === "back"
+                      ? icons.back10
+                      : zone === "forward"
+                        ? icons.forward10
+                        : playing
+                          ? icons.pause
+                          : icons.play}
+                  </span>
+                </button>
+              ))}
+            </div>
           )}
           {finished && (
             <div className={styles.overlay}>
@@ -489,7 +560,7 @@ export function LessonPlayer(props: Props) {
                   m === "try" && clicks === 0 ? "This topic has no screens to click" : undefined
                 }
                 onClick={() => change(m)}
-                className="min-h-9 cursor-pointer rounded-full px-3 font-semibold sm:px-4 disabled:cursor-not-allowed disabled:opacity-50 aria-pressed:bg-surface aria-pressed:text-brand aria-pressed:shadow-sm"
+                className="min-h-9 cursor-pointer rounded-full px-3 font-semibold sm:px-4 disabled:cursor-not-allowed disabled:opacity-50 aria-pressed:bg-surface aria-pressed:text-accent aria-pressed:shadow-sm"
               >
                 {m === "watch" ? "Watch" : "Try it"}
               </button>
@@ -612,7 +683,7 @@ export function LessonPlayer(props: Props) {
 
       <div className="mt-5 flex flex-wrap items-start gap-3 border-t border-line pt-4">
         <details className="min-w-0 flex-1 basis-80">
-          <summary className="flex min-h-11 w-fit cursor-pointer items-center font-semibold text-brand">
+          <summary className="flex min-h-11 w-fit cursor-pointer items-center font-semibold text-accent">
             All {steps.length} steps in this topic
           </summary>
           <ol className="mt-1 grid gap-x-4 sm:grid-cols-2 2xl:grid-cols-3">
@@ -682,6 +753,11 @@ function Celebration() {
     </>
   );
 }
+
+/** How far the buttons in the middle of the video go back and forward. */
+const SKIP_SECONDS = 10;
+const ZONES = ["back", "play", "forward"] as const;
+type Zone = (typeof ZONES)[number];
 
 const control =
   "grid size-11 cursor-pointer place-items-center rounded-full hover:bg-line/60 disabled:cursor-not-allowed disabled:opacity-40";

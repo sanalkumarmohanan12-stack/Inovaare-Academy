@@ -18,7 +18,7 @@ export default function SignInPage({ searchParams }: PageProps<"/sign-in">) {
       </Suspense>
       <p className="mt-5 border-t border-line pt-4 text-center text-muted">
         Looking at Inovaare&apos;s products?{" "}
-        <Link href="/explore" className="font-semibold text-brand">
+        <Link href="/explore" className="font-semibold text-accent">
           Take the product tour
         </Link>
       </p>

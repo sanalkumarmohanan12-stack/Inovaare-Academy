@@ -104,7 +104,7 @@ export function TileMenu({ productId, name, disabled, cover, icon, audiences }: 
               setDialog("rename");
             }}
           >
-            <Glyph name="pencil" className="size-4.5 text-brand" />
+            <Glyph name="pencil" className="size-4.5 text-accent" />
             Rename
           </button>
           <button
@@ -116,7 +116,7 @@ export function TileMenu({ productId, name, disabled, cover, icon, audiences }: 
               setDialog("look");
             }}
           >
-            <Glyph name="palette" className="size-4.5 text-brand" />
+            <Glyph name="palette" className="size-4.5 text-accent" />
             Change look
           </button>
           <button
@@ -128,7 +128,7 @@ export function TileMenu({ productId, name, disabled, cover, icon, audiences }: 
               setDialog("who");
             }}
           >
-            <Glyph name="person" className="size-4.5 text-brand" />
+            <Glyph name="person" className="size-4.5 text-accent" />
             Who sees it
           </button>
           {disabled ? (
@@ -142,7 +142,7 @@ export function TileMenu({ productId, name, disabled, cover, icon, audiences }: 
                 show(true);
               }}
             >
-              <Glyph name="eye" className="size-4.5 text-brand" />
+              <Glyph name="eye" className="size-4.5 text-accent" />
               Show in the Library
             </button>
           ) : (
@@ -156,7 +156,7 @@ export function TileMenu({ productId, name, disabled, cover, icon, audiences }: 
                 setDialog("disable");
               }}
             >
-              <Glyph name="eyeOff" className="size-4.5 text-[#a3292c]" />
+              <Glyph name="eyeOff" className="size-4.5 text-danger" />
               Disable in the Library
             </button>
           )}
@@ -165,7 +165,7 @@ export function TileMenu({ productId, name, disabled, cover, icon, audiences }: 
       {error && !dialog && (
         <p
           role="alert"
-          className="absolute top-full right-0 mt-1 w-60 rounded-lg bg-surface px-3 py-2 text-sm font-semibold text-[#a3292c] shadow-xl"
+          className="absolute top-full right-0 mt-1 w-60 rounded-lg bg-surface px-3 py-2 text-sm font-semibold text-danger shadow-xl"
         >
           {error}
         </p>
@@ -179,7 +179,7 @@ export function TileMenu({ productId, name, disabled, cover, icon, audiences }: 
             You can show it again at any time.
           </p>
           {error && (
-            <p role="alert" className="mt-3 font-semibold text-[#a3292c]">
+            <p role="alert" className="mt-3 font-semibold text-danger">
               {error}
             </p>
           )}
@@ -237,7 +237,7 @@ function LookForm({
     <div className="text-ink">
       <LookPicker name={name} cover={cover} icon={icon} onCover={setCover} onIcon={setIcon} />
       {error && (
-        <p role="alert" className="mt-4 font-semibold text-[#a3292c]">
+        <p role="alert" className="mt-4 font-semibold text-danger">
           {error}
         </p>
       )}
@@ -317,7 +317,7 @@ function RenameForm({
         the same, and certificates already given keep the old name.
       </p>
       {error && (
-        <p role="alert" className="mt-3 font-semibold text-[#a3292c]">
+        <p role="alert" className="mt-3 font-semibold text-danger">
           {error}
         </p>
       )}
@@ -394,7 +394,7 @@ function AudienceForm({
         <p className="mt-3 text-sm text-muted">With nobody ticked, only admins see it here.</p>
       )}
       {error && (
-        <p role="alert" className="mt-3 font-semibold text-[#a3292c]">
+        <p role="alert" className="mt-3 font-semibold text-danger">
           {error}
         </p>
       )}

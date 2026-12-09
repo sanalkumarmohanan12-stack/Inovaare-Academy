@@ -5,11 +5,14 @@ import { useEffect, useId, useRef, useState } from "react";
 import { PRODUCT_NAME } from "@/lib/brand";
 import { MAX_QUESTION } from "@/lib/novi-protocol";
 import { whenTalking } from "@/lib/one-voice";
-import { NoviRobot } from "./novi-robot";
+import { TwinsLogo } from "../twins/twins-logo";
 import styles from "./novi.module.css";
 import { useNovi } from "./use-novi";
 
-/** Robot guide in the corner of the page. People talk or type to it, and it answers aloud. */
+/**
+ * Ally and Apex, the twin guides in the corner of the page. People talk or type to them; Ally answers
+ * aloud, and Apex reacts beside Ally.
+ */
 export function Novi({
   name,
   topics,
@@ -20,9 +23,9 @@ export function Novi({
   name: string;
   topics: string[];
   vocabulary: string[];
-  /** Whether the server can speak for NOVI. */
+  /** Whether the server can speak for the twins. */
   naturalVoice: boolean;
-  /** In a product's training, NOVI only helps with that product. */
+  /** In a product's training, the twins only help with that product. */
   product?: { slug: string; name: string };
 }) {
   const [open, setOpen] = useState(false);
@@ -35,8 +38,8 @@ export function Novi({
 
   const novi = useNovi({
     greeting: product
-      ? `Hi ${name}, welcome back. I'm NOVI. Ask me anything about ${product.name}.`
-      : `Hi ${name}, welcome to ${PRODUCT_NAME}. I'm NOVI. What do you want to learn?`,
+      ? `Hi ${name}, welcome back. I'm Ally, and this is my twin, Apex. Ask us anything about ${product.name}.`
+      : `Hi ${name}, welcome to ${PRODUCT_NAME}. I'm Ally, and this is my twin, Apex. What do you want to learn?`,
     vocabulary,
     naturalVoice,
     product: product?.slug,
@@ -47,23 +50,6 @@ export function Novi({
     },
   });
   const { messages, phase, words } = novi;
-
-  // NOVI's eyes follow the pointer.
-  useEffect(() => {
-    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    function look(event: PointerEvent) {
-      const el = robot.current;
-      if (!el) return;
-      const box = el.getBoundingClientRect();
-      const x = event.clientX - (box.right - 40);
-      const y = event.clientY - (box.top + 40);
-      const far = Math.max(Math.hypot(x, y), 120);
-      el.style.setProperty("--look-x", String(x / far));
-      el.style.setProperty("--look-y", String(y / far));
-    }
-    addEventListener("pointermove", look);
-    return () => removeEventListener("pointermove", look);
-  }, []);
 
   useEffect(() => {
     if (messages.length || words) log.current?.scrollTo({ top: log.current.scrollHeight });
@@ -89,7 +75,7 @@ export function Novi({
 
   const status = {
     idle: "Tap the microphone to talk",
-    waiting: 'Say "Hey NOVI", or tap the microphone',
+    waiting: 'Say "Hey Ally", or tap the microphone',
     asking: "If your browser asks, allow the microphone",
     listening: "Listening…",
     thinking: "Thinking…",
@@ -98,7 +84,7 @@ export function Novi({
 
   return (
     <aside
-      aria-label="NOVI, your learning guide"
+      aria-label="Ally and Apex, your learning guides"
       data-novi
       className="pointer-events-none fixed right-3 bottom-3 z-20 flex flex-col items-end gap-3 *:pointer-events-auto sm:right-6 sm:bottom-5"
       onKeyDown={(event) => {
@@ -111,11 +97,11 @@ export function Novi({
           className={`${styles.panel} flex max-h-[min(26rem,calc(100dvh-9.5rem))] w-[min(19rem,calc(100vw-1.5rem))] flex-col overflow-hidden rounded-2xl border border-line bg-surface text-sm shadow-2xl shadow-stage/25`}
         >
           <div className="flex items-center bg-night py-0.5 pr-1 pl-3.5 text-white">
-            <h2 className="flex-1 text-base font-bold">NOVI</h2>
+            <h2 className="flex-1 text-base font-bold">Ally &amp; Apex</h2>
             <button
               type="button"
               aria-pressed={novi.muted}
-              aria-label="Mute NOVI's voice"
+              aria-label="Mute the twins' voice"
               title={novi.muted ? "Turn voice on" : "Turn voice off"}
               onClick={novi.toggleMuted}
               className={HEADER_BUTTON}
@@ -123,11 +109,20 @@ export function Novi({
               <svg aria-hidden="true" viewBox="0 0 24 24" className={ICON}>
                 <path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5Z" fill="currentColor" />
                 <path
-                  d={novi.muted ? "m16 9.5 5 5m0-5-5 5" : "M15.5 9a4.5 4.5 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"}
+                  d={
+                    novi.muted
+                      ? "m16 9.5 5 5m0-5-5 5"
+                      : "M15.5 9a4.5 4.5 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"
+                  }
                 />
               </svg>
             </button>
-            <button type="button" aria-label="Close NOVI" onClick={close} className={HEADER_BUTTON}>
+            <button
+              type="button"
+              aria-label="Close Ally and Apex"
+              onClick={close}
+              className={HEADER_BUTTON}
+            >
               <svg aria-hidden="true" viewBox="0 0 24 24" className={ICON}>
                 <path d="m6 6 12 12M18 6 6 18" />
               </svg>
@@ -137,14 +132,15 @@ export function Novi({
           <div
             ref={log}
             role="log"
-            aria-label="Conversation with NOVI"
+            aria-label="Conversation with Ally and Apex"
             tabIndex={0}
             className="min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain p-3.5 focus-visible:-outline-offset-2"
           >
             <p>
-              Hi {name}, I&apos;m NOVI.{" "}
+              Hi {name}, I&apos;m Ally, and this is my twin, Apex. I help you get it right; Apex
+              helps you prove it.{" "}
               <strong>
-                {product ? `Ask me anything about ${product.name}.` : "What do you want to learn?"}
+                {product ? `Ask us anything about ${product.name}.` : "What do you want to learn?"}
               </strong>
             </p>
             {topics.length > 0 && (
@@ -154,7 +150,7 @@ export function Novi({
                     <button
                       type="button"
                       onClick={() => void novi.type(topic)}
-                      className="min-h-9 cursor-pointer rounded-2xl border border-brand/40 px-3 py-1.5 text-left font-semibold text-brand transition-colors hover:bg-brand-soft"
+                      className="min-h-9 cursor-pointer rounded-2xl border border-brand/40 px-3 py-1.5 text-left font-semibold text-accent transition-colors hover:bg-brand-soft"
                     >
                       {topic}
                     </button>
@@ -171,7 +167,7 @@ export function Novi({
               ) : (
                 <div key={i}>
                   <p className="wrap-break-word">
-                    <span className="sr-only">NOVI: </span>
+                    <span className="sr-only">Ally: </span>
                     {message.text}
                   </p>
                   {message.links && (
@@ -182,7 +178,7 @@ export function Novi({
                             href={link.href}
                             className="block rounded-lg border border-line px-3 py-2 transition-colors hover:border-brand"
                           >
-                            <span className="block font-semibold text-brand">{link.title}</span>
+                            <span className="block font-semibold text-accent">{link.title}</span>
                             <span className="block text-xs text-muted">{link.detail}</span>
                           </Link>
                         </li>
@@ -215,11 +211,11 @@ export function Novi({
               <button
                 ref={mic}
                 type="button"
-                aria-label={phase === "listening" ? "Finish talking" : "Talk to NOVI"}
+                aria-label={phase === "listening" ? "Finish talking" : "Talk to Ally and Apex"}
                 onClick={() => void novi.talk()}
                 className={`grid size-10 shrink-0 cursor-pointer place-items-center rounded-full text-white transition-colors ${
                   phase === "listening"
-                    ? `${styles.live} bg-danger`
+                    ? `${styles.live} bg-danger-strong`
                     : "bg-brand hover:bg-brand-strong"
                 }`}
               >
@@ -251,12 +247,12 @@ export function Novi({
                 checked={novi.handsFree}
                 onChange={novi.toggleHandsFree}
               />
-              Listen for &ldquo;Hey NOVI&rdquo;
+              Listen for &ldquo;Hey Ally&rdquo;
             </label>
             <p className="text-xs text-muted">
               {novi.handsFree && "Your microphone stays on while this page is open. "}
-              Your browser&apos;s provider may process what it hears. Don&apos;t share
-              members&apos; personal details.
+              Your browser&apos;s provider may process what it hears. Don&apos;t share members&apos;
+              personal details.
             </p>
           </div>
         </div>
@@ -274,14 +270,18 @@ export function Novi({
           <span
             className={`${styles.bubble} mt-1 hidden max-w-32 rounded-2xl xl:block rounded-br-sm border border-line bg-surface px-3 py-2 text-left text-sm shadow-lg shadow-stage/15`}
           >
-            {phase === "waiting" ? <>Hi {name}! Say &ldquo;Hey NOVI&rdquo;.</> : <>Hi {name}! Tap me to talk.</>}
+            {phase === "waiting" ? (
+              <>Hi {name}! Say &ldquo;Hey Ally&rdquo;.</>
+            ) : (
+              <>Hi {name}! Tap us to talk.</>
+            )}
           </span>
         )}
-        <span className="w-[clamp(3.1rem,10vmin,5rem)] text-center">
-          <NoviRobot phase={phase} />
+        <span className="w-[clamp(4.25rem,13vmin,6.5rem)] text-center">
+          <TwinsLogo phase={phase} still />
           <span className="mt-0.5 inline-flex items-center gap-1.5 rounded-full bg-night px-2.5 text-xs leading-5 font-bold tracking-wide text-white">
             <span className="whitespace-nowrap">
-              {product && <span className="max-sm:sr-only">Ask </span>}NOVI
+              {product && <span className="max-sm:sr-only">Ask </span>}Ally &amp; Apex
             </span>
             {phase === "waiting" && (
               <span title="The microphone is on" className="size-2 rounded-full bg-[#ff6b73]">
@@ -297,6 +297,7 @@ export function Novi({
 
 const HEADER_BUTTON =
   "grid size-10 cursor-pointer place-items-center rounded-lg hover:bg-white/15 focus-visible:-outline-offset-4 focus-visible:outline-white";
-const ICON = "size-5 fill-none stroke-current stroke-2 [stroke-linecap:round] [stroke-linejoin:round]";
+const ICON =
+  "size-5 fill-none stroke-current stroke-2 [stroke-linecap:round] [stroke-linejoin:round]";
 const YOU =
   "ml-auto w-fit max-w-[85%] rounded-2xl rounded-br-sm bg-brand px-3 py-1.5 wrap-break-word text-white";
