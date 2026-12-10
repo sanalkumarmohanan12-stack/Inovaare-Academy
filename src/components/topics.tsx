@@ -6,6 +6,7 @@ import { useEffect, useRef, useState, ViewTransition } from "react";
 import type { Outline } from "@/lib/courses";
 import { productName } from "@/lib/page-transitions";
 import { SectionIcon, TopicIcon } from "./topic-icons";
+import { TopicsRoll } from "./topics-roll";
 import styles from "./topics.module.css";
 
 type Course = Outline["courses"][number];
@@ -161,7 +162,7 @@ export function Topics({
         id="topics"
         ref={panel}
         aria-label={`Topics in ${outline.name}`}
-        className={`min-h-0 flex-1 overflow-y-auto [scrollbar-color:var(--color-line)_transparent] px-2 pt-3 pb-6 max-lg:max-h-[60dvh] lg:block ${shown ? "" : "hidden"}`}
+        className={`${styles.list} min-h-0 flex-1 overflow-y-auto [scrollbar-color:var(--color-line)_transparent] px-2 pt-3 pb-6 max-lg:max-h-[60dvh] lg:block ${shown ? "" : "hidden"}`}
       >
         <ol className="space-y-4 text-sm">
           {partsOf(introduction.flatMap((c) => c.modules)).map((part) =>
@@ -194,6 +195,7 @@ export function Topics({
             .map(({ id, title, lessons }) => section({ id, title, topics: lessons }))}
         </ol>
       </nav>
+      <TopicsRoll list={panel} />
     </div>
   );
 }

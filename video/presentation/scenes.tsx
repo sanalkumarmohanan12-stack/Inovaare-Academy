@@ -1,7 +1,7 @@
 // The animated scenes of the leadership presentation (presentation.html). Each is rendered to a clip by render.ts.
 import { AbsoluteFill, Easing, interpolate, useCurrentFrame } from "remotion";
 import * as THREE from "three";
-import { CYAN, Glow, NAMES, Shadow, Shine, Sparks, Stage, Twin, type Pose } from "./twins";
+import { CYAN, Glow, NAMES, PEAKS, Shadow, Shine, Sparks, Stage, Twin, type Pose } from "./twins";
 
 export const NAVY = "radial-gradient(120% 120% at 70% 30%, #1d2b5e 0%, #0b1f5c 55%, #071338 100%)";
 export const FONT = "'Source Sans 3 Variable', 'Source Sans 3', sans-serif";
@@ -67,7 +67,7 @@ export const Bubble: React.FC<{ name?: string; text: string; show: number; left:
   </div>
 );
 
-/** Ally and Apex introduce themselves, one after the other, then together. */
+/** Adi and Aco introduce themselves, one after the other, then together. */
 export const Hello: React.FC = () => {
   const f = useCurrentFrame();
   const fwdA = move(f, [15, 30], 0, 0.4) - move(f, [120, 135], 0, 0.4), fwdB = move(f, [140, 155], 0, 0.4) - move(f, [250, 265], 0, 0.4);
@@ -92,14 +92,14 @@ export const Hello: React.FC = () => {
         </group>
         <Shadow x={0.9} y={-0.27} w={4.4} d={1.3} />
       </Stage>
-      <Bubble name={NAMES[0]} text={`Hi, I'm ${NAMES[0]}. I help you get it right.`} show={show(30, 130)} left={420} top={150} width={600} tail="right" />
-      <Bubble name={NAMES[1]} text={`And I'm ${NAMES[1]}. I help you prove it.`} show={show(155, 258)} left={1150} top={20} width={560} tail="left" />
-      <Bubble text="Together, we're Inovaare." show={show(274, 348)} left={760} top={50} width={720} tail="none" />
+      <Bubble name={NAMES[0]} text={`Hi, I'm ${NAMES[0]}. I live on ${PEAKS[0]}, and I help you get it right.`} show={show(30, 130)} left={420} top={150} width={600} tail="right" />
+      <Bubble name={NAMES[1]} text={`And I'm ${NAMES[1]}. I live on ${PEAKS[1]}, and I help you prove it.`} show={show(155, 258)} left={1150} top={20} width={560} tail="left" />
+      <Bubble text="Together, we're the Summit Twins." show={show(274, 348)} left={760} top={50} width={720} tail="none" />
     </AbsoluteFill>
   );
 };
 
-/** Ally turns into an arrow to the next step; Apex flips into a tick. Then they turn back. */
+/** Adi turns into an arrow to the next step; Aco flips into a tick. Then they turn back. */
 export const Shapes: React.FC = () => {
   const f = useCurrentFrame();
   const arrow = move(f, [30, 70], 0, 1) - move(f, [262, 296], 0, 1);
@@ -152,8 +152,8 @@ export const HighFive: React.FC = () => {
   );
 };
 
-/** The idea for Elevate: the course is a climb. Ally walks the learner up through the lessons; at the valley she
- * hands over to Apex, who climbs to the summit through the final quiz, where the certificate waits. */
+/** The idea for Elevate: the course is a climb. Adi walks the learner up through the lessons; at the valley Adi
+ * hands over to Aco, who climbs to the summit through the final quiz, where the certificate waits. */
 export const PATH = [new THREE.Vector2(-3.3, -0.75), new THREE.Vector2(-0.95, 1.2), new THREE.Vector2(0.15, 0.3), new THREE.Vector2(2.05, 2.0)];
 export const along = (a: number, b: number, t: number) => PATH[a].clone().lerp(PATH[b], t);
 export const CLIMB_CAM = { z: 7.6, y: 0.82, fov: 30 };
@@ -196,7 +196,7 @@ export const Peak: React.FC<{ pts: [number, number][] }> = ({ pts }) => {
 /** `caption: false` leaves out the words at the bottom, for the story, which has words of its own. */
 export const Climb: React.FC<{ caption?: boolean }> = ({ caption = true }) => {
   const f = useCurrentFrame();
-  // Ally climbs to the first summit, then down to the valley; Apex climbs from the valley to the top.
+  // Adi climbs to the first summit, then down to the valley; Aco climbs from the valley to the top.
   const up1 = move(f, [30, 200], 0, 1, Easing.inOut(Easing.sin)), down = move(f, [212, 262], 0, 1, Easing.inOut(Easing.sin));
   const up2 = move(f, [300, 420], 0, 1, Easing.inOut(Easing.sin));
   const allyAt = down > 0 ? along(1, 2, down).add(new THREE.Vector2(-0.22 * down, 0)) : along(0, 1, up1);

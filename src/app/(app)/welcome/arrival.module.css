@@ -1,0 +1,72 @@
+/* The twins opening the Library (library-arrival.tsx), over the page. */
+.stage {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  pointer-events: none;
+}
+.stage[hidden] {
+  display: none;
+}
+/* Each twin is a whole twins logo with the other twin hidden, so when they meet they are the logo. */
+.twin {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform: translateX(-200vw);
+  transform-origin: 0 0;
+  will-change: transform;
+}
+.body {
+  position: relative;
+}
+.twin[data-solo="ally"] [data-twin="apex"],
+.twin[data-solo="apex"] [data-twin="ally"] {
+  visibility: hidden;
+}
+/* One shadow under the two of them. */
+.twin[data-solo="apex"] svg > ellipse {
+  display: none;
+}
+/* Walking: a bouncy step, rocking side to side. */
+.walk {
+  animation: walk 0.26s ease-in-out infinite alternate;
+}
+@keyframes walk {
+  from {
+    translate: 0 0;
+    rotate: -2deg;
+  }
+  to {
+    translate: 0 -7%;
+    rotate: 2deg;
+  }
+}
+/* The copy of a sign that a twin carries over its head. */
+.carried {
+  position: absolute;
+  visibility: visible !important;
+}
+/* What they say, in a speech bubble beside them. */
+.bubble {
+  position: absolute;
+  padding: 0.7rem 1.15rem;
+  border-radius: 1.1rem 1.1rem 1.1rem 0.25rem;
+  background: #fff;
+  color: #0a1a52;
+  font-size: 1.2rem;
+  font-weight: 700;
+  white-space: nowrap;
+  box-shadow: 0 12px 30px rgb(0 0 0 / 0.35);
+  transform-origin: 0 100%;
+  animation: say 0.35s cubic-bezier(0.3, 1.5, 0.5, 1) both;
+}
+.bubble[hidden] {
+  display: none;
+}
+@keyframes say {
+  from {
+    opacity: 0;
+    scale: 0.4;
+  }
+}

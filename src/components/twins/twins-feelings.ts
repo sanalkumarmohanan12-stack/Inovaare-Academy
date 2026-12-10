@@ -1,4 +1,4 @@
-import { TWINS_EVENT, type TwinsMood } from "./twins-events";
+import { TWINS_EVENT, TWINS_TALK_EVENT, type TwinsMood } from "./twins-events";
 
 /**
  * What a twin can feel. There is no anger: a mistake gets kind sympathy ("oops"), never a frown.
@@ -17,6 +17,10 @@ export type Feel =
   | "peek"
   | "oops"
   | "celebrate"
+  // Waving hello, with a little hand beside the head.
+  | "wave"
+  // Holding something up over the head, as when carrying the Library's signs in.
+  | "carry"
   // While talking with someone: listening, thinking (Apex), talking (Ally).
   | "listen"
   | "think"
@@ -30,12 +34,17 @@ const IN_TALK: Partial<Record<TalkPhase, Record<"ally" | "apex", Feel>>> = {
   thinking: { ally: "curious", apex: "think" },
   speaking: { ally: "talk", apex: "calm" },
 };
-type Twin = "ally" | "apex";
+export type Twin = "ally" | "apex";
 /** A moment of a little scene: after `at` ms, a twin (or both) feels something for `ms`. */
 type Beat = [at: number, who: Twin | "both", feel: Feel, ms: number];
 
 /** Little scenes they play now and then, when nobody is busy with the page. */
 const IDLE: Beat[][] = [
+  // Ally waves at the person; Apex smiles.
+  [
+    [0, "ally", "wave", 1700],
+    [300, "apex", "happy", 1200],
+  ],
   // Ally winks at Apex, who giggles back.
   [
     [0, "ally", "wink", 900],
@@ -61,6 +70,14 @@ const IDLE: Beat[][] = [
     [700, "both", "happy", 1000],
   ],
 ];
+/**
+ * How the whole logo moves for a big moment, drawn by twins.module.css from the logo's data-move:
+ * it grows and wiggles to greet, nods to say "let's go", dances when a lesson is done, and jumps for
+ * joy at a certificate.
+ */
+type Move = "greet" | "nod" | "dance" | "cheer";
+const MOVES: Record<Move, number> = { greet: 2400, nod: 900, dance: 2600, cheer: 3400 };
+
 /** Asleep after this long with nothing happening on the page. */
 const SLEEP_AFTER = 25000;
 
@@ -72,6 +89,8 @@ const SLEEP_AFTER = 25000;
 export function startFeelings(svg: SVGSVGElement): {
   stop: () => void;
   talk: (phase: TalkPhase) => void;
+  cue: (mood: TwinsMood) => void;
+  feel: (who: Twin | "both", what: Feel, ms: number) => void;
 } {
   const twins = {
     ally: svg.querySelector<SVGGElement>('[data-twin="ally"]')!,
@@ -154,10 +173,67 @@ export function startFeelings(svg: SVGSVGElement): {
     });
   }
 
+  /** Moves the whole logo for a moment. */
+  let moveEnds = 0;
+  function move(what: Move) {
+    window.clearTimeout(moveEnds);
+    // Starts the animation again if the same move is still going.
+    delete svg.dataset.move;
+    void svg.getBoundingClientRect();
+    svg.dataset.move = what;
+    moveEnds = window.setTimeout(() => delete svg.dataset.move, MOVES[what]);
+  }
+
   function onCue(event: Event) {
+    cue((event as CustomEvent<TwinsMood>).detail);
+  }
+  function cue(mood: TwinsMood) {
     active();
-    const mood = (event as CustomEvent<TwinsMood>).detail;
     if (mood === "yay") feel("both", "celebrate", 1800);
+    // Hello: the logo grows, and they wave at the person, one after the other.
+    else if (mood === "hello") {
+      move("greet");
+      play([
+        [0, "both", "surprised", 350],
+        [350, "ally", "wave", 2000],
+        [650, "apex", "wave", 1800],
+        [2450, "both", "happy", 900],
+      ]);
+    }
+    // A lesson starts: a nod, and they are curious what comes.
+    else if (mood === "start") {
+      move("nod");
+      play([
+        [0, "both", "happy", 700],
+        [700, "both", "curious", 1200],
+      ]);
+    }
+    // A right answer: a giggle, and Apex is proud.
+    else if (mood === "right")
+      play([
+        [0, "both", "happy", 1200],
+        [400, "apex", "proud", 1100],
+      ]);
+    // A lesson finished, or an assessment passed: a little dance.
+    else if (mood === "done" || mood === "passed") {
+      move("dance");
+      play([
+        [0, "both", "celebrate", 2200],
+        [2200, "both", "love", 1300],
+      ]);
+    }
+    // A certificate: they can't believe it, jump for joy for a good while, wave, then glow with pride.
+    else if (mood === "certificate") {
+      move("cheer");
+      play([
+        [0, "both", "surprised", 600],
+        [600, "both", "celebrate", 2800],
+        [3400, "ally", "wave", 1600],
+        [3400, "apex", "love", 1600],
+        [5000, "apex", "proud", 1400],
+        [5000, "ally", "happy", 1400],
+      ]);
+    }
     // Sympathy, then encouragement.
     else
       play([
@@ -166,10 +242,31 @@ export function startFeelings(svg: SVGSVGElement): {
       ]);
   }
 
+  /** A conversation with the twins in the corner, which this logo shows too. */
+  function onTalk(event: Event) {
+    talk((event as CustomEvent<TalkPhase>).detail);
+  }
+  function talk(next: TalkPhase) {
+    if (next === phase) return;
+    // Got it: a nod when they start to answer.
+    if (next === "speaking" && phase === "thinking") move("nod");
+    phase = next;
+    if (next === "idle") delete svg.dataset.talk;
+    else svg.dataset.talk = next;
+    // A conversation keeps them awake.
+    if (next !== "idle") active();
+    show();
+  }
+
   function onHover() {
     if (busy() || Date.now() - lastHover < 5000) return;
     lastHover = Date.now();
-    feel("both", "love", 1500);
+    if (Math.random() < 0.5) feel("both", "love", 1500);
+    else
+      play([
+        [0, "ally", "wave", 1500],
+        [250, "apex", "wave", 1300],
+      ]);
   }
   function onClick(event: MouseEvent) {
     const who = (event.target as Element).closest<SVGGElement>("[data-twin]")?.dataset.twin;
@@ -204,6 +301,7 @@ export function startFeelings(svg: SVGSVGElement): {
     [document, "focusout", onFocus],
     [document, "click", onFocus],
     [window, TWINS_EVENT, onCue],
+    [window, TWINS_TALK_EVENT, onTalk],
     [svg, "pointerenter", onHover],
     [svg, "click", onClick as EventListener],
   ];
@@ -214,13 +312,12 @@ export function startFeelings(svg: SVGSVGElement): {
       timers.forEach((timer) => window.clearTimeout(timer));
       Object.values(ends).forEach((timer) => window.clearTimeout(timer));
       window.clearInterval(tick);
+      window.clearTimeout(moveEnds);
+      delete svg.dataset.move;
+      delete svg.dataset.talk;
     },
-    talk(next) {
-      if (next === phase) return;
-      phase = next;
-      // A conversation keeps them awake.
-      if (next !== "idle") active();
-      show();
-    },
+    talk,
+    cue,
+    feel,
   };
 }

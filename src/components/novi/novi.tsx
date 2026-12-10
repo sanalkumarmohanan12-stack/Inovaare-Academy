@@ -5,9 +5,10 @@ import { useEffect, useId, useRef, useState } from "react";
 import { PRODUCT_NAME } from "@/lib/brand";
 import { MAX_QUESTION } from "@/lib/novi-protocol";
 import { whenTalking } from "@/lib/one-voice";
-import { TwinsLogo } from "../twins/twins-logo";
+import { HearingMark } from "./hearing-mark";
 import styles from "./novi.module.css";
 import { useNovi } from "./use-novi";
+import { cueTwins, tellTwins } from "../twins/twins-events";
 
 /**
  * Ally and Apex, the twin guides in the corner of the page. People talk or type to them; Ally answers
@@ -47,9 +48,14 @@ export function Novi({
     onSpeakFirst: () => {
       setMet(true);
       setOpen(true);
+      cueTwins("hello");
     },
   });
   const { messages, phase, words } = novi;
+
+  // The twins in the top logo listen, think and talk along with the conversation.
+  useEffect(() => tellTwins(phase), [phase]);
+  useEffect(() => () => tellTwins("idle"), []);
 
   useEffect(() => {
     if (messages.length || words) log.current?.scrollTo({ top: log.current.scrollHeight });
@@ -68,6 +74,8 @@ export function Novi({
     if (open) return close();
     setMet(true);
     setOpen(true);
+    // The twins in the top logo wave hello.
+    cueTwins("hello");
     void novi.talk();
     // Wait for the panel to appear.
     requestAnimationFrame(() => mic.current?.focus());
@@ -277,18 +285,18 @@ export function Novi({
             )}
           </span>
         )}
-        <span className="w-[clamp(4.25rem,13vmin,6.5rem)] text-center">
-          <TwinsLogo phase={phase} still />
-          <span className="mt-0.5 inline-flex items-center gap-1.5 rounded-full bg-night px-2.5 text-xs leading-5 font-bold tracking-wide text-white">
-            <span className="whitespace-nowrap">
-              {product && <span className="max-sm:sr-only">Ask </span>}Ally &amp; Apex
-            </span>
-            {phase === "waiting" && (
-              <span title="The microphone is on" className="size-2 rounded-full bg-[#ff6b73]">
-                <span className="sr-only">(microphone on)</span>
-              </span>
-            )}
+        <span className="relative w-[clamp(3.5rem,10vmin,4.75rem)] text-center">
+          <HearingMark phase={phase} />
+          <span className="sr-only">
+            {product ? "Ask Ally and Apex" : "Talk to Ally and Apex"}
+            {phase === "waiting" && " (microphone on)"}
           </span>
+          {phase === "waiting" && (
+            <span
+              title="The microphone is on"
+              className="absolute top-1 right-1 size-3 rounded-full bg-[#ff6b73] ring-2 ring-white"
+            />
+          )}
         </span>
       </button>
     </aside>

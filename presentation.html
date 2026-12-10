@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Elevate, and the twins · Inovaare</title>
+<title>Elevate · Two peaks, two guides · Inovaare</title>
 <!--
   The leadership story: scroll, or use the arrow keys or a clicker. F = full screen, N = speaker notes.
   The words are in the story text below (id="story-data"); edit them there and reload.
@@ -79,6 +79,13 @@
   .hint.gone { opacity: 0; }
   @keyframes bob { 50% { translate: 0 6px; } }
   .note { position: absolute; z-index: 4; left: 50%; bottom: 20px; transform: translateX(-50%); width: min(900px, 90vw); padding: 14px 20px; border-radius: 14px; background: rgb(0 0 0 / .72); color: #e8eeff; font-size: 17px; line-height: 1.45; }
+  /* How a course climbs: the words keep clear of Aco waiting at the hand-over. */
+  #climb .words-bottom-right { max-width: min(27vw, 520px); right: 5vw; }
+  /* Every product: the words sit above the shelf, and the books keep their colours. */
+  #products .words-top-left { max-width: min(70vw, 1200px); top: 7vh; }
+  #products .scrim { display: none; }
+  /* No words needed: the words keep clear of the arrow. */
+  #shapes .words-left { max-width: min(24vw, 440px); left: 5vw; }
   @media (prefers-reduced-motion: reduce) { .words, .list li, .card { transition: opacity .3s; translate: none !important; } .hint { animation: none; } }
 </style>
 </head>
@@ -86,7 +93,7 @@
 <div id="story"></div>
 
 <!--
-  The story. Each chapter shows one scene: logo, range, hello, pair, climb, shapes, high-five, beyond or intro.
+  The story. Each chapter shows one scene: logo, names, range, hello, pair, shelf, climb, proof, shapes, high-five, beyond or intro. This version is the pitch to leadership, with the Summit Twins Adi and Aco.
   mode "scrub": the animation follows the scroll, from frame `from` to `to`; a beat's `at` is the frame shown at that beat.
   mode "play": the scene plays while on screen (a beat's `at` makes it start there) and loops back to `loopFrom`.
   align: left (the default), right, top-left, bottom-right, top, bottom or center. **bold** marks words, \n breaks a line.
@@ -96,125 +103,416 @@
 {
   "chapters": [
     {
-      "id": "prologue", "label": "Prologue", "scene": "logo", "mode": "scrub", "from": 0, "to": 190,
+      "id": "prologue",
+      "label": "A pitch",
+      "scene": "logo",
+      "mode": "scrub",
+      "from": 0,
+      "to": 186,
       "beats": [
-        { "at": 0, "kicker": "Inovaare · Leadership briefing", "text": "Every company has a mountain to climb.",
-          "note": "Let the line draw itself as you scroll. Don't rush this one." },
-        { "at": 160, "text": "Ours is drawn right into our logo.", "sub": "Two peaks, side by side.",
-          "note": "Pause on the finished logo before moving on." }
+        {
+          "at": 0,
+          "kicker": "Inovaare · A pitch to leadership",
+          "text": "Today I'm not presenting a project.\nI'm **selling** one.",
+          "note": "Say it plainly. This is a sales meeting, and they are the buyer."
+        },
+        {
+          "at": 70,
+          "text": "And you are\nmy **customer**."
+        },
+        {
+          "at": 150,
+          "text": "Let me start with something\nyou already **own**.",
+          "sub": "Our logo.",
+          "note": "The logo is drawing itself. Let it finish."
+        }
       ]
     },
     {
-      "id": "today", "label": "The climb today", "scene": "range", "mode": "scrub", "from": 0, "to": 300,
+      "id": "names",
+      "label": "Adam and Acon",
+      "scene": "names",
+      "mode": "scrub",
+      "from": 0,
+      "to": 239,
       "beats": [
-        { "at": 30, "align": "right", "kicker": "The climb today", "text": "Three groups of people are on this mountain every day." },
-        { "at": 90, "align": "right", "text": "**Our employees** have to learn the rules, and prove they did.",
-          "sub": "Compliance, privacy, our own products. Every year, for every person.",
-          "note": "HIPAA and compliance training. Audits ask for proof, not good intentions." },
-        { "at": 150, "align": "right", "text": "**Our customers** have to learn our products.",
-          "sub": "Every new user at every client, taught again and again: on calls, one at a time." },
-        { "at": 210, "align": "right", "text": "**Our prospects** want to see the view before they commit.",
-          "sub": "Today that means waiting for a sales call and a slide deck." },
-        { "at": 280, "align": "right", "text": "Without a path, everyone climbs alone.",
-          "sub": "Training lives in calls, files and inboxes. Nobody can say who has learned what." }
+        {
+          "at": 0,
+          "align": "bottom",
+          "text": "Two peaks.\nLet's **name** them."
+        },
+        {
+          "at": 105,
+          "align": "bottom",
+          "text": "The first: **Adam**",
+          "sub": "After Mount Adams, in Washington State."
+        },
+        {
+          "at": 165,
+          "align": "bottom",
+          "text": "The second, and higher: **Acon**",
+          "sub": "After Aconcagua, in the Andes. The tallest mountain in the Americas."
+        },
+        {
+          "at": 225,
+          "align": "bottom",
+          "text": "Adam: **get it right.**\nAcon: **prove it.**"
+        },
+        {
+          "at": 239,
+          "align": "bottom",
+          "text": "Right, and proven.\n**That's what we sell.**",
+          "sub": "Customers come to Inovaare to run compliance the right way, and to show a regulator the evidence.",
+          "note": "Pause. Everything else hangs on this."
+        }
       ]
     },
     {
-      "id": "elevate", "label": "Elevate", "scene": "range", "mode": "scrub", "from": 300, "to": 420,
+      "id": "guides",
+      "label": "Two guides",
+      "scene": "logo",
+      "mode": "scrub",
+      "from": 190,
+      "to": 299,
       "beats": [
-        { "at": 300, "align": "bottom-right", "kicker": "Elevate", "text": "So we built a path. We call it **Elevate**." },
-        { "at": 370, "align": "bottom-right", "text": "Learn. Practise. Check. Certify.",
-          "sub": "Short lessons led by our own experts. Practice on the real thing. Questions that check understanding. A certificate that proves it." },
-        { "at": 420, "align": "bottom-right", "text": "Our own team builds every training.",
-          "sub": "In our words and our voice, kept up to date the day a rule or a feature changes.",
-          "note": "Keep the product itself for the demo. Here it's only the idea." }
+        {
+          "at": 190,
+          "kicker": "Look closer",
+          "text": "Every climb\nneeds a **guide**."
+        },
+        {
+          "at": 255,
+          "text": "Two peaks.\n**Two guides.**",
+          "note": "Let them wake up and look around."
+        }
       ]
     },
     {
-      "id": "journeys", "label": "Three journeys", "scene": "range", "mode": "scrub", "from": 420, "to": 559,
+      "id": "meet",
+      "label": "Adi and Aco",
+      "scene": "hello",
+      "mode": "play",
       "beats": [
-        { "at": 420, "align": "bottom-right", "kicker": "One platform. Three journeys.", "text": "**Employees** learn, then certify.",
-          "sub": "Proof of training for every person, ready for any audit." },
-        { "at": 480, "align": "bottom-right", "text": "**Customers** learn at their own pace.",
-          "sub": "Each client sees only the trainings we give them, and we see how their people are doing." },
-        { "at": 540, "align": "bottom-right", "text": "**Prospects** take the tour, then tell us they're ready.",
-          "sub": "A guided look at our products without a sales call. When they've seen enough, they say: let's talk." }
+        {
+          "align": "bottom",
+          "kicker": "Meet the Summit Twins",
+          "text": "**Adi** and **Aco**",
+          "note": "Let them introduce themselves. About twelve seconds."
+        }
       ]
     },
     {
-      "id": "guide", "label": "A guide", "scene": "logo", "mode": "scrub", "from": 190, "to": 299,
+      "id": "line",
+      "label": "The same promise",
+      "scene": "pair",
+      "mode": "play",
       "beats": [
-        { "at": 190, "kicker": "Every climb is easier with a guide", "text": "Look closer at our logo." },
-        { "at": 250, "text": "Two peaks.\n**Two guides.**", "note": "Let them wake up and look around." }
+        {
+          "style": "line",
+          "kicker": "The same promise as the logo",
+          "text": "Adi helps you\n**get it right**.\nAco helps you\n**prove it**.",
+          "note": "The twins say what the logo says. The whole brand in one line."
+        }
       ]
     },
     {
-      "id": "meet", "label": "Meet them", "scene": "hello", "mode": "play",
+      "id": "gap",
+      "label": "The climb nobody sees",
+      "scene": "range",
+      "mode": "scrub",
+      "from": 0,
+      "to": 330,
       "beats": [
-        { "align": "bottom", "kicker": "Meet the twins", "text": "**Ally** and **Apex**",
-          "note": "Let them introduce themselves. About twelve seconds." }
+        {
+          "at": 20,
+          "align": "right",
+          "kicker": "The problem",
+          "text": "Software doesn't climb mountains.\n**People** do.",
+          "sub": "Our customers reach both peaks only when their people understand the work, and the product."
+        },
+        {
+          "at": 90,
+          "align": "right",
+          "text": "**Our employees** learn our products by shadowing the few who know them.",
+          "sub": "It takes months, and the knowledge lives in a handful of heads.",
+          "note": "Use a real example: how long a new analyst or consultant takes today."
+        },
+        {
+          "at": 150,
+          "align": "right",
+          "text": "**Our customers** are taught on calls, one user at a time.",
+          "sub": "For every product, at every client. That cost grows with every customer we win."
+        },
+        {
+          "at": 210,
+          "align": "right",
+          "text": "**Our prospects** must value a product before they understand the business it serves.",
+          "sub": "So sales calls start with a lesson, and deals wait."
+        },
+        {
+          "at": 300,
+          "align": "right",
+          "text": "Without a path,\neveryone climbs **alone**.",
+          "sub": "And nobody can show who has learned what."
+        }
       ]
     },
     {
-      "id": "line", "label": "The line", "scene": "pair", "mode": "play",
+      "id": "path",
+      "label": "Elevate",
+      "scene": "range",
+      "mode": "scrub",
+      "from": 300,
+      "to": 420,
       "beats": [
-        { "style": "line", "kicker": "What they stand for", "text": "One helps you\n**get it right**.\nOne helps you\n**prove it**.",
-          "note": "Say the line, then stop. Let it land." },
-        { "kicker": "Two characters", "text": "A guide and a checker.",
+        {
+          "at": 300,
+          "align": "bottom-right",
+          "kicker": "Elevate",
+          "text": "So I built the path.\nIt's called **Elevate**."
+        },
+        {
+          "at": 385,
+          "align": "bottom-right",
+          "text": "Learn. Practise.\nCheck. **Certify.**",
+          "sub": "One path, for everyone who touches our products."
+        }
+      ]
+    },
+    {
+      "id": "products",
+      "label": "Every product",
+      "scene": "shelf",
+      "mode": "scrub",
+      "from": 0,
+      "to": 319,
+      "beats": [
+        {
+          "at": 0,
+          "align": "top-left",
+          "kicker": "Not one product. All of them.",
+          "text": "Every Inovaare product.\n**One home.**"
+        },
+        {
+          "at": 185,
+          "align": "top-left",
+          "text": "Eight products today.\n**Every product next.**",
+          "note": "Read them off the shelf: Delegation Oversight, External and Internal Audit, Risk, Policy and Procedures, the Regulatory Library, Universe Management, KPI Monitoring."
+        },
+        {
+          "at": 319,
+          "align": "top-left",
+          "text": "And **Compliance**\nfor our own people.",
+          "note": "HIPAA; fraud, waste and abuse; information security."
+        }
+      ]
+    },
+    {
+      "id": "climb",
+      "label": "How a course climbs",
+      "scene": "climb",
+      "mode": "scrub",
+      "from": 0,
+      "to": 479,
+      "beats": [
+        {
+          "at": 30,
+          "align": "bottom-right",
+          "kicker": "Every training follows the twins",
+          "text": "**Adi** · peak one\nthe business",
+          "sub": "Adi guides you up Adam: why the product exists, and the rules it serves."
+        },
+        {
+          "at": 200,
+          "align": "bottom-right",
+          "text": "First summit: **got it right.**",
+          "sub": "Every module ends with a knowledge check."
+        },
+        {
+          "at": 286,
+          "align": "bottom-right",
+          "text": "The **handover**",
+          "sub": "Adi hands over to Aco. Only now do we open the product."
+        },
+        {
+          "at": 430,
+          "align": "bottom-right",
+          "text": "**Aco** · peak two\nthe product, and the proof",
+          "sub": "Hands-on walkthroughs, then a certificate that proves who learned what."
+        }
+      ]
+    },
+    {
+      "id": "proof",
+      "label": "Already built",
+      "scene": "proof",
+      "mode": "scrub",
+      "from": 0,
+      "to": 179,
+      "beats": [
+        {
+          "at": 0,
+          "kicker": "Proof, not a promise",
+          "text": "Not a slide.\n**Built.**"
+        },
+        {
+          "at": 100,
+          "text": "Understand\n**Delegation Oversight**",
+          "sub": "The first course: fourteen modules and about two and a half hours of animated lessons, before anyone opens the product."
+        },
+        {
+          "at": 179,
+          "text": "Ready for\n**the next course**.",
+          "sub": "A HIPAA course for our own people. And an Admin Studio, so our experts build the next course themselves."
+        }
+      ]
+    },
+    {
+      "id": "returns",
+      "label": "What you get",
+      "scene": "range",
+      "mode": "scrub",
+      "from": 420,
+      "to": 559,
+      "beats": [
+        {
+          "at": 430,
+          "align": "bottom-right",
+          "kicker": "What you get as my customer",
+          "text": "**Customers** reach value faster.",
+          "sub": "New users train themselves. Fewer repeat calls, smoother go-lives, stronger renewals."
+        },
+        {
+          "at": 490,
+          "align": "bottom-right",
+          "text": "**Employees** become experts sooner.",
+          "sub": "Certified, and ready for any audit."
+        },
+        {
+          "at": 548,
+          "align": "bottom-right",
+          "text": "**Prospects** arrive already understanding.",
+          "sub": "When they've seen enough, they tell us: let's talk."
+        }
+      ]
+    },
+    {
+      "id": "shapes",
+      "label": "No words needed",
+      "scene": "shapes",
+      "mode": "scrub",
+      "from": 0,
+      "to": 299,
+      "beats": [
+        {
+          "at": 0,
+          "kicker": "A little fun",
+          "text": "The twins speak\n**without words**."
+        },
+        {
+          "at": 110,
+          "text": "Adi becomes\nan arrow:\n**your next step.**"
+        },
+        {
+          "at": 260,
+          "text": "Aco becomes\na tick:\n**you passed!**"
+        }
+      ]
+    },
+    {
+      "id": "own",
+      "label": "Why build it ourselves",
+      "scene": "pair",
+      "mode": "play",
+      "beats": [
+        {
+          "kicker": "Why build it ourselves",
+          "text": "Owned, not rented.",
           "cards": [
-            { "title": "Ally · the guide", "text": "Friendly and curious. Shows the way, explains, points to the next step.", "tone": "red" },
-            { "title": "Apex · the checker", "text": "Calm and precise. Checks the answers, marks what's passed, hands over the proof.", "tone": "cyan" }
-          ] }
+            {
+              "title": "Our expertise",
+              "text": "Courses only Inovaare can write: our domain, our products, our customers' rules.",
+              "tone": "cyan"
+            },
+            {
+              "title": "Our pace",
+              "text": "A changed rule or a new feature reaches the course in days, not at the next vendor release.",
+              "tone": "white"
+            },
+            {
+              "title": "Our cost",
+              "text": "Animation, voice and pages made in-house. No per-seat training licence.",
+              "tone": "amber"
+            }
+          ],
+          "note": "If asked about running costs: the pilot hosting is small, and the move to company Azure is planned."
+        }
       ]
     },
     {
-      "id": "in-elevate", "label": "In Elevate", "scene": "climb", "mode": "scrub", "from": 0, "to": 479,
+      "id": "me",
+      "label": "Why me",
+      "scene": "pair",
+      "mode": "play",
       "beats": [
-        { "at": 0, "align": "top-left", "kicker": "The twins in Elevate · a proposal", "text": "**Ally** walks every learner through the lessons." },
-        { "at": 200, "align": "top-left", "text": "At the knowledge check, Ally hands over to **Apex**." },
-        { "at": 300, "align": "top-left", "text": "Apex checks the answers and leads to the certificate." },
-        { "at": 450, "align": "top-left", "text": "Every course follows the same climb.",
-          "sub": "Nothing changes in Elevate until we agree on this.",
-          "note": "This is how they could live in the product. The demo shows Elevate as it is today." }
-      ]
-    },
-    {
-      "id": "language", "label": "Their language", "scene": "shapes", "mode": "scrub", "from": 0, "to": 260,
-      "beats": [
-        { "at": 0, "align": "top", "kicker": "Their own language", "text": "They can say things without words." },
-        { "at": 75, "align": "top", "text": "**Ally** becomes an arrow: this is your next step." },
-        { "at": 190, "align": "top", "text": "**Apex** becomes a tick: you've passed." }
-      ]
-    },
-    {
-      "id": "celebrate", "label": "Celebrate", "scene": "high-five", "mode": "play",
-      "beats": [
-        { "align": "top", "text": "When you finish, they celebrate.", "note": "They high-five and land as our logo." }
-      ]
-    },
-    {
-      "id": "beyond", "label": "Beyond Elevate", "scene": "beyond", "mode": "play", "loopFrom": 200,
-      "beats": [
-        { "align": "top", "kicker": "Beyond Elevate", "text": "Two guides for the whole company.",
-          "note": "Not a mascot for one app: a face for how Inovaare helps people." }
-      ]
-    },
-    {
-      "id": "ask", "label": "The ask", "scene": "pair", "mode": "play",
-      "beats": [
-        { "kicker": "What we're asking for", "text": "Four decisions.",
+        {
+          "kicker": "Why me",
+          "text": "I know this climb\nbecause **I've made it.**",
           "list": [
-            "**Back Elevate** as our one place to train employees, customers and prospects.",
-            "**Approve the twins** and the line: one helps you get it right, one helps you prove it.",
-            "**Confirm the names** Ally and Apex.",
-            "**Name an owner** in marketing and **start the pilot**."
-          ] }
+            "**The domain** – I've worked delegation oversight alongside our customers.",
+            "**The teaching** – I wrote the first course, and I teach it in my own voice.",
+            "**The building** – I built Elevate end to end: the learning studio, the admin studio and the courses.",
+            "**The ownership** – I'll keep it current, and keep it honest."
+          ],
+          "note": "Sell yourself here. Add your years and one real customer story."
+        },
+        {
+          "text": "Not a vendor.\n**One of us.**",
+          "sub": "You're backing someone inside the company who has already delivered the first version."
+        }
       ]
     },
     {
-      "id": "demo", "label": "Demo", "scene": "intro", "mode": "play", "loopFrom": 150,
+      "id": "ask",
+      "label": "The ask",
+      "scene": "pair",
+      "mode": "play",
       "beats": [
-        { "kicker": "Elevate", "text": "Now, let me show you.", "note": "Switch to the live demo." }
+        {
+          "kicker": "What I'm asking for",
+          "text": "Four decisions.",
+          "list": [
+            "**A pilot** – our new hires and one friendly customer.",
+            "**Measures** – time to productivity, repeat training calls, sales cycle and certificates earned.",
+            "**An owner** – Elevate as my role, with time to build the next products' courses.",
+            "**A home** – our company Azure, once the pilot proves itself."
+          ],
+          "note": "Name the customer and dates if you can. Agree what success looks like before the pilot starts."
+        }
+      ]
+    },
+    {
+      "id": "five",
+      "label": "One path",
+      "scene": "high-five",
+      "mode": "play",
+      "beats": [
+        {
+          "text": "Two peaks. Two guides.\n**One path.**"
+        }
+      ]
+    },
+    {
+      "id": "close",
+      "label": "Let's climb",
+      "scene": "intro",
+      "mode": "play",
+      "beats": [
+        {
+          "kicker": "Elevate",
+          "text": "Let's **climb it together.**",
+          "sub": "Now, let me show you."
+        }
       ]
     }
   ]

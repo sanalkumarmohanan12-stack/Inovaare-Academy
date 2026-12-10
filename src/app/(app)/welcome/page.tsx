@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
-import { Nunito, Outfit } from "next/font/google";
+import { Nunito } from "next/font/google";
+import localFont from "next/font/local";
 import Link from "next/link";
 import { ViewTransition } from "react";
 import { Novi } from "@/components/novi/novi";
@@ -8,7 +9,6 @@ import { audienceOf } from "@/lib/audience";
 import { subjectDrawing, subjectPicture, subjectTint } from "@/components/subject-icon";
 import { DRAWINGS } from "@/components/topic-icons";
 import { listEnrolledCourses, suggestTopics } from "@/lib/courses";
-import { PEAKS, PEAKS_VIEWBOX } from "@/lib/brand";
 import { firstName } from "@/lib/first-name";
 import { LIBRARY, OPEN_PRODUCT, productName } from "@/lib/page-transitions";
 import { coverOf } from "@/lib/covers";
@@ -16,19 +16,35 @@ import { listProducts, type Product } from "@/lib/products";
 import { requireUser } from "@/lib/session";
 import { hasVoice } from "@/lib/voice";
 import { BookIcon } from "./book-icon";
+import { LibraryArrival } from "./library-arrival";
 import styles from "./library.module.css";
 
 export const metadata: Metadata = { title: "Library" };
 
-/** For the names of the shelves and the small capitals on the covers. */
-const outfit = Outfit({ subsets: ["latin"] });
+/** For the names of the shelves: the lettering of the Elevate presentation (Source Sans 3). */
+const sourceSans = localFont({
+  src: "../../../fonts/source-sans-3-latin-wght.woff2",
+  weight: "200 900",
+});
 
 /** The typeface of the titles: round and friendly, like Ally and Apex. */
 const nunito = Nunito({ subsets: ["latin"], weight: ["800", "900"] });
 
 const SECTIONS = [
-  { id: "COMPLIANCE", title: "Compliance", what: "Rules we all follow", unit: "books", columns: 4 },
-  { id: "PRODUCT", title: "Product", what: "Learn Inovaare’s products", unit: "books", columns: 5 },
+  {
+    id: "COMPLIANCE",
+    title: "Compliance",
+    what: "Rules we all follow",
+    unit: "trainings",
+    columns: 4,
+  },
+  {
+    id: "PRODUCT",
+    title: "Products",
+    what: "Learn Inovaare’s products",
+    unit: "products",
+    columns: 5,
+  },
 ] as const;
 
 /** The library: one glass bookcase with every training as a book, compliance on the left and products on the right, on one screen. */
@@ -72,9 +88,10 @@ export default async function WelcomePage() {
     <>
       <h1 className="sr-only">Library</h1>
       <ViewTransition {...LIBRARY}>
-        <div className={styles.library}>
+        <div className={styles.library} data-arrive>
+          <LibraryArrival name={name} />
           <div className={styles.bookcase} data-single={shelves.length === 1 || undefined}>
-            {shelves.map(({ id, title, what, unit, columns }, shelf) => {
+            {shelves.map(({ id, title, columns }, shelf) => {
               const items = products.filter((p) => p.section === id);
               return (
                 <section
@@ -84,12 +101,15 @@ export default async function WelcomePage() {
                   data-kind={id === "COMPLIANCE" ? "compliance" : "product"}
                   style={{ "--cols": columns } as React.CSSProperties}
                 >
-                  <h2 id={id} className={styles.plate}>
-                    {id === "COMPLIANCE" ? <Shield /> : <Peaks />}
-                    <span className={outfit.className}>{title}</span>
-                    <span className={`${styles.what} max-sm:hidden`}>{what}</span>
-                    <span className={styles.count}>
-                      {items.length} {unit}
+                  <h2 id={id} className={`${sourceSans.className} ${styles.heading}`}>
+                    <span
+                      className={styles.sign}
+                      data-sign={id === "COMPLIANCE" ? "compliance" : "product"}
+                    >
+                      <span aria-hidden="true" className={styles.badge}>
+                        {id === "COMPLIANCE" ? <ShieldIcon /> : <BoxIcon />}
+                      </span>
+                      <span className={styles.name}>{title}</span>
                     </span>
                   </h2>
                   <ul className={styles.shelf}>
@@ -125,12 +145,6 @@ export default async function WelcomePage() {
                             )}
                             {passed && <Star />}
                             <div className={styles.front}>
-                              <span
-                                aria-hidden="true"
-                                className={`${outfit.className} ${styles.kicker}`}
-                              >
-                                {title}
-                              </span>
                               <BookIcon
                                 d={DRAWINGS[subjectDrawing(slug, icon)]}
                                 color={tint}
@@ -190,6 +204,40 @@ export default async function WelcomePage() {
 }
 
 /** A gold star on a book that has been passed. */
+/** The badge of Compliance: a shield with a tick. */
+function ShieldIcon() {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path d="M12 3 4.5 6v5.5c0 4.6 3.2 8.2 7.5 9.5 4.3-1.3 7.5-4.9 7.5-9.5V6Z" />
+      <path d="m8.8 12.2 2.3 2.3 4.3-4.6" />
+    </svg>
+  );
+}
+
+/** The badge of Products: a box. */
+function BoxIcon() {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path d="M12 2.8 20 7.3v9.4l-8 4.5-8-4.5V7.3Z" />
+      <path d="m4 7.3 8 4.5 8-4.5M12 11.8v9.4" />
+    </svg>
+  );
+}
+
 function Star() {
   return (
     <svg aria-hidden="true" viewBox="0 0 24 24" className={styles.star}>
@@ -200,39 +248,6 @@ function Star() {
         strokeWidth="1.6"
         strokeLinejoin="round"
       />
-    </svg>
-  );
-}
-
-/** The mark of the compliance shelf: a shield with a tick. */
-function Shield() {
-  return (
-    <svg aria-hidden="true" viewBox="0 0 24 24" className={styles.mark}>
-      <path
-        d="M12 2.5 4.5 5.5v6c0 4.6 3.2 8.4 7.5 10 4.3-1.6 7.5-5.4 7.5-10v-6Z"
-        fill="currentColor"
-        opacity="0.25"
-        stroke="currentColor"
-        strokeWidth="1.6"
-        strokeLinejoin="round"
-      />
-      <path
-        d="m8.5 12 2.4 2.4 4.6-4.8"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.8"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
-  );
-}
-
-/** The mark of the product shelf: Inovaare's peaks. */
-function Peaks() {
-  return (
-    <svg aria-hidden="true" viewBox={PEAKS_VIEWBOX} className={styles.mark}>
-      <path d={PEAKS} fill="currentColor" />
     </svg>
   );
 }

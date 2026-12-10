@@ -14,6 +14,7 @@ import { Question, type Outcome } from "./question";
 import { Stage } from "./stage";
 import { useMusic } from "./use-music";
 import { useNarration } from "./use-narration";
+import { cueTwins } from "../twins/twins-events";
 import { plainOf } from "@/lib/rich-text";
 import { Rich } from "../rich";
 
@@ -84,6 +85,10 @@ export function LessonPlayer(props: Props) {
   /** Counts the times the learner has started again. */
   const [round, setRound] = useState(0);
   const [score, setScore] = useState<Score | null>(null);
+  // A lesson watched to the end: the twins in the top logo dance. An assessment has its own moment.
+  useEffect(() => {
+    if (finished && passMark === null) cueTwins("done");
+  }, [finished, passMark]);
   /** The certificate that the learner has just earned. */
   const [certificate, setCertificate] = useState<string | null>(null);
   /** In a knowledge check: the wrong answers to each question, and how many tries are left after the last one. */
@@ -183,6 +188,8 @@ export function LessonPlayer(props: Props) {
   }, [steps, index]);
 
   function play() {
+    // The twins in the top logo nod: let's go.
+    if (!started) cueTwins("start");
     setStarted(true);
     if (onAir) return avatar.speak(step.narration);
     if (finished) open(0);
@@ -244,12 +251,25 @@ export function LessonPlayer(props: Props) {
       if (marked.left) {
         // Wrong, but the learner can try again. The right answer isn't known yet.
         setWrong({ ...wrong, [step.id]: { count: before + 1, left: marked.left } });
+        cueTwins("oops");
         setMarking("no");
         return;
       }
       setOutcomes((all) => ({ ...all, [step.id]: { answer: given, marked } }));
       if (marked.score) setScore(marked.score);
       if (marked.certificate) setCertificate(marked.certificate);
+      // The twins in the top logo react: the biggest joy for a certificate.
+      cueTwins(
+        marked.certificate
+          ? "certificate"
+          : marked.score
+            ? marked.score.passed
+              ? "passed"
+              : "oops"
+            : marked.correct
+              ? "right"
+              : "oops",
+      );
       setDone(null);
       setMarking("no");
     } catch {

@@ -1,13 +1,20 @@
-/* Everything grows with the font size. The capital letters of both words are equally high. */
+/* Everything grows with the font size. */
 .logo {
   display: inline-flex;
   align-items: center;
-  gap: 0.36em;
+  gap: 0.3em;
   line-height: 1;
 }
-.logo img {
-  width: 6.13em;
+/* The twins are the logo: centred beside the name, about twice its height. */
+.twins {
+  flex: none;
+  width: 2.6em;
   height: auto;
+  transition: opacity 0.15s;
+}
+/* Away while the twins open the Library (library-arrival.tsx); they fly back here after. */
+:global(html[data-twins-away]) .twins {
+  opacity: 0;
 }
 /* White, as on the sign-in page, with a faint cyan glow. */
 .name {

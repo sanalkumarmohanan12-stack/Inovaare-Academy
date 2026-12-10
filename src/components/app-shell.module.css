@@ -25,6 +25,41 @@
     linear-gradient(var(--color-night), var(--color-navy));
   box-shadow: 0 6px 18px rgb(7 19 56 / 0.18);
 }
+/*
+ * The Library is the one page that is night blue all over, as in the Elevate presentation.
+ */
+.page[data-space="library"] {
+  background:
+    /* A blue light from the top, as behind the twins in the presentation… */
+    radial-gradient(70rem 30rem at 50% -8rem, rgb(80 120 240 / 0.32), transparent 70%),
+    /* …cyan and blue lights low on either side, under the shelves… */
+    radial-gradient(40rem 28rem at 12% 82%, rgb(76 215 246 / 0.12), transparent 70%),
+    radial-gradient(46rem 30rem at 88% 86%, rgb(62 112 232 / 0.2), transparent 70%),
+    /* …on a deep night blue that falls away to almost black at the edges. */
+    radial-gradient(120% 120% at 55% 25%, #182a6e 0%, #0a1a52 42%, #050f36 70%, #02061a 100%);
+  background-attachment: fixed;
+}
+
+.page[data-space="library"] .bar {
+  background: none;
+  box-shadow: none;
+}
+
+/*
+ * The Learning Studio (a training and its lessons) is white, with the night blue of the bar running on below it and
+ * fading into the white.
+ */
+.page[data-space="studio"] {
+  background:
+    radial-gradient(50rem 8rem at 85% 0, rgb(76 215 246 / 0.18), transparent),
+    linear-gradient(#0b1f5c 0, #1a46a8 3.5rem, #9dbaf2 5.25rem, #eaf1fd 7.5rem, #ffffff 9.5rem);
+  background-color: #fff;
+}
+.page[data-space="studio"] .bar {
+  background: none;
+  box-shadow: none;
+}
+
 /* A raised piece of glass for the part of the app that is open. */
 .links a[aria-current] {
   background: linear-gradient(rgb(255 255 255 / 0.2), rgb(255 255 255 / 0.08));

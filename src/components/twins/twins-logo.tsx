@@ -2,6 +2,9 @@
 
 import { useEffect, useId, useRef } from "react";
 import { startFeelings, type TalkPhase } from "./twins-feelings";
+
+/** What a twins logo can be told to feel or do (twins-feelings.ts). */
+export type Feelings = ReturnType<typeof startFeelings>;
 import styles from "./twins.module.css";
 
 /** The two peaks of the logo, as the twins: Ally on the left, Apex on the right, in logo units. */
@@ -19,6 +22,8 @@ type Face = {
   near: 0 | 1;
   /** Where their hearts, sparkles and thoughts appear, beside the head. */
   fx: [number, number];
+  /** The arm that comes out to wave: from the side of the body to the hand. */
+  arm: [from: [number, number], hand: [number, number]];
 };
 const ALLY_FACE: Face = {
   eyes: [
@@ -30,6 +35,10 @@ const ALLY_FACE: Face = {
   width: 34,
   near: 1,
   fx: [450, 150],
+  arm: [
+    [390, 560],
+    [235, 430],
+  ],
 };
 const APEX_FACE: Face = {
   eyes: [
@@ -41,10 +50,19 @@ const APEX_FACE: Face = {
   width: 30,
   near: 0,
   fx: [1240, -30],
+  arm: [
+    [1320, 440],
+    [1475, 310],
+  ],
 };
 
 const HEART = "M0 22C-36-6-42-36-22-48C-10-55 0-46 0-36C0-46 10-55 22-48C42-36 36-6 0 22Z";
 const SPARKLE = "M0-34L8-8 34 0 8 8 0 34-8 8-34 0-8-8Z";
+/** A little mitten, pointing up from its wrist at 0 0, and its thumb. */
+const MITTEN = "M-40 0V-72Q-40-118 0-118Q40-118 40-72V0Q40 14 26 14H-26Q-40 14-40 0Z";
+const THUMB = "M-34-30Q-70-40-66-74Q-62-92-44-82";
+/** Says hello once a visit, when the logo first shows in the app. */
+const GREETED = "elevate-twins-greeted";
 
 /**
  * Elevate's logo: the twins Ally and Apex, who are the two peaks of the Inovaare logo. They walk in
@@ -56,12 +74,18 @@ export function TwinsLogo({
   className = "",
   phase = "idle",
   still = false,
+  quiet = false,
+  onFeelings,
 }: {
   className?: string;
   /** Where a conversation with them is, when they are the guides in the corner. */
   phase?: TalkPhase;
   /** Already together, without walking in. */
   still?: boolean;
+  /** Doesn't say hello by itself when it first shows. */
+  quiet?: boolean;
+  /** Gets what the twins can be told to feel or do, once they are ready. */
+  onFeelings?: (feelings: Feelings) => void;
 }) {
   const root = useRef<SVGSVGElement>(null);
   const feelings = useRef<ReturnType<typeof startFeelings>>(null);
@@ -104,10 +128,17 @@ export function TwinsLogo({
     }
 
     feelings.current = startFeelings(svg);
+    let hello = 0;
+    onFeelings?.(feelings.current);
+    if (still && !quiet && !sessionStorage.getItem(GREETED)) {
+      sessionStorage.setItem(GREETED, "1");
+      hello = window.setTimeout(() => feelings.current?.cue("hello"), 900);
+    }
     window.addEventListener("pointermove", onPointer, { passive: true });
     document.addEventListener("focusin", onFocus);
     document.addEventListener("focusout", onFocus);
     return () => {
+      window.clearTimeout(hello);
       feelings.current?.stop();
       feelings.current = null;
       cancelAnimationFrame(frame);
@@ -115,6 +146,8 @@ export function TwinsLogo({
       document.removeEventListener("focusin", onFocus);
       document.removeEventListener("focusout", onFocus);
     };
+    // Only when the logo first shows.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // After the feelings have started, so the first phase reaches them too.
@@ -184,13 +217,24 @@ function Twin({
   fill: string;
   children?: React.ReactNode;
 }) {
-  const { eyes, r, mouth, width: w, near, fx } = face;
+  const { eyes, r, mouth, width: w, near, fx, arm } = face;
   const [mx, my] = mouth;
+  const [[ax, ay], [hx, hy]] = arm;
   return (
     <g data-twin={name} data-feel="calm" className={`${styles.enter} ${styles[name]}`}>
       <g className={styles.step}>
         <g className={styles.bob}>
           <g className={styles.act}>
+            {/* The arm and hand that come out to wave hello. */}
+            <g className={styles.arm}>
+              <path d={`M${ax} ${ay}L${hx} ${hy}`} className={styles.limb} />
+              <g transform={`translate(${hx} ${hy}) rotate(${name === "ally" ? -18 : 18})`}>
+                <g className={styles.hand}>
+                  <path d={MITTEN} />
+                  <path d={THUMB} className={styles.thumb} />
+                </g>
+              </g>
+            </g>
             {Array.from({ length: DEPTH }, (_, i) => DEPTH - i).map((i) => (
               <path
                 key={i}

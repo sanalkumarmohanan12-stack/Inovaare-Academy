@@ -1,7 +1,7 @@
 /*
- * The library on one screen, filling the page under the header with no frame. The light bookcase
- * sits under a sky of soft colour. Every training is a chunky, glossy book made like Ally and Apex:
- * a bright cover with a deep side, a shine on top, and the subject's picture in a raised white badge.
+ * The library on one screen, filling the page under the header with no frame, on the night blue of the
+ * Elevate presentation. Every training is a bright, glossy card, as on the presentation's shelf: the
+ * subject's 3D picture in a white circle, a shade down its right side and a light along its top.
  * Compliance and products are two cabinets of their own colours, warm on the left and cool on the
  * right, sized so that the whole bookcase fits the window on a computer.
  */
@@ -18,109 +18,86 @@
   padding: 0.875rem 0.875rem 1.25rem;
 }
 /*
- * A cabinet: a rounded, raised frame like the books, with its own colours. Compliance is warm (a rose
- * and cream wall, red shelves with a gold light); products are cool (a sky-blue wall, navy shelves
- * with a cyan light).
+ * A cabinet: its heading and its cards, straight on the night blue. Its accent is amber for Compliance and cyan
+ * for Products, as in the presentation.
  */
 .compartment {
-  --wall-a: #eaf6ff;
-  --wall-b: #d9e8ff;
-  --glow: rgb(95 227 251 / 0.35);
-  --frame: #b9cdf2;
-  --frame-side: #9bb4e6;
-  --edge: #8fe9ff;
-  --plank-top: #3b6ff0;
-  --plank: #0b1f5c;
-  --plank-shadow: rgb(11 31 92 / 0.22);
-  --sign-a: #4f86ff;
-  --sign-b: #1f56d6;
-  --sign-side: #12307f;
+  --accent: #5fe3fb;
   position: relative;
   min-width: 0;
   padding: 1rem 1.5rem 0.25rem;
   border-radius: 1.5rem;
-  background:
-    radial-gradient(45% 40% at 10% 85%, var(--glow), transparent),
-    linear-gradient(170deg, var(--wall-a), var(--wall-b));
-  box-shadow:
-    inset 0 0 0 2px rgb(255 255 255 / 0.7),
-    inset 0 -6px 0 rgb(0 0 0 / 0.04),
-    3px 3px 0 var(--frame),
-    6px 6px 0 var(--frame-side),
-    12px 18px 24px rgb(13 23 48 / 0.16);
   container-type: inline-size;
 }
 .compartment[data-kind="compliance"] {
-  --wall-a: #fff6ee;
-  --wall-b: #ffe4e1;
-  --glow: rgb(255 194 26 / 0.3);
-  --frame: #f5c4bd;
-  --frame-side: #e8a49b;
-  --edge: #ffd34d;
-  --plank-top: #ff5a4f;
-  --plank: #a8141f;
-  --plank-shadow: rgb(143 18 25 / 0.22);
-  --sign-a: #ff6b5f;
-  --sign-b: #d6232c;
-  --sign-side: #8f1219;
-}
-
-/* The cabinet's sign: a chunky colored plaque with its mark, its name and how many books it has. */
-.plate {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.6rem;
-  width: fit-content;
-  margin: 0 auto 1.25rem;
-  padding: 0.35rem 0.5rem 0.35rem 0.4rem;
-  border-radius: 999px;
-  background: linear-gradient(160deg, var(--sign-a), var(--sign-b));
-  box-shadow:
-    inset 0 2px 0 rgb(255 255 255 / 0.4),
-    3px 3px 0 var(--sign-side),
-    6px 10px 14px rgb(13 23 48 / 0.2);
-  color: white;
-  font-size: 1.25rem;
-  font-weight: 700;
-  text-shadow: 0 1px 0 rgb(0 0 0 / 0.2);
-}
-.mark {
-  box-sizing: content-box;
-  width: 1.25rem;
-  height: 1.25rem;
-  padding: 0.35rem;
-  border-radius: 50%;
-  background: white;
-  color: var(--sign-b);
-}
-.compartment[data-kind="product"] .mark {
-  width: 1.5rem;
-  padding-inline: 0.25rem;
-}
-.what {
-  font-size: 0.875rem;
-  font-weight: 500;
-  opacity: 0.92;
-}
-.count {
-  padding: 0.1rem 0.6rem;
-  border-radius: 999px;
-  background: white;
-  color: var(--sign-b);
-  font-size: 0.8125rem;
-  font-weight: 700;
-  text-shadow: none;
+  --accent: #f5b544;
 }
 
 /*
- * The books stand in rows of the same height, so a shelf can be drawn under every row: a plank in
- * the cabinet's colours, with a light along its edge, and its shadow.
+ * The cabinet's name: a sign with a glossy badge and the name in wide capitals, between two fine
+ * lines of its colour. The twins carry the signs in when the Library opens (library-arrival.tsx).
+ */
+.heading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.9rem;
+  margin: 0.25rem 0 1.4rem;
+}
+.heading::before,
+.heading::after {
+  content: "";
+  flex: 1;
+  max-width: 9rem;
+  height: 2px;
+  border-radius: 2px;
+  background: linear-gradient(to left, var(--accent), transparent);
+  opacity: 0.7;
+  transition: opacity 0.5s ease-out;
+}
+.heading::after {
+  background: linear-gradient(to right, var(--accent), transparent);
+}
+.sign {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.9rem;
+}
+.badge {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 0.8rem;
+  background: linear-gradient(160deg, rgb(255 255 255 / 0.55), transparent 45%), var(--accent);
+  box-shadow:
+    0 0 0 1px rgb(255 255 255 / 0.25) inset,
+    0 6px 18px color-mix(in srgb, var(--accent) 45%, transparent),
+    0 2px 4px rgb(0 0 0 / 0.3);
+  color: #0a1a52;
+}
+.badge svg {
+  width: 1.4rem;
+  height: 1.4rem;
+}
+.name {
+  color: #fff;
+  font-size: clamp(1.05rem, 1.35vw, 1.3rem);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  text-shadow: 0 0 22px color-mix(in srgb, var(--accent) 55%, transparent);
+}
+
+/*
+ * The cards stand in rows of the same height, straight on the night blue, with no shelf under them.
  * On computers the books are as big as fits: the width of the compartment, or the height of the window.
  */
 .shelf {
   --col: 0.875rem;
-  --gap: 2.25rem; /* the shelf, between rows */
+  --gap: 2.25rem; /* between rows */
   --w: calc((100cqw - 2rem - (var(--cols) - 1) * var(--col)) / var(--cols));
   --h: calc(var(--w) * 1.38);
   display: grid;
@@ -130,14 +107,6 @@
   gap: var(--gap) var(--col);
   margin-inline: -1rem;
   padding: 0 1rem var(--gap);
-  background: repeating-linear-gradient(
-    transparent 0 calc(var(--h) - 0.15rem),
-    var(--edge) calc(var(--h) - 0.15rem) calc(var(--h) + 0.05rem),
-    var(--plank-top) calc(var(--h) + 0.05rem) calc(var(--h) + 0.35rem),
-    var(--plank) calc(var(--h) + 0.35rem) calc(var(--h) + 1.25rem),
-    var(--plank-shadow) calc(var(--h) + 1.25rem),
-    transparent calc(var(--h) + 2rem) calc(var(--h) + var(--gap))
-  );
 }
 
 /* ---------- A book ---------- */
@@ -147,72 +116,53 @@
   position: relative;
   display: grid;
   align-items: end;
-  justify-items: start;
+  justify-items: center;
   transition: translate 0.3s cubic-bezier(0.3, 1.6, 0.5, 1);
-  animation: shelve 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) both;
-  animation-delay: calc(0.05s + var(--i) * 0.035s);
+  animation: shelve 0.7s cubic-bezier(0.3, 1.35, 0.5, 1) both;
+  /* After the twins have brought the signs in, when they do (library-arrival.tsx). */
+  animation-delay: calc(var(--arrive, 0s) + 0.05s + var(--i) * 0.035s);
 }
-/* Each book leans a little, like toys on a shelf. */
-.book:nth-child(4n + 1) {
-  --lean: -2deg;
+/* The cards stand straight. Pointed at, one rises and tilts a little. */
+.book {
+  --lean: 0deg;
 }
-.book:nth-child(4n + 2) {
-  --lean: 1.5deg;
-}
-.book:nth-child(4n + 3) {
-  --lean: -0.75deg;
-}
-.book:nth-child(4n) {
-  --lean: 2.5deg;
-}
-/* Pointed at, it rises and leans further. */
 .book:hover,
 .book:has(:focus-visible) {
   translate: 0 -0.6rem;
-  --lean: 4deg;
+  --lean: -3deg;
 }
 
-/* The bright, glossy cover, with cream pages and a deep side below and to the right. */
+/* A bright, glossy card, as in the Elevate presentation: a shade down its right side, a light along its top
+   edge, and a soft shadow under it. */
 .volume {
   position: relative;
   width: var(--bw);
-  height: calc(var(--h) - var(--d) - 0.2rem);
-  border-radius: calc(var(--w) * 0.08) calc(var(--w) * 0.13) calc(var(--w) * 0.13)
-    calc(var(--w) * 0.08);
-  background: linear-gradient(155deg, var(--light), var(--cover) 42%, var(--deep));
+  height: calc(var(--h) - 0.5rem);
+  border-radius: calc(var(--w) * 0.11);
+  background: linear-gradient(160deg, var(--light) -10%, var(--cover) 45%, var(--deep) 120%);
   box-shadow:
-    inset 0 2px 0 rgb(255 255 255 / 0.45),
-    inset 0 -4px 0 rgb(0 0 0 / 0.12),
-    calc(var(--d) * 0.2) calc(var(--d) * 0.2) 0 #fff4df,
-    calc(var(--d) * 0.35) calc(var(--d) * 0.35) 0 #f1dcb5,
-    calc(var(--d) * 0.5) calc(var(--d) * 0.5) 0 #fff4df,
-    calc(var(--d) * 0.65) calc(var(--d) * 0.65) 0 var(--side),
-    calc(var(--d) * 0.8) calc(var(--d) * 0.8) 0 var(--side),
-    var(--d) var(--d) 0 var(--side),
-    calc(var(--d) * 1.4) calc(var(--d) * 2) calc(var(--d) * 1.8) rgb(13 23 48 / 0.28);
+    inset calc(var(--w) * -0.07) 0 0 rgb(0 0 0 / 0.18),
+    inset 0 2px 0 rgb(255 255 255 / 0.35),
+    0 calc(var(--w) * 0.09) calc(var(--w) * 0.2) rgb(13 23 48 / 0.35);
   rotate: var(--lean);
   transform-origin: 50% 100%;
   transition: rotate 0.3s cubic-bezier(0.3, 1.6, 0.5, 1);
   animation: hop 3.6s cubic-bezier(0.3, 0, 0.3, 1) infinite;
   animation-delay: calc(var(--i) * -0.55s);
 }
-/* The spine: rounded and lit along its middle. */
+/* The light along the card's top edge. */
 .spine {
   position: absolute;
-  top: 0;
-  bottom: 0;
-  left: 0;
-  width: calc(var(--w) * 0.1);
-  border-radius: calc(var(--w) * 0.08) 0 0 calc(var(--w) * 0.08);
-  background: linear-gradient(
-    90deg,
-    rgb(0 0 0 / 0.25),
-    rgb(255 255 255 / 0.28) 55%,
-    rgb(0 0 0 / 0.12)
-  );
+  top: calc(var(--w) * 0.06);
+  left: calc(var(--w) * 0.09);
+  right: calc(var(--w) * 0.16);
+  height: calc(var(--w) * 0.03);
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.35);
 }
 /* A shine on the top of the cover, and a small highlight in its corner. */
 .shine {
+  display: none;
   position: absolute;
   top: calc(var(--w) * 0.05);
   left: calc(var(--w) * 0.14);
@@ -242,22 +192,10 @@
   flex-direction: column;
   align-items: center;
   gap: calc(var(--w) * 0.035);
-  padding: calc(var(--w) * 0.08) calc(var(--w) * 0.06) calc(var(--w) * 0.08) calc(var(--w) * 0.15);
+  padding: calc(var(--w) * 0.12) calc(var(--w) * 0.1) calc(var(--w) * 0.08) calc(var(--w) * 0.06);
   color: white;
   text-align: center;
 }
-/* Which shelf the book belongs to, in small capitals on a pill. */
-.kicker {
-  position: relative;
-  padding: 0.1em 0.7em;
-  border-radius: 999px;
-  background: rgb(0 0 0 / 0.16);
-  font-size: clamp(0.4375rem, calc(var(--w) * 0.055), 0.625rem);
-  font-weight: 700;
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
-}
-
 /* The subject's picture, in a raised white badge. */
 .emblem {
   position: relative;
@@ -274,12 +212,8 @@
   inset: -22%;
   z-index: -1;
   border-radius: 50%;
-  background: radial-gradient(circle at 34% 28%, #fff, #f1f5ff 55%, #d8e2f6);
-  box-shadow:
-    inset 0 -4px 0 rgb(11 31 92 / 0.08),
-    0 2px 0 #cdd8ee,
-    0 4px 0 #b6c5e3,
-    0 8px 14px rgb(11 31 92 / 0.32);
+  background: #fff;
+  box-shadow: 0 calc(var(--w) * 0.04) calc(var(--w) * 0.09) rgb(0 0 0 / 0.25);
   transition: box-shadow 0.3s;
 }
 .book:hover .emblem::before,
@@ -415,9 +349,6 @@
 /* Published: a deeper shade of its color, and a deeper side. */
 .book[data-ready="true"] .volume {
   --side: color-mix(in oklab, var(--side-color), black 22%);
-  background:
-    linear-gradient(rgb(8 14 40 / 0.16), rgb(8 14 40 / 0.2)),
-    linear-gradient(155deg, var(--light), var(--cover) 42%, var(--deep));
 }
 
 /* Not published yet: dim and still, so the books people can open stand out. */
@@ -458,17 +389,23 @@
     rotate: 15deg;
   }
 }
+/* A card hops onto the shelf: it drops in, turning, and settles. */
 @keyframes shelve {
   from {
     opacity: 0;
-    transform: translateY(-1.5rem);
+    transform: translateY(-4rem) rotate(-12deg) scale(0.7);
+  }
+  60% {
+    opacity: 1;
   }
 }
 
 /* Computers: both compartments side by side, and books that fit the height of the window too. */
 @media (width >= 64rem) {
+  /* Open space between Compliance and Products, instead of a frame. */
   .bookcase {
     grid-template-columns: 4fr 5fr;
+    column-gap: 4rem;
   }
   .compartment {
     padding-inline: 2rem;
@@ -502,4 +439,27 @@
 /* A customer whose trainings are all in one compartment: it has the whole width. */
 .bookcase[data-single] {
   grid-template-columns: 1fr;
+}
+
+/*
+ * While the twins bring the signs in (library-arrival.tsx): the signs and their lines wait for them,
+ * and the books drop in after. If the twins never come, the signs show after a few seconds anyway.
+ */
+@media (width >= 64rem) and (prefers-reduced-motion: no-preference) {
+  .library[data-arrive]:not([data-arrived]) {
+    --arrive: 1.9s;
+  }
+  .library[data-arrive]:not([data-placed]) .sign {
+    visibility: hidden;
+    animation: placed 0s 4s forwards;
+  }
+  .library[data-arrive]:not([data-placed]) .heading::before,
+  .library[data-arrive]:not([data-placed]) .heading::after {
+    opacity: 0;
+  }
+}
+@keyframes placed {
+  to {
+    visibility: visible;
+  }
 }

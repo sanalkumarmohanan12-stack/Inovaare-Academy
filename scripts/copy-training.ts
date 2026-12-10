@@ -13,6 +13,7 @@ import "dotenv/config";
 import { db } from "../src/lib/db";
 import { draftSchema, newId, type Draft, type DraftStep } from "../src/lib/studio/draft";
 import { needsOf } from "../src/lib/studio/jobs";
+import { quizSchema } from "../src/lib/quiz";
 
 /** Copied recordings weren't made this month, so they don't count towards the monthly limit of HeyGen video. */
 const LONG_AGO = new Date("2000-01-01T00:00:00Z");
@@ -216,6 +217,15 @@ function build(source: Awaited<ReturnType<typeof load>>, name: string) {
           const file = s.video ?? s.audio;
           if (file && s.audioMs) files.set(common.id, { file, ms: s.audioMs });
           return { ...common, type: "instructor", bullets: s.bullets, take: 0, ...note };
+        }
+        // A knowledge check: the same question, as a question step.
+        if (s.kind === "QUIZ" && s.quiz) {
+          const { because, audio: _audio, ...quiz } = quizSchema.parse(s.quiz);
+          if (quiz.type === "choice") {
+            const options = quiz.options.map((o) => ({ text: o.text, right: Boolean(o.right) }));
+            return { ...common, type: "question", because, quiz: { ...quiz, options } };
+          }
+          if (quiz.type === "sort" || quiz.type === "match") return { ...common, type: "question", because, quiz };
         }
         throw new Error(`${lesson.title}: steps of the kind ${s.kind} can't be copied yet.`);
       }),

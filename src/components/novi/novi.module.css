@@ -33,3 +33,92 @@
     animation: none;
   }
 }
+
+/* ---------- The hearing mark in the corner ---------- */
+.hearing {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 32% 24%, rgb(255 255 255 / 0.45), transparent 42%),
+    radial-gradient(circle at 50% 60%, #2f6fe0, #0b1f5c 75%);
+  box-shadow:
+    inset 0 -6px 12px rgb(3 8 30 / 0.45),
+    inset 0 2px 0 rgb(255 255 255 / 0.35),
+    0 10px 24px rgb(7 19 56 / 0.4);
+  transition:
+    box-shadow 0.3s,
+    scale 0.3s cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+button:hover > span > .hearing,
+button:focus-visible > span > .hearing {
+  scale: 1.06;
+}
+.hearing svg {
+  width: 66%;
+  height: 66%;
+  overflow: visible;
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.ear {
+  stroke: #fff;
+  stroke-width: 3.2;
+}
+.wave {
+  stroke: #5fe3fb;
+  stroke-width: 3;
+  transform-box: fill-box;
+  transform-origin: 0 50%;
+}
+.far {
+  opacity: 0.6;
+}
+/* Listening: the waves pulse, near then far, and a cyan ring breathes around the disc. */
+.hearing:is([data-phase="waiting"], [data-phase="asking"], [data-phase="listening"]) .wave {
+  animation: hear 1.4s ease-in-out infinite;
+}
+.hearing:is([data-phase="waiting"], [data-phase="asking"], [data-phase="listening"]) .far {
+  animation-delay: 0.25s;
+}
+.hearing:is([data-phase="asking"], [data-phase="listening"]) {
+  box-shadow:
+    inset 0 -6px 12px rgb(3 8 30 / 0.45),
+    inset 0 2px 0 rgb(255 255 255 / 0.35),
+    0 0 0 4px rgb(95 227 251 / 0.35),
+    0 10px 24px rgb(7 19 56 / 0.4);
+}
+/* Thinking: the waves dim and wait. Speaking: they run outwards. */
+.hearing[data-phase="thinking"] .wave {
+  opacity: 0.35;
+}
+.hearing[data-phase="speaking"] .wave {
+  animation: speak 0.8s ease-out infinite;
+}
+.hearing[data-phase="speaking"] .far {
+  animation-delay: 0.2s;
+}
+@keyframes hear {
+  50% {
+    opacity: 0.25;
+  }
+}
+@keyframes speak {
+  from {
+    opacity: 1;
+    translate: -2px 0;
+  }
+  to {
+    opacity: 0.2;
+    translate: 3px 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hearing .wave {
+    animation: none !important;
+  }
+}

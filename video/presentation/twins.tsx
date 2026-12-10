@@ -1,4 +1,5 @@
-// The twins, Ally and Apex, in 3D for Remotion: each is one of the two Inovaare peaks, with a face. Everything moves
+// The Summit Twins, Adi and Aco, in 3D for Remotion: each is one of the two Inovaare peaks, with a face. Adi lives on
+// Adam, the lower peak (after Mount Adams); Aco on Acon, the higher one (after Aconcagua). Everything moves
 // from the frame number, never from a clock, so every render of a frame is the same.
 import { ThreeCanvas } from "@remotion/three";
 import { useThree } from "@react-three/fiber";
@@ -7,7 +8,9 @@ import { continueRender, delayRender, random, useCurrentFrame, useVideoConfig } 
 import * as THREE from "three";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 
-export const NAMES = ["Ally", "Apex"] as const;
+export const NAMES = ["Adi", "Aco"] as const;
+/** The peaks they live on. */
+export const PEAKS = ["Adam", "Acon"] as const;
 
 export const P1 = [[0, 1069], [641, 128], [1282, 1066], [1094, 1066], [644, 410], [190, 1069]];
 export const P2 = [[422, 941], [1063, 0], [1704, 938], [1538, 938], [1066, 282], [612, 941]];

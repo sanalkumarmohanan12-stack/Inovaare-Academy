@@ -7,6 +7,7 @@ import { APP } from "@/lib/page-transitions";
 import { getUser } from "@/lib/session";
 import { Logo } from "./logo";
 import { NavLinks } from "./nav-links";
+import { PageFrame } from "./page-frame";
 import { Avatar } from "./profile/avatar";
 import { ProfileLink } from "./profile/profile-link";
 import { SignOutButton } from "./sign-out-button";
@@ -17,7 +18,7 @@ import styles from "./app-shell.module.css";
 export function AppShell({ children }: { children: React.ReactNode }) {
   return (
     <ViewTransition {...APP}>
-      <div className={`${styles.page} flex min-h-dvh flex-col`}>
+      <PageFrame className={`${styles.page} flex min-h-dvh flex-col`}>
         <header className={`${styles.bar} night`}>
           <div className="flex min-h-14 flex-wrap items-center justify-between gap-x-4 px-4 py-1.5 sm:px-8 xl:px-10">
             <Logo />
@@ -30,7 +31,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </div>
         </header>
         <main className="flex flex-1 flex-col">{children}</main>
-      </div>
+      </PageFrame>
     </ViewTransition>
   );
 }
@@ -39,7 +40,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 const fraunces = Fraunces({ subsets: ["latin"], axes: ["opsz", "SOFT"] });
 
 /** Between the logo and the links, or on a line of its own below them when there is no room. */
-const greeting = `${fraunces.className} order-last w-full truncate pb-1 text-lg leading-snug lg:order-none lg:w-auto lg:min-w-0 lg:flex-1 lg:pb-0 lg:text-center lg:text-xl xl:text-2xl [font-variation-settings:'SOFT'_50]`;
+const greeting = `${fraunces.className} order-last w-full truncate pb-1 text-xl leading-snug lg:order-none lg:w-auto lg:min-w-0 lg:flex-1 lg:pb-0 lg:text-center lg:text-3xl xl:text-4xl [font-variation-settings:'SOFT'_50]`;
 
 async function Greeting() {
   const user = await getUser();

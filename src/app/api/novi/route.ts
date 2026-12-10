@@ -73,15 +73,24 @@ export async function POST(request: Request) {
   const line = (event: NoviEvent) => encoder.encode(JSON.stringify(event) + "\n");
   const stream = new ReadableStream<Uint8Array>({
     async pull(controller) {
+      // The answer may still be arriving after the person left; the stream is shut by then.
+      const send = (write: () => void) => {
+        if (stop.signal.aborted) return;
+        try {
+          write();
+        } catch {
+          stop.abort();
+        }
+      };
       try {
         const { value, done } = await events.next();
-        if (done) controller.close();
-        else controller.enqueue(line(value));
+        if (done) send(() => controller.close());
+        else send(() => controller.enqueue(line(value)));
       } catch (error) {
         if (stop.signal.aborted) return;
         console.error("The twins could not answer:", error);
-        controller.enqueue(line({ type: "failed" }));
-        controller.close();
+        send(() => controller.enqueue(line({ type: "failed" })));
+        send(() => controller.close());
       }
     },
     // The person interrupted NOVI or left the page. Stop paying for the rest of the answer.

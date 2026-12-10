@@ -12,7 +12,7 @@ await build({
   format: "iife",
   target: "es2022",
   jsx: "automatic",
-  loader: { ".woff2": "file", ".woff": "file" },
+  loader: { ".woff2": "file", ".woff": "file", ".png": "dataurl" },
   assetNames: "fonts/[name]",
   define: { "process.env.NODE_ENV": '"production"' },
   logLevel: "info",
