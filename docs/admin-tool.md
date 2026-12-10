@@ -23,7 +23,7 @@ trainings that were made here, and a new course never takes the address of anoth
 | Step | Made by | Cost |
 | --- | --- | --- |
 | Animated video | Remotion on our own server, with Ava's or Sanal's voice | Ava: nothing. Sanal: HeyGen's voice |
-| Product walkthrough | Uploaded screenshots, with a box around the place to click | The voice, as above |
+| Product walkthrough | Uploaded screenshots or screen recordings, or a Guideflow walkthrough (its HTML file or its link) that Claude turns into steps with a box around the place to click | The voice, as above. Guideflow: one call to Claude |
 | Instructor video | HeyGen | HeyGen's video. The page asks first |
 | Your own video | An uploaded MP4 | Nothing |
 | Question | Choose the answer, or sort cards | The voice, as above |
@@ -48,10 +48,22 @@ can. With `HEYGEN_CREDITS="plan"` the worker calls that tool instead of the API,
 
 It works only on the computer where the tool is signed in, so it suits a demo. A hosted site needs the API key.
 
+### Using a video HeyGen already made
+
+The app waits up to an hour for an instructor video. If HeyGen finishes later, or the connection drops, the video is
+still in HeyGen. Under an instructor step without a video, "Already made in HeyGen? Use that video" takes the link
+from HeyGen's video page (or just its ID). The app checks that the video is finished, downloads it and saves it as the
+step's video for the words the step has now. Getting a finished video costs no credits.
+
 ## How it works
 
 - A `Training` holds the whole draft as JSON (`src/lib/studio/draft.ts`). The page saves it a second after each change.
   `version` stops two people from overwriting each other.
+- The side panel has three levels: Section › Subsection › Topic. "Add a subsection" in a section starts one; a topic's
+  `module` names its subsection, and topics that follow each other with the same name make it up. A section without
+  subsections keeps its topics directly under it. Publishing makes each subsection a module whose `part` is the section,
+  so learners see the same three levels in their topic tree. The Product Walkthrough works as before: each of its
+  subsections is a course of its own.
 - Every video and recording is a `StudioJob`. Its ID is a hash of what it is made from. So a changed step needs a new
   one, going back finds the old one, and nothing is made or paid for twice.
 - A worker makes them (`src/lib/studio/worker.ts`). The app starts it as a process of its own, and it stops after a minute
@@ -71,6 +83,14 @@ It works only on the computer where the tool is signed in, so it suits a demo. A
   replaced by one around the ring. The page puts the subsection in the draft when it is ready. With Ava's voice, the
   worker makes the recordings and the animated videos right away; with Sanal's, the author makes them as usual. The
   bubble stays in the screenshots, so check every step before publishing.
+- The same area, and the "Product walkthrough" step in any topic, also take Guideflow's link to a walkthrough
+  (`https://app.guideflow.com/player/...`). The server reads the walkthrough from Guideflow's player page: clean
+  pictures without the bubble, the caption of each step and where its hotspot is (`screensOfLink`). It only fetches from
+  guideflow.com and Guideflow's picture storage, and the walkthrough has to be shared publicly.
+- The "Product walkthrough" step in a topic offers four ways: screenshots, screen recordings (each a "Your own video"
+  step), a Guideflow HTML file, or a Guideflow link. The last two become steps of that topic, not a new subsection:
+  Claude writes a step per screen, with the voice's words and the place to click, and the page adds them after the
+  topic's steps (40 at most).
 - Animated videos: an author or Claude fills a simple scene (`scene.ts`), and `video/studio.ts` turns it into the same
   cartoons as in the HIPAA training. Claude never writes code that runs.
 - Publishing writes the course with `saveCourse`, as the importer does. Topics keep their learners' progress. Each published
@@ -82,6 +102,13 @@ It works only on the computer where the tool is signed in, so it suits a demo. A
   in `.elevate.json` and only ever deletes those, so files you put there stay. A folder with a `course.json` that the
   app didn't make is left alone, and deleting a training leaves its folder. `TRAINING_FOLDER` moves it or turns it off;
   with Vercel Blob it is off.
+- Formatted text: a step's title and the words next to the instructor have a small toolbar (`rich-field.tsx`): bold,
+  italic, underline, strikethrough, a font, a size, a text colour, a background, and clearing the formatting. Shift+Enter
+  starts a new line; in the words, Enter starts a new point. They are kept as a small, safe part of HTML
+  (`src/lib/rich-text.ts`): `cleanRich` rebuilds the text with only what is allowed, wherever it is shown (`Rich`), so it
+  can't run a script. Lengths count the words, not the formatting. Where plain text is needed, such as file names, the
+  label of an animated video and screen readers, `plainOf` takes the formatting away, so formatting a title never makes
+  a video again.
 - `src/components/admin/` has the screens.
 
 ## The training format
@@ -150,8 +177,8 @@ should be one to three short sentences. A `CLICK` step should end by saying what
 
 ## Later
 
-- **Guideflow's own export or API**, when the company's account is available: clean screenshots and the positions of
-  the hotspots, instead of reading them from the pictures.
+- **Guideflow's API**, when the company's account is available, for walkthroughs that aren't shared publicly. The link
+  reads the player page, which Guideflow can change.
 - A screen for adding admins, and an approval step by an expert before publishing.
 - Other questions (finding places in a picture), and bringing imported courses into the page, if that is wanted.
 - The free Ava voice isn't meant for a hosted product. Before hosting, use Azure Speech, which has the same voice.

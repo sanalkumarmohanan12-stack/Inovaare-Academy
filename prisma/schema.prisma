@@ -346,6 +346,8 @@ model Module {
   courseId String
   course   Course @relation(fields: [courseId], references: [id], onDelete: Cascade)
   title    String
+  /// The section that this module is a subsection of, in an introduction whose sections have subsections.
+  part     String?
   order    Int
 
   lessons Lesson[]

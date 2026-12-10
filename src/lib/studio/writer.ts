@@ -249,7 +249,10 @@ export const planInput = z.discriminatedUnion("for", [
     taught: z.string(),
     auto: z.boolean().optional(),
   }),
-  /** A walkthrough that Guideflow exported as HTML: its pictures, cut out of the player, and where they are marked. */
+  /**
+   * A walkthrough from Guideflow: from its HTML export, its pictures cut out of the player and where they are marked;
+   * from a link, its clean pictures, where the hotspot is, and the captions. With `topic`, it becomes that topic's steps.
+   */
   z.object({
     for: z.literal("guideflow"),
     training: z.string(),
@@ -266,8 +269,12 @@ export const planInput = z.discriminatedUnion("for", [
         }),
         /** The middle of Guideflow's ring or dot, as parts of the picture, or null. */
         mark: z.tuple([z.number(), z.number()]).nullable(),
+        /** What the author wrote for the step in Guideflow, from a link. */
+        caption: z.string().optional(),
       }),
     ),
+    /** The topic that the screens become the steps of, instead of a subsection. */
+    topic: z.object({ title: z.string(), section: z.string() }).optional(),
     auto: z.boolean().optional(),
   }),
 ]);
@@ -530,6 +537,22 @@ export async function designScene(step: {
   return toScene(made, step.script, step.host);
 }
 
+const screenSchema = z.object({
+  screen: z.number().int().describe("The number of the screen"),
+  kind: z.enum(["click", "look", "skip"]),
+  title: z.string().describe("2 to 6 words"),
+  script: z.string().describe("What the voice says"),
+  box: z
+    .array(z.number())
+    .describe("[left, top, right, bottom] of the thing on the screen, each from 0 to 1, or empty"),
+});
+
+/** The screens of a Guideflow walkthrough as the steps of one topic. */
+const topicScreensSchema = z.object({
+  summary: z.string().describe("What the learner does in the topic, in one short sentence"),
+  screens: z.array(screenSchema),
+});
+
 const walkthroughSchema = z.object({
   title: z.string().describe("The name of the subsection, 1 to 4 words, such as Intake"),
   summary: z.string().describe("What learners can do afterwards, in one sentence"),
@@ -543,19 +566,7 @@ const walkthroughSchema = z.object({
       role: z
         .string()
         .describe("The job role who does this task, as the screens name it, or empty"),
-      screens: z.array(
-        z.object({
-          screen: z.number().int().describe("The number of the screen"),
-          kind: z.enum(["click", "look", "skip"]),
-          title: z.string().describe("2 to 6 words"),
-          script: z.string().describe("What the voice says"),
-          box: z
-            .array(z.number())
-            .describe(
-              "[left, top, right, bottom] of the thing on the screen, each from 0 to 1, or empty",
-            ),
-        }),
-      ),
+      screens: z.array(screenSchema),
     }),
   ),
   questions: z
@@ -605,9 +616,22 @@ async function pictureOf(name: string) {
   return jpeg.toString("base64");
 }
 
+/** How Claude sees a Guideflow walkthrough, from its export or from a link. */
+const GUIDEFLOW_SCREENS = {
+  export:
+    "The walkthrough was recorded with Guideflow: each screen shows the product with Guideflow's blue bubble, which says what happens, and usually a blue ring or dot on the place to click. Learners will see the screens without being able to rely on the bubble, and a voice reads your script.",
+  link: "The walkthrough was recorded with Guideflow: each screen is a clean picture of the product, and comes with the caption that the author wrote for the step and the place of its hotspot, usually where to click. Learners see the screen without the caption, and a voice reads your script.",
+};
+
+const screenRules = (clean: boolean) => `For every screen:
+- kind: "click" if the learner does something at the marked place, such as clicking a button, a tab, a tile, OK, or choosing in a field. "look" if the screen explains something, such as what a tab or a tile is for, or a message, or a summary. "skip" only if the screen repeats the one before it.
+- script: 2 to 4 short spoken sentences, 25 to 60 words. Say what the learner is looking at, why it matters, and then what to do. A click step ends by saying what to click. Explain in your own words, don't read the ${clean ? "caption" : "bubble"} out, and never mention ${clean ? "the caption" : "the bubble"}, Guideflow, a ring, a dot or a hotspot.
+- box: the thing that is marked or explained, such as the button, field, tab or tile, as [left, top, right, bottom], each from 0 to 1 of the screen, tight around it. The mark's position is given with each screen. Empty for a screen without anything in particular to point at.`;
+
 /**
  * Writes a subsection of the Product Walkthrough from the pictures of a Guideflow walkthrough: an animated overview, the
- * screens as steps in topics, with the place to click, and a knowledge check.
+ * screens as steps in topics, with the place to click, and a knowledge check. With `topic`, the screens become the
+ * steps of that topic instead.
  */
 async function writeWalkthrough(
   input: Extract<PlanInput, { for: "guideflow" }>,
@@ -620,16 +644,24 @@ async function writeWalkthrough(
         `The training: ${input.training}`,
         `The walkthrough's name in Guideflow: ${input.title || "none"}`,
         `The presenter's character: ${input.host}`,
+        ...(input.topic
+          ? [
+              `The section: ${input.topic.section}`,
+              `The topic: ${input.topic.title || "no name yet"}`,
+            ]
+          : []),
         `There are ${input.screens.length} screens, in order.`,
       ].join("\n"),
     },
   ];
+  const clean = input.screens.some((s) => s.caption !== undefined);
   for (const [i, screen] of input.screens.entries()) {
     const where = screen.mark
       ? `Guideflow marks the place at x = ${screen.mark[0]}, y = ${screen.mark[1]}.`
       : "Nothing is marked.";
+    const caption = screen.caption ? ` The caption: "${screen.caption}"` : "";
     content.push(
-      { type: "text", text: `Screen ${i + 1}. ${where}` },
+      { type: "text", text: `Screen ${i + 1}. ${where}${caption}` },
       {
         type: "image",
         source: {
@@ -640,31 +672,11 @@ async function writeWalkthrough(
       },
     );
   }
-  const made = await ask(
-    `You turn a walkthrough of a software product into an interactive training. The walkthrough was recorded with Guideflow: each screen shows the product with Guideflow's blue bubble, which says what happens, and usually a blue ring or dot on the place to click. Learners will see the screens without being able to rely on the bubble, and a voice reads your script.
-
-For every screen:
-- kind: "click" if the learner does something at the marked place, such as clicking a button, a tab, a tile, OK, or choosing in a field. "look" if the screen explains something, such as what a tab or a tile is for, or a message, or a summary. "skip" only if the screen repeats the one before it.
-- script: 2 to 4 short spoken sentences, 25 to 60 words. Say what the learner is looking at, why it matters, and then what to do. A click step ends by saying what to click. Explain in your own words, don't read the bubble out, and never mention the bubble, Guideflow, a ring, a dot or a hotspot.
-- box: the thing that is marked or explained, such as the button, field, tab or tile, as [left, top, right, bottom], each from 0 to 1 of the screen, tight around it. The mark's position is given with each screen. Empty for a screen without anything in particular to point at.
-
-Put the screens in topics of 4 to 15 screens, each one task, in the order of the screens. Start a new topic where the job role changes, such as when someone signs out and another person signs in, or where a new task begins. Every screen is in exactly one topic, in order.
-
-Also write 2 or 3 animated scenes that introduce the walkthrough: what it is for, who takes part, and how the work flows from one person to the next, with scripts of 40 to 80 words; and 3 questions about the workflow, whose wrong answers are plausible.
-
-Take every fact from the screens. Never invent names, fields, buttons or rules that the screens don't show.
-
-${STYLE}
-
-${SCENES}`,
-    content,
-    walkthroughSchema,
-    "high",
-  );
-  const { host } = input;
+  const seen = GUIDEFLOW_SCREENS[clean ? "link" : "export"];
   const used = new Set<number>();
-  const topics = made.topics.flatMap((topic) => {
-    const steps = topic.screens.flatMap((s): DraftStep[] => {
+  /** Claude's screens as steps, each screen once, with the place to click. */
+  const stepsOf = (screens: z.infer<typeof screenSchema>[]) =>
+    screens.flatMap((s): DraftStep[] => {
       const screen = input.screens[s.screen - 1];
       if (!screen || used.has(s.screen) || s.kind === "skip") return [];
       used.add(s.screen);
@@ -681,6 +693,47 @@ ${SCENES}`,
         },
       ];
     });
+
+  if (input.topic) {
+    const made = await ask(
+      `You turn a walkthrough of a software product into the steps of a topic of an interactive training. ${seen}
+
+${screenRules(clean)}
+
+Keep the screens in their order. Take every fact from the screens${clean ? " and the captions" : ""}. Never invent names, fields, buttons or rules that they don't show.
+
+${STYLE}`,
+      content,
+      topicScreensSchema,
+      "high",
+    );
+    const steps = stepsOf(made.screens);
+    if (steps.length === 0)
+      throw new StudioError("Claude couldn't make steps from these pictures. Try again.");
+    return { for: "topic", summary: clip(made.summary, 200), steps: steps.slice(0, 40), check: [] };
+  }
+
+  const made = await ask(
+    `You turn a walkthrough of a software product into an interactive training. ${seen}
+
+${screenRules(clean)}
+
+Put the screens in topics of 4 to 15 screens, each one task, in the order of the screens. Start a new topic where the job role changes, such as when someone signs out and another person signs in, or where a new task begins. Every screen is in exactly one topic, in order.
+
+Also write 2 or 3 animated scenes that introduce the walkthrough: what it is for, who takes part, and how the work flows from one person to the next, with scripts of 40 to 80 words; and 3 questions about the workflow, whose wrong answers are plausible.
+
+Take every fact from the screens${clean ? " and the captions" : ""}. Never invent names, fields, buttons or rules that they don't show.
+
+${STYLE}
+
+${SCENES}`,
+    content,
+    walkthroughSchema,
+    "high",
+  );
+  const { host } = input;
+  const topics = made.topics.flatMap((topic) => {
+    const steps = stepsOf(topic.screens);
     if (steps.length === 0) return [];
     return [
       {

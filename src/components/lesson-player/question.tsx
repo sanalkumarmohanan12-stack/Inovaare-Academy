@@ -5,6 +5,7 @@ import type { Marked } from "@/lib/quiz";
 import type { Step } from "./geometry";
 import { Portrait, type Instructor } from "./portrait";
 import styles from "./question.module.css";
+import { Rich } from "../rich";
 
 /** An answer and what the server said about it, or only if it was correct, from an earlier visit. */
 export type Outcome = { answer: number[]; marked: Marked } | { earlier: boolean };
@@ -86,7 +87,9 @@ export function Question(props: Props) {
           <Portrait instructor={instructor} speaking={speaking} />
         </div>
         <div>
-          <p className={styles.label}>{step.title}</p>
+          <p className={styles.label}>
+            <Rich html={step.title} />
+          </p>
           <h2>{step.narration}</h2>
         </div>
       </header>

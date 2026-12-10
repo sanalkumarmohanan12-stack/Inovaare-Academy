@@ -30,7 +30,8 @@ type Details = Pick<
  */
 export async function saveCourse(
   { slug, product, instructor, ...details }: Details,
-  modules: { title: string }[],
+  /** `part` is the section that a module is a subsection of. */
+  modules: { title: string; part?: string | null }[],
   lessons: LessonData[],
   also?: (tx: Prisma.TransactionClient, courseId: string) => Promise<void>,
 ) {
@@ -62,9 +63,9 @@ export async function saveCourse(
         await tx.module.update({ where: { id }, data: { order: -1 - order } });
       }
       const moduleIds: string[] = [];
-      for (const [i, { title }] of modules.entries()) {
+      for (const [i, { title, part }] of modules.entries()) {
         const { id } = await tx.module.create({
-          data: { courseId: course.id, title, order: i + 1 },
+          data: { courseId: course.id, title, part: part ?? null, order: i + 1 },
         });
         moduleIds.push(id);
       }

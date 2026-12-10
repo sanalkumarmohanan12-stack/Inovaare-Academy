@@ -14,7 +14,7 @@ import { db } from "../db";
 import { saveRecording, saveVideo } from "../media";
 import { autopilotDone, autopilotFailed, isAutopilotJob } from "./autopilot";
 import { usesClaude } from "./connections";
-import { PRESENTERS, type Presenter } from "./draft";
+import { PRESENTERS, newTopic, type Presenter } from "./draft";
 import { keepInFolder } from "./folder";
 import { StudioError, download, getVideo, speak, startVideo } from "./heygen";
 import { animationInput, instructorInput, queueSteps, voiceInput, type Made } from "./jobs";
@@ -239,8 +239,9 @@ async function work(job: StudioJob) {
   const what = `${job.kind} ${job.id}`;
   try {
     const output = await MAKERS[job.kind](job);
-    await db.studioJob.update({
-      where: { id: job.id },
+    // Only while it is still this worker's: an author may have put in a finished video meanwhile.
+    await db.studioJob.updateMany({
+      where: { id: job.id, status: "RUNNING" },
       data: {
         status: "DONE",
         progress: 100,
@@ -266,7 +267,7 @@ async function work(job: StudioJob) {
     const again = !known && job.attempts + 1 < MAX_ATTEMPTS;
     if (again) await sleep(5000 * (job.attempts + 1));
     await db.studioJob.updateMany({
-      where: { id: job.id },
+      where: { id: job.id, status: "RUNNING" },
       data: again
         ? { status: "QUEUED" }
         : {
@@ -296,12 +297,16 @@ async function madeWalkthrough(job: StudioJob, output: PlanOutput) {
   const input = planInput.safeParse(job.input);
   if (!job.trainingId || !job.createdById || !input.success || input.data.for !== "guideflow")
     return;
-  if (output.for !== "guideflow" || input.data.presenter !== "ava") return;
-  const draft = {
-    summary: "",
-    presenter: "ava" as const,
-    sections: [output.section],
-  };
+  if (input.data.presenter !== "ava") return;
+  // Steps for a topic are voiced as a section of their own: the voices are found again by what they say.
+  const section =
+    output.for === "guideflow"
+      ? output.section
+      : output.for === "topic"
+        ? { id: job.id, title: "", topics: [{ ...newTopic(""), steps: output.steps }] }
+        : null;
+  if (!section) return;
+  const draft = { summary: "", presenter: "ava" as const, sections: [section] };
   const { problem } = await queueSteps(
     draft,
     { id: job.trainingId, name: input.data.training },

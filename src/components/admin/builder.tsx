@@ -7,6 +7,7 @@ import {
   askClaude,
   buildWithClaude,
   writeAnimation,
+  attachHeyGenVideo,
   makeSteps,
   publishTraining,
   stopMaking,
@@ -26,6 +27,7 @@ import {
   newTopic,
   secondsOf,
   groupsOf,
+  hasSubsections,
   inOrder,
   stepsOf,
   topicsOf,
@@ -89,7 +91,7 @@ export function Builder(props: Props) {
   const [pay, setPay] = useState<{ ids: string[] | null; text: string } | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [undo, setUndo] = useState<{ text: string; draft: Draft } | null>(null);
-  /** Walkthrough subsections that were opened or closed by hand. */
+  /** Subsections that were opened or closed by hand. */
   const [opened, setOpened] = useState<Record<string, boolean>>({});
 
   const practice = draft.sections.find((s) => view === checkView(s.id));
@@ -171,16 +173,64 @@ export function Builder(props: Props) {
     });
   }
 
-  function addTopic(sectionId: string) {
-    const topic = newTopic("");
+  /** A topic after `after`, in its subsection, or at the end of the section. */
+  function addTopic(sectionId: string, after?: DraftTopic) {
+    const last = after ?? draft.sections.find((s) => s.id === sectionId)?.topics.at(-1);
+    const topic = { ...newTopic(""), ...(last?.module && { module: last.module }) };
     edit((d) => ({
       ...d,
-      sections: d.sections.map((s) =>
-        s.id === sectionId ? { ...s, topics: [...s.topics, topic] } : s,
-      ),
+      sections: d.sections.map((s) => {
+        if (s.id !== sectionId) return s;
+        const at = last ? s.topics.findIndex((t) => t.id === last.id) : -1;
+        const topics = [...s.topics];
+        topics.splice(at === -1 ? topics.length : at + 1, 0, topic);
+        return { ...s, topics };
+      }),
     }));
     show(topic.id);
     setNaming(topic.id);
+  }
+
+  /**
+   * A subsection at the end of a section, with a first topic. The topics that a section has before its first subsection
+   * become one, as a section's topics are either all in subsections or none are.
+   */
+  function addSubsection(section: DraftSection) {
+    const count = hasSubsections(section)
+      ? groupsOf({ ...section, practice: undefined }).length
+      : 0;
+    const empty = (t: DraftTopic) => !t.title.trim() && t.steps.length === 0;
+    // A new section's empty topic becomes the first subsection's.
+    const reuse = count === 0 && section.topics.length > 0 && section.topics.every(empty);
+    const before = count === 0 && !reuse && section.topics.length > 0 ? 1 : 0;
+    const name = `Subsection ${count + before + 1}`;
+    const topic = reuse
+      ? { ...section.topics[0], module: name }
+      : { ...newTopic(""), module: name };
+    edit((d) => ({
+      ...d,
+      sections: d.sections.map((s) => {
+        if (s.id !== section.id) return s;
+        if (reuse) return { ...s, topics: s.topics.map((t) => ({ ...t, module: name })) };
+        const topics = before
+          ? s.topics.map((t) => ({ ...t, module: t.module?.trim() || "Subsection 1" }))
+          : s.topics;
+        return { ...s, topics: [...topics, topic] };
+      }),
+    }));
+    show(topic.id);
+    setNaming(`sub:${topic.id}`);
+  }
+
+  /** Renames the subsection that the topics make up. */
+  function renameSubsection(ids: string[], name: string) {
+    edit((d) => ({
+      ...d,
+      sections: d.sections.map((s) => ({
+        ...s,
+        topics: s.topics.map((t) => (ids.includes(t.id) ? { ...t, module: name } : t)),
+      })),
+    }));
   }
 
   function deleteTopic({ id: topicId, title }: DraftTopic) {
@@ -356,37 +406,117 @@ export function Builder(props: Props) {
     />
   );
 
-  /** The topics of a section. In a walkthrough subsection, each group of topics has its name above it. */
+  const addButton = (text: string, onClick: () => void) => (
+    <button
+      type="button"
+      onClick={onClick}
+      className="flex min-h-9 cursor-pointer items-center gap-1.5 rounded-lg px-2 font-semibold text-accent hover:bg-brand-soft"
+    >
+      <Glyph name="plus" className="size-4" />
+      {text}
+    </button>
+  );
+
+  /** A subsection of a section of the introduction, with its topics. */
+  const subsectionOf = (section: DraftSection, group: { topics: DraftTopic[] }) => {
+    const [first] = group.topics;
+    const ids = group.topics.map((t) => t.id);
+    const steps = group.topics.reduce((n, t) => n + t.steps.length, 0);
+    const name = first.module ?? "";
+    const key = `sub:${first.id}`;
+    // Closed, unless the topic on screen is in it, so that a long section takes a few rows.
+    const open = opened[key] ?? ids.includes(topic?.id ?? "");
+    return (
+      <li key={key}>
+        <div className={`${tree.subsection} flex items-center gap-1 rounded-lg pr-1`}>
+          <Opener
+            open={open}
+            label={`${open ? "Close" : "Open"} ${name || "subsection"}`}
+            onClick={() => setOpened({ ...opened, [key]: !open })}
+          />
+          <input
+            ref={focusOn(`sub:${first.id}`)}
+            onKeyDown={(event) => {
+              if (event.key !== "Enter" || !name.trim()) return;
+              show(first.id);
+              setNaming(first.id);
+            }}
+            aria-label="Name of the subsection"
+            placeholder="Name of the subsection"
+            maxLength={80}
+            value={name}
+            onChange={(event) => renameSubsection(ids, event.target.value)}
+            className="min-w-0 flex-1 rounded-lg bg-transparent px-1 py-2 font-semibold placeholder:font-normal placeholder:text-muted focus:bg-surface"
+          />
+          <span className="shrink-0 pr-1 text-[0.8125rem] text-muted tabular-nums">
+            {ids.length}
+          </span>
+          <IconButton
+            name="trash"
+            danger
+            label={`Delete subsection${name ? `: ${name}` : ""}`}
+            onClick={() => {
+              if (ids.includes(topic?.id ?? "")) {
+                const rest = section.topics.filter((t) => !ids.includes(t.id));
+                if (rest[0]) show(rest[0].id);
+              }
+              const what = steps
+                ? `"${name || "No name"}" and its ${ids.length} topics`
+                : `"${name || "No name"}"`;
+              remove(`${what} deleted`, (d) => ({
+                ...d,
+                sections: d.sections.map((s) => ({
+                  ...s,
+                  topics: s.topics.filter((t) => !ids.includes(t.id)),
+                })),
+              }));
+            }}
+          />
+        </div>
+        {open && (
+          <ol className={tree.branch}>
+            {group.topics.map((t) => (
+              <li key={t.id}>{topicRow(section, t)}</li>
+            ))}
+            <li>{addButton("Add a topic", () => addTopic(section.id, group.topics.at(-1)))}</li>
+          </ol>
+        )}
+      </li>
+    );
+  };
+
+  /**
+   * The topics of a section, or its subsections with theirs. In a walkthrough subsection, each group of topics has its
+   * name above it.
+   */
   const topicList = (section: DraftSection) => {
     // The knowledge check has its own row below the topics.
-    const groups = section.walkthrough
-      ? groupsOf({ ...section, practice: undefined })
-      : [{ id: section.id, title: "", topics: section.topics }];
+    const nested = hasSubsections(section);
+    const groups =
+      section.walkthrough || nested
+        ? groupsOf({ ...section, practice: undefined })
+        : [{ id: section.id, title: "", topics: section.topics }];
     const named = groups.length > 1 || groups.some((g) => g.title !== section.title.trim());
     return (
       <ol className={tree.branch}>
-        {groups.flatMap((group) =>
-          group.topics.map((t, n) => (
-            <li key={t.id}>
-              {section.walkthrough && named && n === 0 && (
-                <p className="px-2 pt-1.5 text-[0.75rem] font-semibold tracking-wide text-muted uppercase">
-                  {group.title}
-                </p>
-              )}
-              {topicRow(section, t)}
-            </li>
-          )),
+        {nested
+          ? groups.map((group) => subsectionOf(section, group))
+          : groups.flatMap((group) =>
+              group.topics.map((t, n) => (
+                <li key={t.id}>
+                  {section.walkthrough && named && n === 0 && (
+                    <p className="px-2 pt-1.5 text-[0.75rem] font-semibold tracking-wide text-muted uppercase">
+                      {group.title}
+                    </p>
+                  )}
+                  {topicRow(section, t)}
+                </li>
+              )),
+            )}
+        {!nested && <li>{addButton("Add a topic", () => addTopic(section.id))}</li>}
+        {!section.walkthrough && (
+          <li>{addButton("Add a subsection", () => addSubsection(section))}</li>
         )}
-        <li>
-          <button
-            type="button"
-            onClick={() => addTopic(section.id)}
-            className="flex min-h-9 cursor-pointer items-center gap-1.5 rounded-lg px-2 font-semibold text-accent hover:bg-brand-soft"
-          >
-            <Glyph name="plus" className="size-4" />
-            Add a topic
-          </button>
-        </li>
         {section === namedWalkthrough && <li>{guideflow}</li>}
         <li>
           {extraRow({
@@ -442,7 +572,7 @@ export function Builder(props: Props) {
           onChange={(event) => edit(editTopic(t.id, (o) => ({ ...o, title: event.target.value })))}
           // Enter adds the next one.
           onKeyDown={(event) => {
-            if (event.key === "Enter" && t.title.trim()) addTopic(section.id);
+            if (event.key === "Enter" && t.title.trim()) addTopic(section.id, t);
           }}
           className="min-w-0 flex-1 rounded-lg bg-transparent px-2 py-2 font-semibold placeholder:font-normal placeholder:text-muted focus:bg-surface"
         />
@@ -564,7 +694,7 @@ export function Builder(props: Props) {
         {draft.sections.length > 0 && (
           <nav
             aria-label="Sections and topics"
-            className={`${tree.panel} night shrink-0 overflow-y-auto px-2 pt-3 pb-5 max-lg:mt-3 max-lg:max-h-[45dvh] lg:w-84 [&_:focus-visible]:-outline-offset-2`}
+            className={`${tree.panel} ${tree.scrolls} night shrink-0 overflow-y-auto px-2 pt-3 pb-5 max-lg:mt-3 max-lg:max-h-[45dvh] lg:w-84 [&_:focus-visible]:-outline-offset-2`}
           >
             <ol className="space-y-4 text-sm">
               {sections.map((section, i) => (
@@ -600,28 +730,11 @@ export function Builder(props: Props) {
                       return (
                         <li key={section.id}>
                           <div className={`${tree.subsection} flex items-center rounded-lg pr-1`}>
-                            <button
-                              type="button"
-                              aria-expanded={open}
-                              aria-label={`${open ? "Close" : "Open"} ${section.title || "subsection"}`}
+                            <Opener
+                              open={open}
+                              label={`${open ? "Close" : "Open"} ${section.title || "subsection"}`}
                               onClick={() => setOpened({ ...opened, [section.id]: !open })}
-                              className="grid size-8 shrink-0 cursor-pointer place-items-center rounded-lg"
-                            >
-                              <svg
-                                aria-hidden="true"
-                                viewBox="0 0 20 20"
-                                className={`size-4 transition-transform ${open ? "rotate-90" : ""}`}
-                              >
-                                <path
-                                  d="m7.5 5 5 5-5 5"
-                                  fill="none"
-                                  stroke="currentColor"
-                                  strokeWidth="2.2"
-                                  strokeLinecap="round"
-                                  strokeLinejoin="round"
-                                />
-                              </svg>
-                            </button>
+                            />
                             {nameOf(section)}
                             <span className="shrink-0 pr-1 text-[0.8125rem] text-muted tabular-nums">
                               {section.topics.length}
@@ -732,6 +845,9 @@ export function Builder(props: Props) {
           ) : topic ? (
             <TopicEditor
               key={topic.id}
+              trainingId={id}
+              save={flush}
+              refresh={reload}
               draft={draft}
               topic={topic}
               state={state}
@@ -770,6 +886,12 @@ export function Builder(props: Props) {
               onMake={make}
               onAsk={(about) => ask(topic.id, about)}
               onWrite={(prompt) => writeAnimation(id, prompt)}
+              onConnect={async (stepId, link) => {
+                await flush();
+                const problem = await attachHeyGenVideo(id, stepId, link);
+                if (!problem) await reload();
+                return problem;
+              }}
               onDismiss={dismiss}
             />
           ) : draft.sections.length > 0 ? (
@@ -863,6 +985,34 @@ export function Builder(props: Props) {
 }
 
 /** How far a topic is. */
+/** The arrow that opens and closes a subsection. */
+function Opener({ open, label, onClick }: { open: boolean; label: string; onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      aria-expanded={open}
+      aria-label={label}
+      onClick={onClick}
+      className="grid size-8 shrink-0 cursor-pointer place-items-center rounded-lg"
+    >
+      <svg
+        aria-hidden="true"
+        viewBox="0 0 20 20"
+        className={`size-4 transition-transform ${open ? "rotate-90" : ""}`}
+      >
+        <path
+          d="m7.5 5 5 5-5 5"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2.2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      </svg>
+    </button>
+  );
+}
+
 function TopicMark({ topic, state }: { topic: DraftTopic; state: TrainingState }) {
   const done = topic.steps.filter((s) => !unfinished(s) && state.steps[s.id]?.state === "ready");
   if (done.length === topic.steps.length) {

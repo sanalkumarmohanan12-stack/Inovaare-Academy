@@ -22,6 +22,7 @@ import {
 import { draftSchema, emptyDraft, lessonTopicsOf, topicsOf, PRESENTERS } from "@/lib/studio/draft";
 import { keepInFolder, moveFolder } from "@/lib/studio/folder";
 import { queueSteps, startWorker, statesOf, stopWaiting } from "@/lib/studio/jobs";
+import { connectHeyGenVideo } from "@/lib/studio/heygen-link";
 import { getTraining, lostProgress, publish, toSection, type Problem } from "@/lib/studio/training";
 import { StudioError, listAvatarGroups, listAvatarLooks } from "@/lib/studio/heygen";
 import { writeVideo, type PlanInput } from "@/lib/studio/writer";
@@ -156,6 +157,25 @@ export async function makeSteps(trainingId: string, stepIds: string[] | null) {
     z.array(idSchema).max(500).nullable().parse(stepIds),
     user.id,
   );
+}
+
+/** Puts a video that HeyGen has made already in an instructor step. Returns a message for the author if it can't. */
+export async function attachHeyGenVideo(trainingId: string, stepId: string, link: string) {
+  const { user, training } = await find(trainingId);
+  try {
+    const problem = await connectHeyGenVideo(
+      training,
+      idSchema.parse(stepId),
+      z.string().max(500).parse(link),
+      user.id,
+    );
+    if (!problem) after(() => keepInFolder(training.id));
+    return problem;
+  } catch (error) {
+    if (error instanceof StudioError) return error.message;
+    console.error("HeyGen video not connected:", error);
+    return "That didn't work. Try again.";
+  }
 }
 
 export async function stopMaking(trainingId: string) {

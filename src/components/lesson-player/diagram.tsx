@@ -1,12 +1,14 @@
 import type { Step } from "./geometry";
 import styles from "./player.module.css";
+import { plainOf } from "@/lib/rich-text";
+import { Rich } from "../rich";
 
 /** When each bullet is mentioned, as a part of the narration from 0 to 1. */
 export function mentions({ narration, bullets }: Pick<Step, "narration" | "bullets">) {
   const said = narration.toLowerCase();
   let from = 0;
   return bullets.map((bullet, i) => {
-    const name = nameOf(bullet).name.toLowerCase();
+    const name = nameOf(plainOf(bullet)).name.toLowerCase();
     // "Health plan" may only be said as "plan".
     for (const words of [name, name.split(" ").at(-1)!]) {
       const at = said.indexOf(words, from);
@@ -80,7 +82,9 @@ export function Diagram({ step, heard }: Props) {
           />
         ))}
       </svg>
-      <p aria-hidden="true">{step.title}</p>
+      <p aria-hidden="true">
+        <Rich html={step.title} />
+      </p>
       <ol>{items}</ol>
     </div>
   );

@@ -7,6 +7,7 @@ import { z } from "zod";
 import { Prisma } from "@/generated/prisma/client";
 import type { StudioJobKind } from "@/generated/prisma/enums";
 import { db } from "../db";
+import { plainOf } from "../rich-text";
 import { heyGenMinutes, usesHeyGenVideo, usesHeyGenVoice } from "./connections";
 import {
   secondsOf,
@@ -84,7 +85,8 @@ export function needsOf(step: DraftStep, presenter: Presenter, place: Place): Ne
     case "animation":
       return [
         need("ANIMATION", {
-          title: step.title.trim(),
+          // Formatting the title doesn't make another video.
+          title: plainOf(step.title).trim(),
           script: step.script.trim(),
           // The wish is only for the designer.
           wish: step.scene ? "" : step.wish.trim(),

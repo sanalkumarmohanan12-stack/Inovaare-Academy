@@ -16,37 +16,51 @@ const sizeOf = (bytes: number) =>
   bytes < MB ? `${Math.max(1, Math.round(bytes / 1024))} KB` : `${(bytes / MB).toFixed(1)} MB`;
 
 /**
- * The attachment area under the Product Walkthrough: a walkthrough that Guideflow downloaded as HTML is dropped on it, or
- * chosen, and becomes a new subsection. While Claude writes the steps, it says how far it is.
+ * Where a Guideflow walkthrough comes in: the HTML file that Guideflow downloads is dropped here, or chosen, or the link
+ * to the walkthrough is pasted. Under the Product Walkthrough it becomes a new subsection, and while Claude writes the
+ * steps, this says how far it is. In a topic (`topicId`), the screens become steps of the topic.
  */
 export function GuideflowImport({
   trainingId,
+  topicId,
+  only,
   claude,
   freeVoice,
   plan,
   save,
   refresh,
   onDismiss,
+  onSent,
 }: {
   trainingId: string;
+  /** The topic whose steps the screens become, instead of a subsection. */
+  topicId?: string;
+  /** Only the file, or only the link. */
+  only?: "html" | "link";
   claude: boolean;
   /** Ava's voice is free, so the recordings and videos are made right away. */
   freeVoice: boolean;
-  plan: Plan | undefined;
-  /** Saves the draft, before the subsection is added to it. False if that didn't work. */
+  plan?: Plan;
+  /** Saves the draft, before the steps are added to it. False if that didn't work. */
   save: () => Promise<boolean>;
   /** Asks the server how far it is. */
   refresh: () => Promise<void>;
-  onDismiss: (planId: string) => void;
+  onDismiss?: (planId: string) => void;
+  /** Claude has it. */
+  onSent?: () => void;
 }) {
   const input = useRef<HTMLInputElement>(null);
   const hint = useId();
   const [attached, setAttached] = useState<Attached | null>(null);
+  const [link, setLink] = useState("");
   const [over, setOver] = useState(false);
-  const [sending, setSending] = useState(false);
+  const [sending, setSending] = useState<"html" | "link" | null>(null);
   const [error, setError] = useState<string | null>(null);
   const working = plan?.state === "working";
-  const closed = working || sending || !claude;
+  const closed = working || sending !== null || !claude;
+  const made = topicId
+    ? "Claude writes a step for each screen, with what the voice says and where to click."
+    : "Claude makes a new subsection from it: an animated overview, the screens as steps, and three questions.";
 
   /** Looks at the file before anything is sent: is it an export with pictures in it? */
   async function attach(file: File | undefined) {
@@ -66,33 +80,80 @@ export function GuideflowImport({
     setAttached({ file, screens });
   }
 
-  async function send() {
-    if (!attached) return;
-    setSending(true);
+  async function send(what: "html" | "link") {
+    if (what === "html" ? !attached : !link.trim()) return;
+    setSending(what);
     setError(null);
     try {
       if (!(await save())) throw new Error("Your changes couldn't be saved. Try again.");
-      const response = await fetch(`/api/admin/trainings/${trainingId}/guideflow`, {
+      const query = topicId ? `?topic=${encodeURIComponent(topicId)}` : "";
+      const response = await fetch(`/api/admin/trainings/${trainingId}/guideflow${query}`, {
         method: "POST",
-        headers: { "content-type": "application/octet-stream" },
-        body: attached.file,
+        ...(what === "html"
+          ? { headers: { "content-type": "application/octet-stream" }, body: attached!.file }
+          : {
+              headers: { "content-type": "application/json" },
+              body: JSON.stringify({ link: link.trim() }),
+            }),
       }).catch(() => null);
       const answer = await response?.json().catch(() => null);
       if (!response?.ok) {
         throw new Error(answer?.error ?? "That didn't work. Check your connection, and try again.");
       }
-      setAttached(null);
+      if (what === "html") setAttached(null);
+      else setLink("");
       await refresh();
+      onSent?.();
     } catch (problem) {
       setError((problem as Error).message);
     } finally {
-      setSending(false);
+      setSending(null);
     }
   }
 
+  const linkForm = (
+    <form
+      className={only === "link" ? "" : "mt-2"}
+      onSubmit={(event) => {
+        event.preventDefault();
+        void send("link");
+      }}
+    >
+      <label className="block px-1 text-[0.8125rem] font-semibold" htmlFor={`${hint}-link`}>
+        {only === "link" ? "The link to the walkthrough" : "Or paste the link to the walkthrough"}
+      </label>
+      <div className="mt-1 flex gap-2">
+        <input
+          id={`${hint}-link`}
+          type="url"
+          inputMode="url"
+          placeholder="https://app.guideflow.com/player/…"
+          maxLength={2000}
+          value={link}
+          disabled={closed}
+          onChange={(event) => setLink(event.target.value)}
+          className="field min-w-0 flex-1 py-1.5 text-sm"
+        />
+        <button
+          type="submit"
+          className="btn-quiet shrink-0 gap-1.5"
+          disabled={closed || !link.trim()}
+        >
+          <Glyph name="link" className="size-4" />
+          {sending === "link" ? "Reading…" : "Use it"}
+        </button>
+      </div>
+      <p className="mt-1 px-1 text-[0.8125rem] text-muted">
+        {sending === "link"
+          ? "Getting the screens from Guideflow…"
+          : `In Guideflow, choose Share and copy the link. ${made}`}
+      </p>
+    </form>
+  );
+
   return (
-    <section aria-label="Attach a Guideflow walkthrough" className="mx-1 mt-2">
-      {attached ? (
+    <section aria-label="Attach a Guideflow walkthrough" className={topicId ? "" : "mx-1 mt-2"}>
+      {only === "link" ? null : attached ? (
         <div className="rounded-xl border border-line bg-brand-soft/40 p-3">
           <div className="flex items-start gap-2.5">
             <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-brand-soft text-[0.6875rem] font-bold text-accent">
@@ -119,8 +180,7 @@ export function GuideflowImport({
             )}
           </div>
           <p className="mt-2 text-[0.8125rem] text-muted">
-            Claude makes a new subsection from it: an animated overview, the screens as steps, and
-            three questions.{" "}
+            {made}{" "}
             {freeVoice
               ? "Ava's voice and the videos follow at no cost."
               : "You make Sanal's recordings afterwards."}
@@ -129,9 +189,13 @@ export function GuideflowImport({
             type="button"
             className="btn mt-3 w-full"
             disabled={closed}
-            onClick={() => void send()}
+            onClick={() => void send("html")}
           >
-            {sending ? "Reading the screens…" : "Make the walkthrough"}
+            {sending === "html"
+              ? "Reading the screens…"
+              : topicId
+                ? "Make the steps"
+                : "Make the walkthrough"}
           </button>
         </div>
       ) : (
@@ -165,6 +229,7 @@ export function GuideflowImport({
           </span>
         </button>
       )}
+      {only !== "html" && linkForm}
       <input
         ref={input}
         type="file"
@@ -200,7 +265,7 @@ export function GuideflowImport({
               <button
                 type="button"
                 className="cursor-pointer font-semibold underline"
-                onClick={() => onDismiss(plan.id)}
+                onClick={() => onDismiss?.(plan.id)}
               >
                 Close
               </button>

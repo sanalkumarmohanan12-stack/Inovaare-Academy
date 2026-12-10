@@ -94,6 +94,7 @@ export const getOutline = cache(async (productSlug: string, userId: string) => {
             select: {
               id: true,
               title: true,
+              part: true,
               lessons: {
                 // Prospects don't take tests, also not a scored topic inside a course.
                 where: audience === "PROSPECT" ? { passMark: null } : {},

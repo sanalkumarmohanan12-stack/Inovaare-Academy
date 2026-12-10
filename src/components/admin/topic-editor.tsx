@@ -14,11 +14,50 @@ import {
   type StepType,
 } from "@/lib/studio/draft";
 import type { TrainingState } from "@/lib/studio/state";
+import { GuideflowImport } from "./guideflow-import";
 import { StepCard, TYPES, type WriteVideo } from "./step-card";
-import { Choice, Field, Glyph, IconButton, moved } from "./ui";
-import { sortScreens, uploadPicture } from "./upload";
+import { Choice, Field, Glyph, IconButton, moved, type GlyphName } from "./ui";
+import { sortScreens, uploadPicture, uploadVideo } from "./upload";
+
+/** The ways to bring a product walkthrough into a topic. */
+const WALKS: {
+  id: "screens" | "videos" | "html" | "link";
+  name: string;
+  text: string;
+  glyph: GlyphName;
+}[] = [
+  {
+    id: "screens",
+    name: "Upload screenshots",
+    text: "Pictures of the screens. You show where to click",
+    glyph: "screen",
+  },
+  {
+    id: "videos",
+    name: "Upload videos",
+    text: "MP4 recordings of the screen, one step each",
+    glyph: "film",
+  },
+  {
+    id: "html",
+    name: "Upload a Guideflow HTML",
+    text: "The file that Guideflow downloads. Claude writes the steps",
+    glyph: "upload",
+  },
+  {
+    id: "link",
+    name: "Paste a Guideflow link",
+    text: "The walkthrough's link. Claude writes the steps",
+    glyph: "link",
+  },
+];
 
 type Props = {
+  trainingId: string;
+  /** Saves the draft. False if that didn't work. */
+  save: () => Promise<boolean>;
+  /** Asks the server what has changed, such as Claude's steps. */
+  refresh: () => Promise<void>;
   draft: Draft;
   topic: DraftTopic;
   state: TrainingState;
@@ -35,15 +74,23 @@ type Props = {
   onMake: (stepIds: string[]) => void;
   onAsk: (about: string) => Promise<string | null>;
   onWrite: WriteVideo;
+  onConnect: (stepId: string, link: string) => Promise<string | null>;
   onDismiss: (planId: string) => void;
 };
 
 /** One topic with its steps. */
 export function TopicEditor(props: Props) {
   const { draft, topic, state, connections, open, onOpen, onChange } = props;
-  const [uploading, setUploading] = useState<{ done: number; of: number } | null>(null);
+  const [uploading, setUploading] = useState<{
+    what: "screenshot" | "video";
+    done: number;
+    of: number;
+  } | null>(null);
   const [error, setError] = useState<string | null>(null);
+  /** The ways to bring in a product walkthrough are shown, or one of them. */
+  const [walk, setWalk] = useState<"choose" | "html" | "link" | null>(null);
   const screens = useRef<HTMLInputElement>(null);
+  const videos = useRef<HTMLInputElement>(null);
 
   const section = draft.sections.find((s) => s.topics.some((t) => t.id === topic.id))!;
   const place = section.topics.findIndex((t) => t.id === topic.id);
@@ -63,7 +110,7 @@ export function TopicEditor(props: Props) {
   }, [open]);
 
   function add(type: StepType) {
-    if (type === "screen") return screens.current?.click();
+    if (type === "screen") return setWalk(walk ? null : "choose");
     const step = newStep(type);
     // A new instructor video has the avatar of the one before it.
     if (step.type === "instructor") {
@@ -79,8 +126,9 @@ export function TopicEditor(props: Props) {
   async function addScreens(files: File[]) {
     if (files.length === 0) return;
     setError(null);
+    setWalk(null);
     const sorted = sortScreens(files).slice(0, 40 - steps.length);
-    setUploading({ done: 0, of: sorted.length });
+    setUploading({ what: "screenshot", done: 0, of: sorted.length });
     for (const [i, { file, words }] of sorted.entries()) {
       try {
         const image = await uploadPicture(file);
@@ -94,7 +142,28 @@ export function TopicEditor(props: Props) {
       } catch (problem) {
         setError(`${file.name}: ${(problem as Error).message}`);
       }
-      setUploading({ done: i + 1, of: sorted.length });
+      setUploading({ what: "screenshot", done: i + 1, of: sorted.length });
+    }
+    setUploading(null);
+  }
+
+  /** Screen recordings, each a step of its own, in the order of their names. */
+  async function addVideos(files: File[]) {
+    if (files.length === 0) return;
+    setError(null);
+    setWalk(null);
+    const sorted = sortScreens(files).slice(0, 40 - steps.length);
+    setUploading({ what: "video", done: 0, of: sorted.length });
+    for (const [i, { file, words }] of sorted.entries()) {
+      try {
+        const video = await uploadVideo(file);
+        const step = newStep("video");
+        setSteps((all) => [...all, { ...step, title: words.slice(0, 80), video } as DraftStep]);
+        if (i === 0) onOpen(step.id);
+      } catch (problem) {
+        setError(`${file.name}: ${(problem as Error).message}`);
+      }
+      setUploading({ what: "video", done: i + 1, of: sorted.length });
     }
     setUploading(null);
   }
@@ -209,6 +278,7 @@ export function TopicEditor(props: Props) {
             onDelete={() => props.onDeleteStep(step.id)}
             onMake={() => props.onMake([step.id])}
             onWrite={props.onWrite}
+            onConnect={(link) => props.onConnect(step.id, link)}
           />
         ))}
       </ol>
@@ -262,6 +332,88 @@ export function TopicEditor(props: Props) {
             );
           })}
         </div>
+        {walk && (
+          <div className="mt-3 rounded-2xl border border-brand bg-surface p-4">
+            <div className="flex items-center gap-2">
+              {walk !== "choose" && (
+                <IconButton name="back" label="Other ways" onClick={() => setWalk("choose")} />
+              )}
+              <h3 className="mr-auto font-bold">
+                {walk === "html"
+                  ? "Upload a Guideflow HTML"
+                  : walk === "link"
+                    ? "Paste a Guideflow link"
+                    : "How do you have the walkthrough?"}
+              </h3>
+              <IconButton name="close" label="Close" onClick={() => setWalk(null)} />
+            </div>
+            {walk === "choose" ? (
+              <div className="mt-3 grid gap-2.5 sm:grid-cols-2">
+                {WALKS.map((way) => {
+                  const off = (way.id === "html" || way.id === "link") && !connections.claude;
+                  return (
+                    <button
+                      key={way.id}
+                      type="button"
+                      disabled={off}
+                      onClick={() =>
+                        way.id === "screens"
+                          ? screens.current?.click()
+                          : way.id === "videos"
+                            ? videos.current?.click()
+                            : setWalk(way.id)
+                      }
+                      className="flex cursor-pointer items-center gap-3 rounded-xl border border-line p-3 text-left leading-snug hover:border-brand hover:bg-brand-soft/40 disabled:cursor-default disabled:opacity-50"
+                    >
+                      <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-brand-soft text-accent">
+                        <Glyph name={way.glyph} className="size-5.5" />
+                      </span>
+                      <span>
+                        <strong className="block">{way.name}</strong>
+                        <span className="text-sm text-muted">
+                          {off ? "Claude isn't connected yet" : way.text}
+                        </span>
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            ) : (
+              <div className="mt-3">
+                <GuideflowImport
+                  key={walk}
+                  trainingId={props.trainingId}
+                  topicId={topic.id}
+                  only={walk}
+                  claude={connections.claude}
+                  freeVoice={draft.presenter === "ava"}
+                  save={props.save}
+                  refresh={props.refresh}
+                  onSent={() => setWalk(null)}
+                />
+                {steps.length > 0 && (
+                  <p className="mt-2 px-1 text-[0.8125rem] text-muted">
+                    The steps come after the {steps.length} that the topic has
+                    {steps.length > 14 ? `, up to ${40 - steps.length} more` : ""}.
+                  </p>
+                )}
+              </div>
+            )}
+          </div>
+        )}
+        <input
+          ref={videos}
+          type="file"
+          multiple
+          tabIndex={-1}
+          aria-label="Screen recordings"
+          accept="video/mp4"
+          className="sr-only"
+          onChange={(event) => {
+            void addVideos([...(event.target.files ?? [])]);
+            event.target.value = "";
+          }}
+        />
         <input
           ref={screens}
           type="file"
@@ -277,7 +429,7 @@ export function TopicEditor(props: Props) {
         />
         <p role="status" className="mt-2 text-sm text-muted">
           {uploading
-            ? `Uploading screenshot ${Math.min(uploading.done + 1, uploading.of)} of ${uploading.of}…`
+            ? `Uploading ${uploading.what} ${Math.min(uploading.done + 1, uploading.of)} of ${uploading.of}…`
             : "Tip: choose many screenshots at once. Names like “1. Click New Intake.png” give the order and the first words. Use test data only."}
         </p>
         {error && (

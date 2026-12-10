@@ -13,6 +13,23 @@ type Lesson = Course["modules"][number]["lessons"][number];
 
 const lessonsOf = (course: Course) => course.modules.flatMap((m) => m.lessons);
 
+type Module = Course["modules"][number];
+type Part =
+  | { id: string; title: string; lessons: Lesson[]; subsections?: undefined }
+  | { id: string; title: string; subsections: Module[] };
+
+/** The sections of the introduction: a module, or the modules that follow each other with the same section. */
+function partsOf(modules: Module[]) {
+  const parts: Part[] = [];
+  for (const m of modules) {
+    const last = parts.at(-1);
+    if (m.part === null) parts.push({ id: m.id, title: m.title, lessons: m.lessons });
+    else if (last?.subsections && last.title === m.part) last.subsections.push(m);
+    else parts.push({ id: `part-${m.id}`, title: m.part, subsections: [m] });
+  }
+  return parts;
+}
+
 /** Everything there is to learn about a product, as a tree. The subsection with the current topic is open. */
 export function Topics({
   outline,
@@ -88,21 +105,20 @@ export function Topics({
   );
 
   /** A subsection opens and closes. */
-  const subsection = (course: Course) => {
-    const topics = lessonsOf(course);
-    const open = opened[course.id] ?? topics.some((l) => l.id === current);
+  const subsection = ({ id, title, topics }: { id: string; title: string; topics: Lesson[] }) => {
+    const open = opened[id] ?? topics.some((l) => l.id === current);
     return (
-      <li key={course.id}>
+      <li key={id}>
         <h3>
           <button
             type="button"
             aria-expanded={open}
-            onClick={() => setOpened({ ...opened, [course.id]: !open })}
+            onClick={() => setOpened({ ...opened, [id]: !open })}
             className={`${styles.subsection} flex w-full cursor-pointer items-start gap-2 rounded-lg px-2 py-2 text-left leading-snug font-semibold`}
           >
             <Arrow open={open} />
-            <TopicIcon title={course.title} />
-            <span className="min-w-0 flex-1">{course.title}</span>
+            <TopicIcon title={title} />
+            <span className="min-w-0 flex-1">{title}</span>
             {count(topics)}
           </button>
         </h3>
@@ -148,9 +164,20 @@ export function Topics({
         className={`min-h-0 flex-1 overflow-y-auto [scrollbar-color:var(--color-line)_transparent] px-2 pt-3 pb-6 max-lg:max-h-[60dvh] lg:block ${shown ? "" : "hidden"}`}
       >
         <ol className="space-y-4 text-sm">
-          {introduction
-            .flatMap((c) => c.modules)
-            .map(({ id, title, lessons }) => section({ id, title, topics: lessons }))}
+          {partsOf(introduction.flatMap((c) => c.modules)).map((part) =>
+            part.subsections
+              ? section(
+                  {
+                    id: part.id,
+                    title: part.title,
+                    topics: part.subsections.flatMap((m) => m.lessons),
+                  },
+                  part.subsections.map(({ id, title, lessons }) =>
+                    subsection({ id, title, topics: lessons }),
+                  ),
+                )
+              : section({ id: part.id, title: part.title, topics: part.lessons }),
+          )}
           {walkthrough.length > 0 &&
             section(
               {
@@ -158,7 +185,9 @@ export function Topics({
                 title: "Product Walkthrough",
                 topics: walkthrough.flatMap(lessonsOf),
               },
-              walkthrough.map(subsection),
+              walkthrough.map((c) =>
+                subsection({ id: c.id, title: c.title, topics: lessonsOf(c) }),
+              ),
             )}
           {assessment
             .flatMap((c) => c.modules)

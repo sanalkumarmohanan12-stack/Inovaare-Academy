@@ -14,6 +14,8 @@ import { Question, type Outcome } from "./question";
 import { Stage } from "./stage";
 import { useMusic } from "./use-music";
 import { useNarration } from "./use-narration";
+import { plainOf } from "@/lib/rich-text";
+import { Rich } from "../rich";
 
 const SPEEDS = [0.75, 1, 1.25, 1.5, 2];
 /** Look at the whole screen for a moment before moving in on the target. */
@@ -364,7 +366,11 @@ export function LessonPlayer(props: Props) {
           {!started && !step.quiz && watching && !onAir && (
             <button type="button" className={styles.start} onClick={play} aria-label="Play lesson">
               {/* A scene starts empty. */}
-              {step.layout === "SCENE" && !step.poster && <strong>{step.title}</strong>}
+              {step.layout === "SCENE" && !step.poster && (
+                <strong>
+                  <Rich html={step.title} />
+                </strong>
+              )}
               {/* The thumbnail chosen on the admin page, when the video fills the frame. */}
               {step.poster && (step.layout === "SCENE" || step.bullets.length === 0) && (
                 // A media file, which needs the learner's cookies: Next's image optimizer doesn't send them.
@@ -496,7 +502,7 @@ export function LessonPlayer(props: Props) {
               key={s.id}
               type="button"
               tabIndex={-1}
-              title={s.title}
+              title={plainOf(s.title)}
               onClick={() => open(i)}
               className="group min-w-0 flex-1 cursor-pointer py-1.5"
             >
@@ -609,7 +615,7 @@ export function LessonPlayer(props: Props) {
 
         <section aria-labelledby="step-title" className="mt-3 min-h-28">
           <h2 id="step-title" className="text-xl font-bold">
-            {step.title}
+            <Rich html={step.title} />
           </h2>
           {/* A question is on the stage, with its explanation. */}
           {!step.quiz && <p className="mt-1 max-w-4xl text-lg leading-relaxed">{caption}</p>}
@@ -617,7 +623,7 @@ export function LessonPlayer(props: Props) {
             <ul className="mt-2 flex flex-wrap gap-2">
               {step.bullets.map((point) => (
                 <li key={point} className="rounded-lg bg-brand-soft px-3 py-1 text-brand-strong">
-                  {point}
+                  <Rich html={point} />
                 </li>
               ))}
             </ul>
@@ -696,7 +702,7 @@ export function LessonPlayer(props: Props) {
                   className="flex min-h-10 w-full cursor-pointer items-center gap-3 rounded-lg px-2 py-1 text-left leading-snug hover:bg-brand-soft aria-[current=step]:bg-brand-soft aria-[current=step]:font-semibold"
                 >
                   <span className="w-5 shrink-0 text-right text-muted tabular-nums">{i + 1}</span>
-                  <span className="min-w-0">{s.title}</span>
+                  <Rich className="min-w-0" html={s.title} />
                   {s.quiz && (
                     <span className="shrink-0 text-muted" title="A question">
                       {icons.question}

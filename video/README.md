@@ -46,6 +46,22 @@ fill several parts of a course. `cartoon/scene.ts` has the kinds of scenes, and 
 A change in `cartoon/`, `src/kit.tsx`, `src/scene.ts` or `src/scenes.tsx` renders all cartoons again (about 20 minutes for
 HIPAA). Old files stay in the course's `media` folder until you delete them.
 
+## The Elevate look
+
+A plan with `export const style = "elevate"` is drawn by `elevate/`: wide motion graphics of 2496 × 960 (2.6 : 1, the shape
+of the lesson player's stage), so the video fills the frame on the page. Every edge ends in the stage colour, so in full
+screen, where the stage is higher than the video, the room above and below doesn't show as bars. `elevate/scene.ts` has
+the kinds of scenes (orbit, journey, chain, stack, stairs, split, venn, bars, grid100, sample, formula, heat, trend, table,
+tree, timeline, decision, cards, profile, quad, lanes, stage, compare); cues work as above. Its plan for "Understand
+Delegation Oversight" is in `Product/Delegation Oversight/Elevate/understand-delegation-oversight`.
+
+Its pictures are 3D: Microsoft's Fluent Emoji (MIT licence, `pictures/LICENSE.md`). Give a card, hub or tile a `pic`
+instead of an `icon`. `stage` places pictures anywhere, each coming in on its cue, with lines between them (`carry`
+sends a coin or a paper along one), dashed areas such as "In network", badges such as a tick or a cross, and pictures
+that grey out (`out`) or leave (`gone`). `compare` fills a table of products a column at a time, with 3D ticks and
+crosses. People are never the yellow emoji colour. To add a picture, add a line to `pictures/fetch.ts` and run
+`npx tsx pictures/fetch.ts`; it downloads what's missing and writes `elevate/pictures.ts`.
+
 ## The voice
 
 The free voice is Microsoft's Ava, through `edge-tts`. This sends the words to Microsoft. The recordings are in

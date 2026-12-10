@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { targetSchema } from "../course-package";
+import { fitsRich } from "../rich-text";
 import { missingIn, simpleSceneSchema, type Point } from "./scene";
 
 // A training as its author works on it. Unlike a published one, it can be unfinished: steps can be empty, and what is
@@ -8,10 +9,12 @@ import { missingIn, simpleSceneSchema, type Point } from "./scene";
 const id = z.string().regex(/^[a-z][a-z0-9]{5,20}$/);
 const stored = (type: string) => z.string().regex(new RegExp(`^[0-9a-f]{32}\\.${type}$`));
 const text = (max: number) => z.string().max(max);
+/** Text that may be formatted (see rich-text.ts). Its words count, not the formatting. */
+const rich = (max: number) => z.string().refine(fitsRich(max), `Use at most ${max} characters`);
 
 export const SCRIPT_MAX = 1000;
 
-const common = { id, title: text(80), script: text(SCRIPT_MAX) };
+const common = { id, title: rich(80), script: text(SCRIPT_MAX) };
 
 /** One thing to remember, shown apart from the rest. Copied trainings have them; the editor keeps them. */
 const note = text(400).optional();
@@ -92,7 +95,7 @@ export const draftStepSchema = z.discriminatedUnion("type", [
     ...common,
     type: z.literal("instructor"),
     /** Words beside the instructor. */
-    bullets: z.array(text(160)).max(8),
+    bullets: z.array(rich(160)).max(8),
     avatar: avatarSchema.optional(),
     note,
     take,
@@ -108,7 +111,7 @@ export const draftStepSchema = z.discriminatedUnion("type", [
     /** The learner has to click the target in "Try it". */
     click: z.boolean(),
     /** Words beside the screenshot. Copied trainings have them; the editor keeps them. */
-    bullets: z.array(text(160)).max(8).optional(),
+    bullets: z.array(rich(160)).max(8).optional(),
     note,
   }),
   z.object({
@@ -133,7 +136,11 @@ const topicSchema = z.object({
   passMark: z.number().int().min(1).max(100).nullable(),
   /** The job role the topic is about, such as "Network Manager", in copied trainings. */
   role: text(80).optional(),
-  /** In a walkthrough subsection: the group of topics it belongs to, such as "Start here". */
+  /**
+   * The subsection the topic belongs to. In a section of the introduction, topics that follow each other with the same
+   * subsection make it up, and learners see it under the section. In a walkthrough subsection, it is the group of
+   * topics, such as "Start here".
+   */
   module: text(80).optional(),
   steps: z.array(draftStepSchema).max(40),
 });
@@ -299,11 +306,7 @@ export function coursesOf(draft: Draft, name: string) {
             kind: "INTRODUCTION" as Kind,
             title: draft.title?.trim() || name,
             summary: draft.summary.trim() || name,
-            modules: introduction.map((s) => ({
-              id: s.id,
-              title: s.title.trim(),
-              topics: [...s.topics, ...practiceOf(s)] as LessonTopic[],
-            })),
+            modules: introduction.flatMap(subsectionsOf),
           },
         ]
       : []),
@@ -314,7 +317,7 @@ export function coursesOf(draft: Draft, name: string) {
         kind: "WALKTHROUGH" as Kind,
         title: s.title.trim(),
         summary: s.summary?.trim() || s.title.trim(),
-        modules: groupsOf(s),
+        modules: groupsOf(s).map((g) => ({ ...g, part: null as string | null })),
       })),
     ...(assessment
       ? [
@@ -327,6 +330,7 @@ export function coursesOf(draft: Draft, name: string) {
               {
                 id: ASSESSMENT_ID,
                 title: ASSESSMENT,
+                part: null as string | null,
                 topics: [
                   {
                     ...newTopic(ASSESSMENT),
@@ -349,7 +353,29 @@ type Kind = "INTRODUCTION" | "WALKTHROUGH" | "ASSESSMENT";
 export const lessonTopicsOf = (draft: Draft, name: string) =>
   coursesOf(draft, name).flatMap((c) => c.modules.flatMap((m) => m.topics));
 
-/** The topics of a walkthrough subsection in their groups, in a row. Topics without a group are in one. */
+/** A section of the introduction has subsections when one of its topics names one. */
+export const hasSubsections = (section: DraftSection) =>
+  !section.walkthrough && section.topics.some((t) => t.module?.trim());
+
+/**
+ * The modules that learners get from a section of the introduction: the section itself, or each of its subsections,
+ * which know their section as `part`.
+ */
+function subsectionsOf(section: DraftSection) {
+  if (!hasSubsections(section)) {
+    return [
+      {
+        id: section.id,
+        title: section.title.trim(),
+        part: null as string | null,
+        topics: [...section.topics, ...practiceOf(section)] as LessonTopic[],
+      },
+    ];
+  }
+  return groupsOf(section).map((g) => ({ ...g, part: section.title.trim() as string | null }));
+}
+
+/** The topics of a walkthrough subsection, or of a section with subsections, in their groups, in a row. Topics without a group are in one. */
 export function groupsOf(section: DraftSection) {
   const groups: { id: string; title: string; topics: LessonTopic[] }[] = [];
   for (const topic of section.topics) {

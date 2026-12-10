@@ -5,6 +5,7 @@ import type { z } from "zod";
 import { stepSchema } from "../course-package";
 import { db } from "../db";
 import { readMedia } from "../media";
+import { plainOf } from "../rich-text";
 import { unfinished } from "./draft";
 import { statesOf } from "./jobs";
 import { getTraining, toSection } from "./training";
@@ -111,7 +112,7 @@ async function write(trainingId: string) {
       for (const [i, step] of topic.steps.entries()) {
         if (unfinished(step) || states[step.id]?.state !== "ready") continue;
         const made = toSection(step, states[step.id], i + 1);
-        const as = `${String(number).padStart(2, "0")}-${String(i + 1).padStart(2, "0")}-${slugOf(step.title)}`;
+        const as = `${String(number).padStart(2, "0")}-${String(i + 1).padStart(2, "0")}-${slugOf(plainOf(step.title))}`;
         const { quiz, image, audio, video, poster, target, audioMs, note } = made;
         const packaged: PackageStep = {
           kind: made.kind,

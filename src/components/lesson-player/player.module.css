@@ -1,11 +1,39 @@
 .player {
   container-type: inline-size;
 }
-/* The stage keeps its shape, as large as the screen allows with the buttons below it. */
+/*
+ * Full screen: the stage takes the shape of the screen, with the buttons below it. The words about the step are below
+ * them, a scroll away. The colours are those for a dark background, as in .night.
+ */
 .player:fullscreen {
+  --controls: 5.5rem;
+  --color-canvas: #000;
+  --color-surface: #15307d;
+  --color-ink: #fff;
+  --color-muted: #c3cdee;
+  --color-line: rgb(255 255 255 / 0.16);
+  --color-field: rgb(255 255 255 / 0.32);
+  --color-brand-strong: #fff;
+  --color-brand-soft: rgb(255 255 255 / 0.1);
+  --color-accent: #8fe9ff;
+  --color-focus: #4cd7f6;
   overflow-y: auto;
-  padding: 1rem max(1rem, (100vw - (100dvh - 7.5rem) * 16 / 9) / 2);
-  background: var(--color-canvas);
+  padding-bottom: 1rem;
+  color: var(--color-ink);
+  color-scheme: dark;
+  background: #000;
+}
+.player:fullscreen .stage {
+  height: calc(100dvh - var(--controls));
+  aspect-ratio: auto;
+  border-radius: 0;
+}
+.player:fullscreen .stage[data-card="QUIZ"] {
+  height: auto;
+  min-height: calc(100dvh - var(--controls));
+}
+.player:fullscreen > :not(.stage) {
+  margin-inline: 1rem;
 }
 
 .stage,
@@ -14,13 +42,17 @@
     radial-gradient(60% 80% at 85% 0%, rgb(76 215 246 / 0.16), transparent),
     linear-gradient(160deg, var(--color-stage), var(--color-night));
 }
-/* Always the shape of the videos (16:9), so that they fill it. How large it gets is in frame.ts. */
+/*
+ * Wider than the videos (16:9), so that the instructor's video can be as high as the stage with the whole room in it
+ * and still leave room for the words. Other videos and pictures are shown whole, with the stage at their sides. How
+ * large it gets is in frame.ts.
+ */
 .stage {
   position: relative;
   isolation: isolate;
   overflow: hidden;
   width: 100%;
-  aspect-ratio: 16 / 9;
+  aspect-ratio: 2.6;
   border-radius: 0.75rem;
   color: white;
   container-type: size;
@@ -30,12 +62,25 @@
 /* A question is at least as high as a video, and higher if it needs more space. */
 .stage[data-card="QUIZ"] {
   overflow: clip;
-  min-height: 56.25cqw;
+  min-height: calc(100cqw / 2.6);
   aspect-ratio: auto;
   container-type: inline-size;
 }
 
 /* A step with words only. Sizes follow the stage, not the window. */
+/*
+ * Steps with words or a drawing keep the shape of the videos (16:9) in the middle of the wider stage, so that they
+ * look as they were made. Sizes inside follow this box.
+ */
+.box {
+  position: absolute;
+  inset: 0;
+  max-width: 100%;
+  height: 100%;
+  margin: auto;
+  aspect-ratio: 16 / 9;
+  container-type: size;
+}
 .card {
   position: absolute;
   inset: 0;
@@ -50,8 +95,10 @@
   justify-self: end;
 }
 /*
- * The instructor on video is in the left half, with the whole logo on the wall behind them, and the room fades into
- * the stage. The video isn't as high as the stage: it's at the bottom, and the wall goes on above it, see .wall.
+ * The instructor on video is as high as the stage, at its left, with the window side of the room cut off so that the
+ * whole logo on the wall shows. Between the logo and the end of the video the room fades into the stage, where the
+ * words are: first a little into shadow (.shade), then into the stage's blue (.fade). Straight into the blue, the grey
+ * wall turns a milky grey-blue.
  */
 .video {
   position: absolute;
@@ -60,67 +107,62 @@
   object-position: 50% 0;
 }
 .video[data-shown],
-.wall,
+.shade,
 .fade,
 .card[data-video] {
-  --video: min(69cqw, 100cqh * 16 / 9);
-  --left: calc(var(--video) * -0.125);
-}
-.video[data-shown],
-.wall {
-  z-index: -1;
-  left: var(--left);
-  width: var(--video);
+  --film: calc(100cqh * 16 / 9);
+  --left: calc(var(--film) * -0.14);
+  --video: var(--film);
+  /* Where the room has faded into the stage: the end of the video, or sooner on a stage that isn't as wide (full
+     screen), so that the words have as much room as on the page. */
+  --edge: min(calc(var(--left) + var(--film)), 59cqw);
 }
 .video[data-shown] {
-  mask-image: linear-gradient(transparent 0.3%, black 2.2%);
-  top: auto;
-  bottom: 0;
+  z-index: -1;
+  top: 0;
+  bottom: auto;
+  left: var(--left);
   display: block;
+  width: var(--film);
+  max-width: none;
   height: auto;
   aspect-ratio: 16 / 9;
 }
-.wall {
-  /* The blur takes the grain out. It needs some space around it, and the end is behind the video. */
-  --height: calc(100cqh - var(--video) * 9 / 16 * 0.97 + 2rem);
-  position: absolute;
-  z-index: -2;
-  top: -2rem;
-  overflow: hidden;
-  height: calc(var(--height) + 2rem);
-  background: #cfcabd;
-  filter: blur(0.75rem);
-}
-/* Its first row is dark and the hair starts at 3%, so this is the strip from 1.2% to 2.4%. */
-.wall video {
-  position: absolute;
-  top: calc(var(--height) * -1 - 2rem);
-  left: 0;
-  width: 100%;
-  max-width: none;
-  height: calc((var(--height) + 2rem) / 0.012);
-  object-fit: fill;
-}
-/* The stage again, over the right edge of the video and the wall. */
+.shade,
 .fade {
   position: absolute;
   z-index: -1;
   inset: 0;
+}
+.shade {
+  background: linear-gradient(
+    to right,
+    transparent calc(var(--edge) - var(--film) * 0.2),
+    rgb(4 10 28 / 0.15) calc(var(--edge) - var(--film) * 0.1),
+    rgb(4 10 28 / 0.35) calc(var(--edge) - var(--film) * 0.04),
+    rgb(4 10 28 / 0.6) var(--edge)
+  );
+}
+.fade {
   mask-image: linear-gradient(
     to right,
-    transparent calc(var(--left) + var(--video) * 0.85),
-    rgb(0 0 0 / 0.7) calc(var(--left) + var(--video) * 0.92),
-    black calc(var(--left) + var(--video) * 0.98)
+    transparent calc(var(--edge) - var(--film) * 0.07),
+    rgb(0 0 0 / 0.25) calc(var(--edge) - var(--film) * 0.04),
+    rgb(0 0 0 / 0.6) calc(var(--edge) - var(--film) * 0.015),
+    rgb(0 0 0 / 0.9) calc(var(--edge) - var(--film) * 0.003),
+    black var(--edge)
   );
 }
 .video[data-shown="CHAIN"],
 .video[data-shown="CYCLE"],
 .video[data-shown="GRID"] {
+  /* In the corner of the 16:9 box the drawing is in, see .box. */
+  --box: min(100cqw, 100cqh * 16 / 9);
   z-index: auto;
-  top: 4cqh;
+  top: calc((100cqh - var(--box) * 9 / 16) / 2 + var(--box) * 9 / 16 * 0.04);
   bottom: auto;
-  left: 4cqw;
-  width: clamp(2.5rem, 6.5cqw, 5.5rem);
+  left: calc((100cqw - var(--box)) / 2 + var(--box) * 0.04);
+  width: clamp(2.5rem, var(--box) * 0.065, 5.5rem);
   aspect-ratio: 1;
   border-radius: 50%;
   mask-image: none;
@@ -155,7 +197,7 @@
 }
 /* Words beside the video fill the other half: --room is how wide that is. */
 .card[data-video] {
-  --start: calc(var(--left) + var(--video) * 0.955);
+  --start: calc(var(--edge) + 3cqw);
   --room: calc(100cqw - var(--start) - 3cqw);
   display: flex;
   padding: 3cqh 3cqw 3cqh var(--start);
@@ -170,7 +212,7 @@
   font-size: max(0.8rem, min(var(--room) * 0.058, 6.5cqh));
 }
 .card[data-video="side"] .cardTitle {
-  font-size: max(1.1rem, min(var(--room) * 0.092, 10.5cqh));
+  font-size: max(1.1rem, min(var(--room) * 0.12, 10.5cqh));
 }
 .portrait {
   display: grid;
@@ -244,13 +286,13 @@
 }
 .card[data-video="side"] .points {
   gap: 2.4cqh;
-  font-size: max(0.8rem, min(var(--room) * 0.0485, 37cqh / var(--count)));
+  font-size: max(0.8rem, min(var(--room) * 0.065, 37cqh / var(--count)));
   line-height: 1.2;
 }
 /* Up to five points have their descriptions on a line of their own. */
 @media (min-width: 40.01rem) {
   .card[data-video="side"] .points[data-few] {
-    font-size: max(0.8rem, min(var(--room) * 0.06, 7.2cqh, 26.5cqh / var(--count)));
+    font-size: max(0.8rem, min(var(--room) * 0.078, 7.2cqh, 26.5cqh / var(--count)));
   }
   .points[data-few] strong,
   .points[data-few] .description {
@@ -467,10 +509,11 @@
     top: 0;
     bottom: auto;
     left: 0;
+    width: var(--video);
     mask-image: linear-gradient(black 80%, transparent);
   }
-  .wall:not([data-full]),
-  .wall:not([data-full]) + .fade {
+  .shade:not([data-full]),
+  .fade:not([data-full]) {
     display: none;
   }
   .card[data-video="side"] {
@@ -658,7 +701,7 @@
   place-items: end center;
   padding-bottom: 9cqh;
 }
-.start span {
+.start > span {
   display: grid;
   width: clamp(3.25rem, 16cqh, 5.5rem);
   aspect-ratio: 1;
@@ -790,7 +833,7 @@
   line-height: 1.1;
   text-wrap: balance;
 }
-.start:hover span {
+.start:hover > span {
   scale: 1.08;
 }
 

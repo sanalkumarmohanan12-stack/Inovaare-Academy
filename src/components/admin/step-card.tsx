@@ -18,6 +18,9 @@ import { sceneFromScript } from "@/lib/studio/scene";
 import { AvatarChoice } from "./avatar-picker";
 import { QuestionEditor } from "./question-editor";
 import { SceneEditor } from "./scene-editor";
+import { plainOf } from "@/lib/rich-text";
+import { Rich } from "../rich";
+import { RichField } from "./rich-field";
 import { ScreenEditor } from "./screen-editor";
 import { ThumbnailPicker } from "./thumbnail-picker";
 import { Field, Glyph, IconButton, type GlyphName } from "./ui";
@@ -93,6 +96,8 @@ type Props = {
   onDelete: () => void;
   onMake: () => void;
   onWrite: WriteVideo;
+  /** Uses a video already made in HeyGen. Says what went wrong, or null. */
+  onConnect: (link: string) => Promise<string | null>;
 };
 
 /** One step of a topic. A click opens it for editing. */
@@ -119,7 +124,11 @@ export function StepCard(props: Props) {
               {number}. {type.name}
             </span>
             <span className="block truncate text-lg font-bold">
-              {step.title || <span className="text-muted">No title yet</span>}
+              {plainOf(step.title).trim() ? (
+                <Rich html={step.title} />
+              ) : (
+                <span className="text-muted">No title yet</span>
+              )}
             </span>
           </button>
         </h3>
@@ -255,11 +264,12 @@ function StepFields(props: Props) {
   const { host } = PRESENTERS[presenter];
   return (
     <div className="space-y-5 border-t border-line p-4 sm:p-5">
-      <Field
+      <RichField
         label="Title"
+        hint="Shift+Enter starts a new line."
         max={80}
-        value={step.title}
-        onChange={(title) => onChange({ ...step, title })}
+        value={[step.title]}
+        onChange={([title = ""]) => onChange({ ...step, title })}
       />
       {step.type === "screen" && (
         <ScreenEditor step={step} onChange={onChange} onUpload={onUpload} />
@@ -284,21 +294,13 @@ function StepFields(props: Props) {
           .join(" ")}
       />
       {step.type === "instructor" && (
-        <Field
+        <RichField
           label={`Words next to ${step.avatar?.voice ? step.avatar.name : "Sanal"} (optional)`}
-          hint="One point on each line, six at most."
-          lines={3}
-          max={900}
-          value={step.bullets.join("\n")}
-          onChange={(text) =>
-            onChange({
-              ...step,
-              bullets: text
-                .split("\n")
-                .slice(0, 6)
-                .map((line) => line.slice(0, 160)),
-            })
-          }
+          hint="Enter starts a new point, six at most. Shift+Enter starts a new line in the same point."
+          max={160}
+          points={6}
+          value={step.bullets}
+          onChange={(bullets) => onChange({ ...step, bullets })}
         />
       )}
       {step.type === "question" && <QuestionEditor step={step} onChange={onChange} />}
@@ -368,6 +370,10 @@ function StepFields(props: Props) {
         />
       )}
 
+      {step.type === "instructor" && state?.state !== "ready" && (
+        <ConnectHeyGen onConnect={props.onConnect} />
+      )}
+
       <div className="-mb-1 flex justify-end sm:hidden">
         <IconButton name="up" label="Move up" disabled={first} onClick={() => onMove(-1)} />
         <IconButton name="down" label="Move down" disabled={last} onClick={() => onMove(1)} />
@@ -387,6 +393,50 @@ type ResultProps = {
   onThumbnail: React.ComponentProps<typeof ThumbnailPicker>["onChange"];
 };
 
+/** Takes a video HeyGen finished after Elevate stopped waiting for it. */
+function ConnectHeyGen({ onConnect }: { onConnect: Props["onConnect"] }) {
+  const [link, setLink] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState<string | null>(null);
+  return (
+    <details className="max-w-2xl text-sm">
+      <summary className="cursor-pointer font-semibold text-accent">
+        Already made in HeyGen? Use that video
+      </summary>
+      <form
+        className="mt-2 flex flex-wrap items-center gap-2"
+        onSubmit={async (event) => {
+          event.preventDefault();
+          setBusy(true);
+          setProblem(null);
+          const wrong = await onConnect(link.trim());
+          setBusy(false);
+          setProblem(wrong);
+          if (!wrong) setLink("");
+        }}
+      >
+        <input
+          className="field min-w-0 flex-1 py-1.5 text-sm"
+          maxLength={500}
+          aria-label="HeyGen video link or ID"
+          placeholder="https://app.heygen.com/videos/…"
+          value={link}
+          onChange={(event) => setLink(event.target.value)}
+        />
+        <button type="submit" className="btn" disabled={busy || !link.trim()}>
+          {busy ? "Getting it…" : "Use this video"}
+        </button>
+      </form>
+      <p role="status" className={problem ? "mt-1 text-danger" : "mt-1 text-muted"}>
+        {problem ??
+          (busy
+            ? "Downloading the video from HeyGen. This is free."
+            : "Paste the link from HeyGen's video page. It must have these words.")}
+      </p>
+    </details>
+  );
+}
+
 /** The video or recording, or the button that makes it. */
 function Result({ step, state, paid, onMake, onAgain, onThumbnail }: ResultProps) {
   const missing = unfinished(step);
@@ -402,7 +452,7 @@ function Result({ step, state, paid, onMake, onAgain, onThumbnail }: ResultProps
             key={state.file}
             controls
             preload="metadata"
-            aria-label={`Video: ${step.title}`}
+            aria-label={`Video: ${plainOf(step.title)}`}
             src={`/api/media/${state.file}`}
             className="aspect-video w-full max-w-2xl rounded-xl bg-night"
           />
@@ -412,7 +462,7 @@ function Result({ step, state, paid, onMake, onAgain, onThumbnail }: ResultProps
             key={state.file}
             controls
             preload="none"
-            aria-label={`Voice: ${step.title}`}
+            aria-label={`Voice: ${plainOf(step.title)}`}
             src={`/api/media/${state.file}`}
             className="w-full max-w-lg"
           />
@@ -421,7 +471,7 @@ function Result({ step, state, paid, onMake, onAgain, onThumbnail }: ResultProps
           <div className="max-w-2xl">
             <ThumbnailPicker
               video={state.file}
-              title={step.title}
+              title={plainOf(step.title)}
               thumbnail={thumbnailOf(step, state.file)}
               onChange={onThumbnail}
             />
@@ -517,7 +567,7 @@ function VideoEditor({
           key={step.video.name}
           controls
           preload="metadata"
-          aria-label={`Video: ${step.title}`}
+          aria-label={`Video: ${plainOf(step.title)}`}
           src={`/api/media/${step.video.name}`}
           onLoadedMetadata={({ currentTarget: { videoWidth, videoHeight } }) => {
             const off = Math.abs(videoWidth / videoHeight / (16 / 9) - 1) > 0.02;
@@ -530,7 +580,7 @@ function VideoEditor({
         <div className="mb-3 max-w-2xl">
           <ThumbnailPicker
             video={step.video.name}
-            title={step.title}
+            title={plainOf(step.title)}
             thumbnail={thumbnailOf(step, step.video.name)}
             onChange={(thumbnail) => onUpload({ thumbnail })}
           />

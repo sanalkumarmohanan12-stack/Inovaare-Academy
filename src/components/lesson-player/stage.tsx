@@ -5,6 +5,8 @@ import { Diagram, mentions, nameOf } from "./diagram";
 import { fitScreenshot, zoomTo, type Step } from "./geometry";
 import { Portrait, type Instructor } from "./portrait";
 import styles from "./player.module.css";
+import { plainOf } from "@/lib/rich-text";
+import { Rich } from "../rich";
 
 /** Clicks this close to the target count, so that small buttons work with a finger. */
 const NEAR = 12;
@@ -49,11 +51,6 @@ export function Stage(props: Props) {
     observer.observe(ref.current!);
     return () => observer.disconnect();
   }, []);
-
-  // The stage is higher than the video. The top of the wall is stretched to fill the rest. It's a video too, because
-  // browsers don't give a picture of a video quite the same colours. One is enough for the lesson.
-  const [wall, setWall] = useState<string | null>(null);
-  if (beside && !wall) setWall(step.video);
 
   // From video to video, the last picture stays until the next video is there, and then it fades.
   const keep = (event: React.SyntheticEvent<HTMLVideoElement>) => {
@@ -128,15 +125,19 @@ export function Stage(props: Props) {
         />
       )}
       {beside && (
-        <div
-          aria-hidden="true"
-          className={styles.wall}
-          data-full={step.bullets.length === 0 ? "" : undefined}
-        >
-          {wall && <video src={wall} preload="auto" muted playsInline tabIndex={-1} />}
-        </div>
+        <>
+          <div
+            aria-hidden="true"
+            className={styles.shade}
+            data-full={step.bullets.length === 0 ? "" : undefined}
+          />
+          <div
+            aria-hidden="true"
+            className={styles.fade}
+            data-full={step.bullets.length === 0 ? "" : undefined}
+          />
+        </>
       )}
-      {beside && <div className={styles.fade} />}
       {next && <video key={next} src={next} preload="auto" muted hidden />}
       {children}
     </div>
@@ -146,19 +147,23 @@ export function Stage(props: Props) {
 function Card({ step, instructor, role, speaking, heard }: Props) {
   if (step.layout !== "POINTS") {
     return (
-      <div className={styles.diagram} data-layout={step.layout}>
-        <div className={styles.heading}>
-          <div>
-            <Portrait instructor={instructor} speaking={speaking} />
+      <div className={styles.box}>
+        <div className={styles.diagram} data-layout={step.layout}>
+          <div className={styles.heading}>
+            <div>
+              <Portrait instructor={instructor} speaking={speaking} />
+            </div>
+            <h2>
+              <Rich html={step.title} />
+            </h2>
           </div>
-          <h2>{step.title}</h2>
+          <Diagram step={step} heard={heard} />
         </div>
-        <Diagram step={step} heard={heard} />
       </div>
     );
   }
   const times = mentions(step);
-  return (
+  const card = (
     <div
       className={styles.card}
       data-video={step.video ? (step.bullets.length > 0 ? "side" : "full") : undefined}
@@ -173,7 +178,9 @@ function Card({ step, instructor, role, speaking, heard }: Props) {
       </div>
       <div className={styles.words}>
         {role && <p className={styles.role}>{role}</p>}
-        <h2 className={styles.cardTitle}>{step.title}</h2>
+        <h2 className={styles.cardTitle}>
+          <Rich html={step.title} />
+        </h2>
         {step.note && <p className={styles.cardNote}>{step.note}</p>}
         {step.bullets.length > 0 && (
           <ul
@@ -194,16 +201,20 @@ function Card({ step, instructor, role, speaking, heard }: Props) {
       </div>
     </div>
   );
+  // Words beside the instructor's video use the whole stage; everything else has the shape of the videos.
+  return step.video ? card : <div className={styles.box}>{card}</div>;
 }
 
 function Point({ text }: { text: string }) {
   const { name, description } = nameOf(text);
-  if (!description) return text;
+  if (!description) return <Rich html={text} />;
   return (
     <>
-      <strong>{name}</strong>
+      <strong>
+        <Rich html={name} />
+      </strong>
       <span className={styles.dash}> – </span>
-      <span className={styles.description}>{description}</span>
+      <Rich className={styles.description} html={description} />
     </>
   );
 }
@@ -261,7 +272,12 @@ function Screenshot({
       >
         {/* The media route needs the learner's cookies, which Next's image optimizer doesn't send. */}
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img key={shot.src} src={shot.src} alt={`Screenshot: ${step.title}`} draggable={false} />
+        <img
+          key={shot.src}
+          src={shot.src}
+          alt={`Screenshot: ${plainOf(step.title)}`}
+          draggable={false}
+        />
         {target && (
           <div
             key={step.id}

@@ -28,7 +28,7 @@ const folder = path.resolve(args.find((a) => !a.startsWith("--")) ?? "");
 const only = option("only")?.split(",");
 const stills = option("stills");
 
-type Plan = Part & { parts?: Part[]; style?: "cartoon" };
+type Plan = Part & { parts?: Part[]; style?: "cartoon" | "elevate" };
 const plan: Plan = await import(pathToFileURL(path.join(folder, "scenes.ts")).href);
 const planned = plan.parts ?? [{ module: plan.module, lessons: plan.lessons }];
 const lessons = planned.flatMap((p) => p.lessons);
@@ -122,9 +122,15 @@ if (args.includes("--check")) process.exit();
 
 // A change in the way scenes are drawn makes new videos of all of them.
 const files = (dir: string) => readdirSync(path.join(HERE, dir)).sort().map((f) => `${dir}/${f}`);
-const drawn = plan.style === "cartoon" ? [...files("cartoon"), "src/kit.tsx", "src/scene.ts", "src/scenes.tsx"] : files("src");
+// "elevate" is the wide look (2.6 : 1) of the domain course, in elevate/.
+const drawn =
+  plan.style === "cartoon"
+    ? [...files("cartoon"), "src/kit.tsx", "src/scene.ts", "src/scenes.tsx"]
+    : plan.style === "elevate"
+      ? [...files("elevate"), "src/scene.ts"]
+      : files("src");
 const look = drawn.map((f) => readFileSync(path.join(HERE, f), "utf8")).join();
-const entryPoint = path.join(HERE, plan.style === "cartoon" ? "cartoon/root.tsx" : "src/root.tsx");
+const entryPoint = path.join(HERE, plan.style === "cartoon" ? "cartoon/root.tsx" : plan.style === "elevate" ? "elevate/root.tsx" : "src/root.tsx");
 const serveUrl = await bundle({ entryPoint, publicDir: sound });
 // Not the Chrome people use: when it's busy, some of its screenshots are garbled, and the video flickers.
 const browser = await openBrowser("chrome");

@@ -1,10 +1,14 @@
 import { z } from "zod";
 import { quizSchema } from "./quiz";
+import { fitsRich } from "./rich-text";
 
 // The format of a course: what `npm run course:import` reads, and the rules a step has to follow.
 // The admin tool should check its forms with the same schemas. See docs/admin-tool.md.
 
 const line = (max: number) => z.string().trim().min(1).max(max);
+/** A line that may be formatted (see rich-text.ts): its words count, not the formatting. */
+const richLine = (max: number) =>
+  z.string().trim().min(1).refine(fitsRich(max), `Use at most ${max} characters`);
 const slug = z.string().regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, "Use small letters, numbers and hyphens");
 
 /** [left, top, right, bottom], each from 0 to 1 of the screenshot. */
@@ -19,10 +23,10 @@ export const targetSchema = z
 export const stepSchema = z
   .object({
     kind: z.enum(["CARD", "LOOK", "CLICK", "QUIZ"]),
-    title: line(80),
+    title: richLine(80),
     /** In a scene that asks a question, the answer is on a new line. It is shown when the learner has had time to think. */
     narration: line(1000),
-    bullets: z.array(line(160)).max(8).default([]),
+    bullets: z.array(richLine(160)).max(8).default([]),
     /** How a card shows its bullets. See CardLayout in the database schema. */
     layout: z.enum(["POINTS", "CHAIN", "CYCLE", "GRID", "SCENE"]).default("POINTS"),
     note: line(400).optional(),

@@ -1,10 +1,13 @@
 // Makes an editable copy of an imported training, as a new tile on the admin page. The original isn't changed.
 //   npm run training:copy -- delegation-oversight "Delegation Oversight 1" --icon handOver
 //   npm run training:copy -- --remove delegation-oversight-1
+//   npm run training:copy -- --refresh delegation-oversight-1 delegation-oversight
 // The copy is laid out as the original: the modules of the introduction become its sections, each walkthrough course
 // a subsection of the Product Walkthrough with its modules, and each lesson a topic. Its recordings and videos are
 // the original's, marked as made, so that nothing is made or paid for again until a step is changed. Learners
 // don't see the copy until it is published. --remove takes a copy away again, with everything published from it.
+// --refresh makes an existing copy the same as its original again: its draft is rebuilt, and the author's changes to it
+// are replaced. The tile, its look and its address stay.
 
 import "dotenv/config";
 import { db } from "../src/lib/db";
@@ -14,7 +17,7 @@ import { needsOf } from "../src/lib/studio/jobs";
 /** Copied recordings weren't made this month, so they don't count towards the monthly limit of HeyGen video. */
 const LONG_AGO = new Date("2000-01-01T00:00:00Z");
 
-async function copy(from: string, name: string, icon: string) {
+async function load(from: string) {
   const source = await db.product.findUnique({
     where: { slug: from },
     include: {
@@ -39,7 +42,11 @@ async function copy(from: string, name: string, icon: string) {
   if (!source) throw new Error(`There is no tile ${from}.`);
   if (source.training) throw new Error(`${source.name} was made on the admin page already.`);
   if (source.courses.length === 0) throw new Error(`${source.name} has no courses.`);
+  return source;
+}
 
+async function copy(from: string, name: string, icon: string) {
+  const source = await load(from);
   const slug = name
     .toLowerCase()
     .replace(/&/g, " and ")
@@ -48,7 +55,93 @@ async function copy(from: string, name: string, icon: string) {
   if (await db.product.findFirst({ where: { OR: [{ slug }, { name }] } })) {
     throw new Error(`There is a tile called ${name} already.`);
   }
+  const { checked, jobs, notes } = build(source, name);
 
+  const last = await db.product.aggregate({
+    where: { section: source.section },
+    _max: { order: true },
+  });
+  const training = await db.$transaction(async (tx) => {
+    const product = await tx.product.create({
+      data: {
+        name,
+        slug,
+        section: source.section,
+        icon,
+        hidden: true,
+        order: (last._max.order ?? 0) + 1,
+        training: { create: { draft: checked } },
+      },
+      include: { training: { select: { id: true } } },
+    });
+    await markMade(tx, jobs, product.training!.id);
+    return product.training!;
+  });
+  console.log(
+    `${name} (/admin/${slug}): ${summaryOf(checked, jobs.length, notes.kept)} Training ${training.id}.`,
+  );
+}
+
+/** Makes a copy the same as its original again. Its published version, if any, stays until it is published again. */
+async function refresh(slug: string, from: string) {
+  const product = await db.product.findUnique({ where: { slug }, include: { training: true } });
+  if (!product?.training) throw new Error(`${slug} isn't a training made on the admin page.`);
+  const source = await load(from);
+  const { checked, jobs, notes } = build(source, product.name);
+  const { training } = product;
+  await db.$transaction(async (tx) => {
+    const { count } = await tx.training.updateMany({
+      where: { id: training.id, version: training.version },
+      data: { draft: checked, version: training.version + 1 },
+    });
+    if (count === 0)
+      throw new Error("Someone saved the copy just now. Nothing changed; try again.");
+    await markMade(tx, jobs, training.id);
+  });
+  console.log(
+    `${product.name} (/admin/${slug}) is like ${source.name} again: ${summaryOf(checked, jobs.length, notes.kept)}`,
+  );
+}
+
+const summaryOf = (draft: Draft, reused: number, notes: number) => {
+  const steps = draft.sections.flatMap((s) => s.topics).flatMap((t) => t.steps);
+  return (
+    `${draft.sections.length} sections, ${draft.sections.reduce((n, s) => n + s.topics.length, 0)} topics, ` +
+    `${steps.length} steps, ${reused} recordings and videos reused, ${notes} notes.`
+  );
+};
+
+type Need = ReturnType<typeof needsOf>[number];
+type Tx = Parameters<Parameters<typeof db.$transaction>[0]>[0];
+
+/** The recordings and videos of the copy, made from the original's files. */
+async function markMade(
+  tx: Tx,
+  jobs: { need: Need; made: { file: string; ms: number } }[],
+  trainingId: string,
+) {
+  for (const { need, made } of jobs) {
+    const done = {
+      kind: need.kind,
+      status: "DONE",
+      input: need.input,
+      output: made,
+      progress: 100,
+      trainingId,
+      createdAt: LONG_AGO,
+      finishedAt: LONG_AGO,
+    } as const;
+    // A job with the same key is the same recording, made for another training.
+    await tx.studioJob.upsert({
+      where: { id: need.key },
+      create: { id: need.key, ...done },
+      update: {},
+    });
+  }
+}
+
+/** The draft of a copy of `source`, and what of it is made already. */
+function build(source: Awaited<ReturnType<typeof load>>, name: string) {
   // The introduction first, then the walkthrough, as learners see them.
   const courses = [...source.courses].sort(
     (a, b) =>
@@ -142,50 +235,7 @@ async function copy(from: string, name: string, icon: string) {
       }),
   );
 
-  const last = await db.product.aggregate({
-    where: { section: source.section },
-    _max: { order: true },
-  });
-  const training = await db.$transaction(async (tx) => {
-    const product = await tx.product.create({
-      data: {
-        name,
-        slug,
-        section: source.section,
-        icon,
-        hidden: true,
-        order: (last._max.order ?? 0) + 1,
-        training: { create: { draft: checked } },
-      },
-      include: { training: { select: { id: true } } },
-    });
-    for (const { need, made } of jobs) {
-      const done = {
-        kind: need.kind,
-        status: "DONE",
-        input: need.input,
-        output: made,
-        progress: 100,
-        trainingId: product.training!.id,
-        createdAt: LONG_AGO,
-        finishedAt: LONG_AGO,
-      } as const;
-      // A job with the same key is the same recording, made for another training.
-      await tx.studioJob.upsert({
-        where: { id: need.key },
-        create: { id: need.key, ...done },
-        update: {},
-      });
-    }
-    return product.training!;
-  });
-
-  const steps = checked.sections.flatMap((s) => s.topics).flatMap((t) => t.steps);
-  console.log(
-    `${name} (/admin/${slug}): ${checked.sections.length} sections, ` +
-      `${checked.sections.reduce((n, s) => n + s.topics.length, 0)} topics, ${steps.length} steps, ` +
-      `${jobs.length} recordings and videos reused, ${notes.kept} notes. Training ${training.id}.`,
-  );
+  return { checked, jobs, notes };
 }
 
 /** Takes a copy away again, with what was published from it. Imported tiles are refused. */
@@ -219,6 +269,11 @@ async function main() {
   };
   const removing = option("--remove");
   if (removing) return remove(removing);
+  const refreshing = option("--refresh");
+  if (refreshing) {
+    if (!args[0]) throw new Error("Usage: npm run training:copy -- --refresh <copy> <original>");
+    return refresh(refreshing, args[0]);
+  }
   /** A name in DRAWINGS, in src/components/topic-icons.tsx. */
   const icon = option("--icon") ?? "book";
   const [from, name] = args;

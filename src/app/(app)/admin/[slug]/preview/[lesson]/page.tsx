@@ -91,6 +91,7 @@ export default async function PreviewPage({ params }: PageProps<"/admin/[slug]/p
             modules: course.modules.map((m) => ({
               id: m.id,
               title: m.title || "Section without a name",
+              part: m.part === null ? null : m.part || "Section without a name",
               lessons: m.topics.map((t) => ({
                 id: t.id,
                 title: t.title || "Topic without a name",
