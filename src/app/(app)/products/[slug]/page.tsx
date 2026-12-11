@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
+import { Suspense } from "react";
 import { Certificate } from "@/components/certificate/certificate";
+import { Loading } from "@/components/loading";
 import { PageBody } from "@/components/page-body";
 import { SubjectIcon } from "@/components/subject-icon";
 import { PRODUCT_NAME } from "@/lib/brand";
@@ -12,8 +14,25 @@ import { TO_LIBRARY } from "@/lib/page-transitions";
 import { requireUser } from "@/lib/session";
 import styles from "./completed.module.css";
 
-/** Opens the learner's next topic. With every topic done, celebrates the finished training. */
-export default async function ProductPage({ params }: PageProps<"/products/[slug]">) {
+/**
+ * Opens the learner's next topic. With every topic done, celebrates the finished training. It has a loading state of
+ * its own, so that coming here from one of the training's topics (the certificate's View) shows at once.
+ */
+export default function ProductPage({ params }: PageProps<"/products/[slug]">) {
+  return (
+    <Suspense
+      fallback={
+        <div className="p-8">
+          <Loading />
+        </div>
+      }
+    >
+      <Training params={params} />
+    </Suspense>
+  );
+}
+
+async function Training({ params }: Pick<PageProps<"/products/[slug]">, "params">) {
   const { slug } = await params;
   const user = await requireUser();
   const product = await getOutline(slug, user.id);

@@ -15,7 +15,7 @@
 .bookcase {
   display: grid;
   gap: 1rem;
-  padding: 0.875rem 0.875rem 1.25rem;
+  padding: 2.25rem 0.875rem 1.25rem;
 }
 /*
  * A cabinet: its heading and its cards, straight on the night blue. Its accent is amber for Compliance and cyan
@@ -42,7 +42,13 @@
   align-items: center;
   justify-content: center;
   gap: 0.9rem;
-  margin: 0.25rem 0 1.4rem;
+  margin: 0.25rem 0 1.2rem;
+}
+/* As on the presentation's shelf: only the name, no badge or lines. */
+.heading::before,
+.heading::after,
+.badge {
+  display: none !important;
 }
 .heading::before,
 .heading::after {
@@ -81,14 +87,14 @@
   width: 1.4rem;
   height: 1.4rem;
 }
+/* The shelf's name in wide capitals of its colour: gold for Compliance, cyan for Products. */
 .name {
-  color: #fff;
-  font-size: clamp(1.05rem, 1.35vw, 1.3rem);
-  font-weight: 700;
+  color: var(--accent);
+  font-size: clamp(1.05rem, 1.45vw, 1.45rem);
+  font-weight: 900;
   line-height: 1;
-  letter-spacing: 0.24em;
+  letter-spacing: 0.14em;
   text-transform: uppercase;
-  text-shadow: 0 0 22px color-mix(in srgb, var(--accent) 55%, transparent);
 }
 
 /*
@@ -97,9 +103,9 @@
  */
 .shelf {
   --col: 0.875rem;
-  --gap: 2.25rem; /* between rows */
+  --gap: 1.5rem; /* between rows */
   --w: calc((100cqw - 2rem - (var(--cols) - 1) * var(--col)) / var(--cols));
-  --h: calc(var(--w) * 1.38);
+  --h: calc(var(--w) * 1.12);
   display: grid;
   grid-template-columns: repeat(var(--cols), var(--w));
   grid-auto-rows: var(--h);
@@ -112,6 +118,9 @@
 /* ---------- A book ---------- */
 .book {
   --bw: calc(var(--w) * 0.86); /* the cover */
+  /* The shades of the book's one color, as in the presentation. */
+  --deep: color-mix(in srgb, var(--cover), black 30%);
+  --side-color: color-mix(in srgb, var(--cover), black 45%);
   --d: calc(var(--w) * 0.075); /* the thickness of its side */
   position: relative;
   display: grid;
@@ -137,13 +146,19 @@
 .volume {
   position: relative;
   width: var(--bw);
-  height: calc(var(--h) - 0.5rem);
-  border-radius: calc(var(--w) * 0.11);
-  background: linear-gradient(160deg, var(--light) -10%, var(--cover) 45%, var(--deep) 120%);
+  height: calc(var(--bw) * 1.25);
+  border-radius: calc(var(--bw) * 0.11);
+  /* The presentation's book: its color, darkening only towards the bottom corner. */
+  background: linear-gradient(
+    160deg,
+    var(--cover) 0%,
+    var(--cover) 60%,
+    color-mix(in srgb, var(--cover), black 25%) 140%
+  );
   box-shadow:
-    inset calc(var(--w) * -0.07) 0 0 rgb(0 0 0 / 0.18),
+    inset calc(var(--bw) * -0.07) 0 0 rgb(0 0 0 / 0.18),
     inset 0 2px 0 rgb(255 255 255 / 0.35),
-    0 calc(var(--w) * 0.09) calc(var(--w) * 0.2) rgb(13 23 48 / 0.35);
+    0 calc(var(--bw) * 0.09) calc(var(--bw) * 0.2) rgb(0 0 0 / 0.35);
   rotate: var(--lean);
   transform-origin: 50% 100%;
   transition: rotate 0.3s cubic-bezier(0.3, 1.6, 0.5, 1);
@@ -153,10 +168,10 @@
 /* The light along the card's top edge. */
 .spine {
   position: absolute;
-  top: calc(var(--w) * 0.06);
-  left: calc(var(--w) * 0.09);
-  right: calc(var(--w) * 0.16);
-  height: calc(var(--w) * 0.03);
+  top: calc(var(--bw) * 0.07);
+  left: calc(var(--bw) * 0.09);
+  right: calc(var(--bw) * 0.16);
+  height: calc(var(--bw) * 0.03);
   border-radius: 999px;
   background: rgb(255 255 255 / 0.35);
 }
@@ -191,8 +206,10 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: calc(var(--w) * 0.035);
-  padding: calc(var(--w) * 0.12) calc(var(--w) * 0.1) calc(var(--w) * 0.08) calc(var(--w) * 0.06);
+  justify-content: center;
+  gap: calc(var(--bw) * 0.07);
+  padding: calc(var(--bw) * 0.09) calc(var(--bw) * 0.12) calc(var(--bw) * 0.09)
+    calc(var(--bw) * 0.06);
   color: white;
   text-align: center;
 }
@@ -202,14 +219,15 @@
   isolation: isolate;
   display: block;
   flex: none;
-  width: calc(var(--bw) * 0.4);
+  /* The picture is 0.38 of the book, in a white circle of 0.5, as in the presentation. */
+  width: calc(var(--bw) * 0.38);
   aspect-ratio: 1;
-  margin-block: calc(var(--w) * 0.08) calc(var(--w) * 0.04);
+  margin-block: calc(var(--bw) * 0.06);
 }
 .emblem::before {
   content: "";
   position: absolute;
-  inset: -22%;
+  inset: -16%;
   z-index: -1;
   border-radius: 50%;
   background: #fff;
@@ -267,16 +285,14 @@
 }
 
 /* Not positioned, so that its link can cover the whole cover (below). */
+/* White, heavy Source Sans, as on the presentation's books. */
 .title {
   display: grid;
-  flex: 1;
   place-items: center;
-  font-size: clamp(0.625rem, calc(var(--w) * 0.11), 1.2rem);
-  font-weight: 900;
-  line-height: 1.05;
-  text-shadow:
-    0 2px 0 rgb(0 0 0 / 0.2),
-    0 0 10px rgb(0 0 0 / 0.12);
+  min-height: 2.2em;
+  font-size: clamp(0.625rem, calc(var(--bw) * 0.105), 1.35rem);
+  font-weight: 800;
+  line-height: 1.1;
   hyphens: auto;
   overflow-wrap: break-word;
 }
@@ -320,9 +336,30 @@
   background: white;
   box-shadow: 0 2px 0 rgb(0 0 0 / 0.15);
   color: var(--deep);
-  font-size: clamp(0.5rem, calc(var(--w) * 0.068), 0.8125rem);
+  font-size: clamp(0.5rem, calc(var(--bw) * 0.075), 0.875rem);
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+/* A training assigned with a due date: a tag on the top corner, red once it is overdue. */
+.due {
+  position: absolute;
+  z-index: 2;
+  top: calc(var(--w) * -0.06);
+  right: calc(var(--w) * -0.06);
+  padding: 0.25em 0.7em;
+  border-radius: 999px;
+  background: linear-gradient(#ffe08a, #f5b82e);
+  box-shadow: 0 3px 8px rgb(0 0 0 / 0.3);
+  color: #4a3000;
+  font-size: clamp(0.5rem, calc(var(--w) * 0.062), 0.75rem);
   font-weight: 900;
   white-space: nowrap;
+  rotate: 4deg;
+}
+.due[data-late] {
+  background: linear-gradient(#ff6b6b, #d92a2e);
+  color: #fff;
 }
 
 /* A cyan bookmark ribbon hangs from a book that has been started. */
@@ -351,16 +388,9 @@
   --side: color-mix(in oklab, var(--side-color), black 22%);
 }
 
-/* Not published yet: dim and still, so the books people can open stand out. */
+/* Not published yet: in its full color, as on the presentation's shelf, but still: "Coming soon" says the rest. */
 .book[data-ready="false"] .volume {
-  filter: saturate(0.35) brightness(1.08);
-  opacity: 0.55;
   animation: none;
-}
-.book[data-ready="false"]:hover .volume,
-.book[data-ready="false"]:has(:focus-visible) .volume {
-  filter: saturate(0.7);
-  opacity: 0.85;
 }
 
 /* Now and then a book hops: it squashes, jumps and lands. */
@@ -413,7 +443,7 @@
   .shelf {
     --w: min(
       calc((100cqw - 2rem - (var(--cols) - 1) * var(--col)) / var(--cols)),
-      calc((100dvh - 18rem) / 3 / 1.38)
+      calc((100dvh - 16.5rem) / 3 / 1.12)
     );
   }
 }

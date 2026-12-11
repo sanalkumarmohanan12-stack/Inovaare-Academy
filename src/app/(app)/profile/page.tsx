@@ -9,14 +9,24 @@ import {
 } from "@/components/profile/profile-forms";
 import { db } from "@/lib/db";
 import { requireLearner } from "@/lib/session";
+import { listDepartments, listManagers, teamDetailsOf } from "@/lib/teams";
+import { TeamForm } from "@/components/team/team-form";
 
 export const metadata: Metadata = { title: "Profile" };
 
-const ROLES: Record<string, string> = { ADMIN: "Admin", LEARNER: "Learner" };
+const ROLES: Record<string, string> = {
+  SUPER_ADMIN: "Super Admin",
+  ADMIN: "Admin",
+  LEARNER: "Learner",
+};
 
 /** The signed-in person's own account: picture, name, password and devices. */
 export default async function ProfilePage() {
   const user = await requireLearner();
+  const employee = user.audience === "EMPLOYEE";
+  const [team, departments, managers] = employee
+    ? await Promise.all([teamDetailsOf(user.id), listDepartments(), listManagers()])
+    : [null, [], []];
   const [account, password, others, certificates, started] = await Promise.all([
     db.user.findUniqueOrThrow({
       where: { id: user.id },
@@ -82,6 +92,30 @@ export default async function ProfilePage() {
           </Link>
         </div>
       </div>
+
+      {team && (
+        <section className="mt-6 rounded-xl border border-line bg-surface p-5 sm:p-6">
+          <h2 className="text-lg font-bold">Your team</h2>
+          <p className="mt-1 mb-5 text-muted">
+            Your department, designation and manager. Your manager, and their manager, see the
+            trainings assigned to you.
+            {team.managerEmail && !team.managerId && (
+              <>
+                {" "}
+                <strong>{team.managerEmail}</strong> isn&apos;t in Elevate yet: you join their team
+                when they do.
+              </>
+            )}
+          </p>
+          <TeamForm
+            departments={departments}
+            managers={managers}
+            me={user.id}
+            initial={team}
+            submit="Save"
+          />
+        </section>
+      )}
 
       <div className="mt-6 grid gap-6 md:grid-cols-2">
         <PictureCard name={account.name} image={account.image} />

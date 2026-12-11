@@ -7,18 +7,24 @@ import { APP } from "@/lib/page-transitions";
 import { getUser } from "@/lib/session";
 import { Logo } from "./logo";
 import { NavLinks } from "./nav-links";
-import { PageFrame } from "./page-frame";
+import { NoticeBell } from "./notices/notice-bell";
+import { SpaceMark } from "./page-frame";
 import { Avatar } from "./profile/avatar";
 import { ProfileLink } from "./profile/profile-link";
 import { SignOutButton } from "./sign-out-button";
 import { TopGreeting } from "./top-greeting";
+import { isAdmin } from "@/lib/roles";
+import { leadsTeam } from "@/lib/teams";
 import styles from "./app-shell.module.css";
 
 /** Header for everything except the sign-in and sign-up pages. */
 export function AppShell({ children }: { children: React.ReactNode }) {
   return (
     <ViewTransition {...APP}>
-      <PageFrame className={`${styles.page} flex min-h-dvh flex-col`}>
+      <div className={`${styles.page} flex min-h-dvh flex-col`}>
+        <Suspense>
+          <SpaceMark />
+        </Suspense>
         <header className={`${styles.bar} night`}>
           <div className="flex min-h-14 flex-wrap items-center justify-between gap-x-4 px-4 py-1.5 sm:px-8 xl:px-10">
             <Logo />
@@ -31,7 +37,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </div>
         </header>
         <main className="flex flex-1 flex-col">{children}</main>
-      </PageFrame>
+      </div>
     </ViewTransition>
   );
 }
@@ -73,7 +79,8 @@ async function AccountNav() {
         </>
       ) : user ? (
         <>
-          <NavLinks isAdmin={user.role === "ADMIN"} />
+          <NavLinks isAdmin={isAdmin(user.role)} manager={await leadsTeam(user.id)} />
+          <NoticeBell userId={user.id} />
           <ProfileLink>
             <Avatar name={user.name} image={user.image} className="size-7 text-xs" />
           </ProfileLink>

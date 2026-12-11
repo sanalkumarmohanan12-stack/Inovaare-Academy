@@ -15,9 +15,14 @@ const COMPANY_NOT_READY =
   "Company sign-in isn't set up yet. Use your user ID and password for now.";
 const NETWORK_ERROR = `We couldn't reach ${PRODUCT_NAME}. Check your connection and try again.`;
 
-type Props = { companyReady: boolean; companyFailed: boolean };
+type Props = {
+  companyReady: boolean;
+  companyFailed: boolean;
+  /** Where to go once signed in: the Library, or the training a notification's link opened. */
+  to: string;
+};
 
-export function SignInForm({ companyReady, companyFailed }: Props) {
+export function SignInForm({ companyReady, companyFailed, to }: Props) {
   const router = useRouter();
   const [pending, setPending] = useState<"password" | "company" | null>(null);
   const [error, setError] = useState(companyFailed ? COMPANY_FAILED : null);
@@ -44,7 +49,7 @@ export function SignInForm({ companyReady, companyFailed }: Props) {
     if (!error) {
       cueTwins("yay");
       requestGreeting();
-      router.push("/welcome", { transitionTypes: SIGN_IN });
+      router.push(to, { transitionTypes: SIGN_IN });
       router.refresh();
       return null;
     }
@@ -59,8 +64,8 @@ export function SignInForm({ companyReady, companyFailed }: Props) {
     requestGreeting();
     const { error } = await authClient.signIn.social({
       provider: "company",
-      callbackURL: "/welcome",
-      errorCallbackURL: "/sign-in",
+      callbackURL: to,
+      errorCallbackURL: to === "/welcome" ? "/sign-in" : `/sign-in?next=${encodeURIComponent(to)}`,
     });
     return error ? COMPANY_FAILED : null;
   }

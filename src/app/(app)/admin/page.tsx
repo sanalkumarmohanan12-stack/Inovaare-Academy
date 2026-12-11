@@ -80,6 +80,22 @@ export default async function AdminPage() {
               <Glyph name="mail" className="size-4.5" />
               Invite Customers &amp; Prospects
             </Link>
+            <Link
+              href="/admin/notifications"
+              className="btn-quiet gap-2"
+              title="Announce a new training, or assign one with a due date, by email and the bell"
+            >
+              <Glyph name="bell" className="size-4.5" />
+              Notifications
+            </Link>
+            <Link
+              href="/admin/teams"
+              className="btn-quiet gap-2"
+              title="Departments, designations, managers and who reports to whom"
+            >
+              <Glyph name="person" className="size-4.5" />
+              Teams
+            </Link>
           </div>
           <ul aria-label="Tile colors" className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm">
             {[

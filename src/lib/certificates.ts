@@ -12,6 +12,7 @@ import { LOGO } from "./certificate-logo";
 import { db } from "./db";
 import { mediaBytes } from "./media";
 import type { Score } from "./quiz";
+import { isAdmin } from "./roles";
 
 // Certificates for passing the final assessment of a training. The page shows one with `CertificateView`, and
 // `certificatePdf` draws the same one as a PDF to download.
@@ -79,7 +80,7 @@ export async function getCertificate(id: string, viewer: { id: string; role?: st
     where: { id },
     include: { product: { select: { slug: true } } },
   });
-  if (!found || (found.userId !== viewer.id && viewer.role !== "ADMIN")) return null;
+  if (!found || (found.userId !== viewer.id && !isAdmin(viewer.role))) return null;
   return found;
 }
 

@@ -91,7 +91,11 @@ export function listen({ signal, onStart, onWords, vocabulary, onCalled }: Liste
       const parts = Array.from(event.results, (r) => Array.from(r, (a) => a.transcript));
       if (onCalled) {
         for (let i = call?.at ?? 0; i < parts.length; i++) {
-          const rest = parts[i].map(afterName).find((text) => text !== null);
+          // The browser may hear "Hey" and "Ally" as two pieces, if there was a breath between them.
+          const before = i > 0 ? (parts[i - 1][0] ?? "").split(/\s+/).slice(-2).join(" ") : "";
+          const rest = [...parts[i], ...(before ? parts[i].map((g) => `${before} ${g}`) : [])]
+            .map(afterName)
+            .find((text) => text !== null);
           if (rest === undefined) {
             if (call) break; // A later guess lost the name. Keep the earlier one.
             continue;

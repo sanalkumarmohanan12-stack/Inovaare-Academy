@@ -7,6 +7,7 @@ import { genericOAuth, username } from "better-auth/plugins";
 import { PRODUCT_NAME } from "./brand";
 import { COMPANY_PROVIDER_ID, companySso, usesCompanySso } from "./company-sso";
 import { db } from "./db";
+import { EMPLOYEE_DOMAINS, isEmployeeEmail } from "./employee-email";
 
 export const auth = betterAuth({
   appName: PRODUCT_NAME,
@@ -32,6 +33,13 @@ export const auth = betterAuth({
               "Your company has its own sign-in. Choose “Sign in with your company” instead.",
           });
         }
+      }
+      // The sign-up form makes employee accounts: only for Inovaare's own addresses. Customers and prospects get theirs
+      // from an invitation or the tour, which don't come through here.
+      if (ctx.path === "/sign-up/email" && typeof email === "string" && !isEmployeeEmail(email)) {
+        throw new APIError("FORBIDDEN", {
+          message: `Sign up with your Inovaare work email (@${EMPLOYEE_DOMAINS[0]}). Customers join with the invitation link from Inovaare.`,
+        });
       }
       if (ctx.path === "/sign-in/username" && typeof username === "string") {
         const user = await db.user.findUnique({

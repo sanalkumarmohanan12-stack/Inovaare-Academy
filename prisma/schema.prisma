@@ -11,7 +11,10 @@ datasource db {
 
 enum Role {
   LEARNER
+  /// Edits trainings and runs the admin page. Only members of the Elevate department, given it by a super admin.
   ADMIN
+  /// An admin who also gives and takes away admin access. Set in the database only.
+  SUPER_ADMIN
 }
 
 /// Who someone is to Inovaare, and so which Learning Studio they get.
@@ -25,26 +28,40 @@ enum Audience {
 }
 
 model User {
-  id              String    @id
-  name            String
-  email           String    @unique
+  id                String      @id
+  name              String
+  email             String      @unique
   /// The user ID chosen at sign-up, in lower case. Empty for people who use company sign-in.
-  username        String?   @unique
-  emailVerified   Boolean   @default(false)
-  image           String?
-  role            Role      @default(LEARNER)
-  audience        Audience  @default(EMPLOYEE)
+  username          String?     @unique
+  emailVerified     Boolean     @default(false)
+  image             String?
+  role              Role        @default(LEARNER)
+  audience          Audience    @default(EMPLOYEE)
   /// For a customer: the company that invited them.
-  companyId       String?
-  company         Company?  @relation(fields: [companyId], references: [id])
+  companyId         String?
+  company           Company?    @relation(fields: [companyId], references: [id])
   /// For a prospect: the company they wrote in the form.
-  companyName     String?
+  companyName       String?
   /// For a prospect: they agreed that Inovaare may contact them.
-  mayContact      Boolean   @default(false)
+  mayContact        Boolean     @default(false)
   /// For a customer: when an admin removed their access. They can't sign in; their progress and certificates stay.
-  accessRemovedAt DateTime?
-  createdAt       DateTime  @default(now())
-  updatedAt       DateTime  @updatedAt
+  accessRemovedAt   DateTime?
+  /// For an employee: their department, their job title in their own words, and the manager they report to.
+  departmentId      String?
+  department        Department? @relation(fields: [departmentId], references: [id], onDelete: SetNull)
+  designation       String?
+  managerId         String?
+  manager           User?       @relation("ReportsTo", fields: [managerId], references: [id], onDelete: SetNull)
+  /// Their manager's work email, when the manager isn't in Elevate yet: linked when the manager joins.
+  managerEmail      String?
+  /// Leads a team: others can choose them as their manager, and they see their team's trainings.
+  isManager         Boolean     @default(false)
+  /// When they filled in their department and manager. Empty: they are asked after signing in.
+  teamSetAt         DateTime?
+  /// For a manager: when they last opened their bell, so their team's notifications after it show as new.
+  teamNoticesSeenAt DateTime?
+  createdAt         DateTime    @default(now())
+  updatedAt         DateTime    @updatedAt
 
   sessions       Session[]
   accounts       Account[]
@@ -57,9 +74,28 @@ model User {
   certificates   Certificate[]
   invitesSent    CustomerInvite[] @relation("InvitedBy")
   tourInvites    TourInvite[]     @relation("TourInvitedBy")
+  reports        User[]           @relation("ReportsTo")
+  noticesSent    Notice[]         @relation("NoticeSentBy")
+  notices        NoticeDelivery[]
+  assignments    Assignment[]     @relation("AssignedTo")
 
   @@index([audience])
+  @@index([managerId])
+  @@index([managerEmail])
   @@map("user")
+}
+
+/// A department at Inovaare, chosen by employees for their team details. Admins edit the list.
+model Department {
+  id        String   @id @default(cuid())
+  name      String   @unique
+  /// Its place in the list.
+  order     Int      @default(0)
+  createdAt DateTime @default(now())
+
+  users User[]
+
+  @@map("department")
 }
 
 /// A customer of Inovaare. Admins invite its people, who then see the trainings ticked for customers.
@@ -211,6 +247,8 @@ model Product {
   courses      Course[]
   training     Training?
   certificates Certificate[]
+  notices      Notice[]
+  assignments  Assignment[]
 
   @@map("product")
 }
@@ -342,9 +380,9 @@ model Course {
 }
 
 model Module {
-  id       String @id @default(cuid())
+  id       String  @id @default(cuid())
   courseId String
-  course   Course @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  course   Course  @relation(fields: [courseId], references: [id], onDelete: Cascade)
   title    String
   /// The section that this module is a subsection of, in an introduction whose sections have subsections.
   part     String?
@@ -555,4 +593,77 @@ model Certificate {
 
   @@unique([userId, productId])
   @@map("certificate")
+}
+
+// ---------- Notifications ----------
+
+enum NoticeKind {
+  /// A new training is out: "Delegation Oversight is now available".
+  LAUNCH
+  /// A training to complete by a date. Each person gets an Assignment.
+  ASSIGNMENT
+}
+
+/// A notification the Elevate team sent from the admin page, about one training. Each person gets a copy.
+model Notice {
+  id        String     @id @default(cuid())
+  kind      NoticeKind
+  productId String
+  product   Product    @relation(fields: [productId], references: [id], onDelete: Cascade)
+  /// A note from the Elevate team, in the email and the bell. Empty for none.
+  message   String?
+  /// For an assignment: when the training must be completed, the end of that day.
+  dueAt     DateTime?
+  /// Who it went to, as the admin chose it, for the list of sent notifications: "All employees", "Acme Health".
+  sentTo    String
+  sentById  String?
+  sentBy    User?      @relation("NoticeSentBy", fields: [sentById], references: [id], onDelete: SetNull)
+  createdAt DateTime   @default(now())
+
+  deliveries  NoticeDelivery[]
+  assignments Assignment[]
+
+  @@index([createdAt])
+  @@map("notice")
+}
+
+/// One person's copy of a notice: an item under their bell, and the personal link in their email.
+model NoticeDelivery {
+  /// Random and long: it is the secret part of the personal link (/go/…).
+  id           String    @id
+  noticeId     String
+  notice       Notice    @relation(fields: [noticeId], references: [id], onDelete: Cascade)
+  userId       String
+  user         User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// When the app emailed it. Empty if email isn't set up, or it couldn't be sent (emailProblem says why).
+  emailedAt    DateTime?
+  emailProblem String?
+  /// When they first opened the training from it, by the email's link or the bell.
+  openedAt     DateTime?
+  /// When they saw it under the bell.
+  readAt       DateTime?
+  createdAt    DateTime  @default(now())
+
+  @@unique([noticeId, userId])
+  @@index([userId, createdAt])
+  @@map("notice_delivery")
+}
+
+/// A training someone has to complete by a date. Assigning it again changes the date.
+model Assignment {
+  userId    String
+  user      User     @relation("AssignedTo", fields: [userId], references: [id], onDelete: Cascade)
+  productId String
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  /// The end of the day it is due.
+  dueAt     DateTime
+  /// The notice that assigned it last.
+  noticeId  String?
+  notice    Notice?  @relation(fields: [noticeId], references: [id], onDelete: SetNull)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@id([userId, productId])
+  @@index([dueAt])
+  @@map("assignment")
 }

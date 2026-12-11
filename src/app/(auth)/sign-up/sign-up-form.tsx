@@ -50,7 +50,14 @@ export function SignUpForm() {
       </label>
       <label className="block space-y-1.5">
         <span className="block font-semibold">Work email</span>
-        <input className="field" name="email" type="email" autoComplete="email" required />
+        <input
+          className="field"
+          name="email"
+          type="email"
+          autoComplete="email"
+          placeholder="name@inovaare.com"
+          required
+        />
       </label>
       <div className="space-y-1.5">
         <label htmlFor="new-user-id" className="block font-semibold">

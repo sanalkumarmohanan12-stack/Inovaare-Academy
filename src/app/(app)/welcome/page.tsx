@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
-import { Nunito } from "next/font/google";
 import localFont from "next/font/local";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { ViewTransition } from "react";
 import { Novi } from "@/components/novi/novi";
 import { ProductTour } from "@/components/tour/product-tour";
@@ -11,24 +11,24 @@ import { DRAWINGS } from "@/components/topic-icons";
 import { listEnrolledCourses, suggestTopics } from "@/lib/courses";
 import { firstName } from "@/lib/first-name";
 import { LIBRARY, OPEN_PRODUCT, productName } from "@/lib/page-transitions";
-import { coverOf } from "@/lib/covers";
+import { shelfColor } from "@/lib/covers";
+import { myDueDates } from "@/lib/notifications";
 import { listProducts, type Product } from "@/lib/products";
 import { requireUser, signedInAt } from "@/lib/session";
+import { needsTeamDetails } from "@/lib/teams";
 import { hasVoice } from "@/lib/voice";
 import { BookIcon } from "./book-icon";
+import { ComingSoon } from "./coming-soon";
 import { LibraryArrival } from "./library-arrival";
 import styles from "./library.module.css";
 
 export const metadata: Metadata = { title: "Library" };
 
-/** For the names of the shelves: the lettering of the Elevate presentation (Source Sans 3). */
+/** The lettering of the Elevate presentation (Source Sans 3), for the shelves' names and the books. */
 const sourceSans = localFont({
   src: "../../../fonts/source-sans-3-latin-wght.woff2",
   weight: "200 900",
 });
-
-/** The typeface of the titles: round and friendly, like Ally and Apex. */
-const nunito = Nunito({ subsets: ["latin"], weight: ["800", "900"] });
 
 const SECTIONS = [
   {
@@ -53,10 +53,13 @@ export default async function WelcomePage() {
   const audience = audienceOf(user);
   // Prospects have a Learning Studio of their own: a tour of the products.
   if (audience === "PROSPECT") return <ProductTour user={user} />;
-  const [enrolled, products, topics] = await Promise.all([
+  // An employee's first visit: their department and manager first.
+  if (await needsTeamDetails(user)) redirect("/setup");
+  const [enrolled, products, topics, dueDates] = await Promise.all([
     listEnrolledCourses(user.id),
     listProducts(),
     suggestTopics(user.id),
+    myDueDates(user.id),
   ]);
   const name = firstName(user.name);
   // Employees always see both compartments. Customers only those with trainings ticked for them.
@@ -90,8 +93,9 @@ export default async function WelcomePage() {
       <ViewTransition {...LIBRARY}>
         <div className={styles.library} data-arrive>
           <LibraryArrival name={name} signedIn={await signedInAt()} />
+          <ComingSoon font={sourceSans.className} />
           <div className={styles.bookcase} data-single={shelves.length === 1 || undefined}>
-            {shelves.map(({ id, title, columns }, shelf) => {
+            {shelves.map(({ id, title, columns }) => {
               const items = products.filter((p) => p.section === id);
               return (
                 <section
@@ -118,8 +122,10 @@ export default async function WelcomePage() {
                       const hasCourses = courses.length > 0;
                       const progress = progressIn(product);
                       const tint = subjectTint(slug, icon);
-                      const cover = coverOf(product.cover, i * 3 + shelf * 5);
+                      const color = shelfColor(product, i);
                       const passed = hasCourses && progress >= 100;
+                      // Assigned with a due date (a notification from the Elevate team), and not finished.
+                      const due = passed ? undefined : dueDates.get(slug);
                       return (
                         <li
                           key={slug}
@@ -127,11 +133,7 @@ export default async function WelcomePage() {
                           data-ready={hasCourses}
                           style={
                             {
-                              "--light": cover.light,
-                              "--cover": cover.color,
-                              "--deep": cover.deep,
-                              "--side": cover.side,
-                              "--side-color": cover.side,
+                              "--cover": color,
                               "--tint": tint,
                               "--i": i,
                             } as React.CSSProperties
@@ -144,13 +146,26 @@ export default async function WelcomePage() {
                               <span aria-hidden="true" className={styles.ribbon} />
                             )}
                             {passed && <Star />}
+                            {due && (
+                              <span
+                                className={`${sourceSans.className} ${styles.due}`}
+                                data-late={due.late || undefined}
+                              >
+                                {due.late ? "Overdue" : "Due"}{" "}
+                                {due.dueAt.toLocaleDateString("en-US", {
+                                  day: "numeric",
+                                  month: "short",
+                                  timeZone: "UTC",
+                                })}
+                              </span>
+                            )}
                             <div className={styles.front}>
                               <BookIcon
                                 d={DRAWINGS[subjectDrawing(slug, icon)]}
                                 color={tint}
                                 picture={subjectPicture(slug, icon)}
                               />
-                              <h3 className={`${nunito.className} ${styles.title}`}>
+                              <h3 className={`${sourceSans.className} ${styles.title}`}>
                                 <Link href={`/products/${slug}`} transitionTypes={OPEN_PRODUCT}>
                                   <ViewTransition {...productName(slug)}>
                                     <span className="inline-block">{name}</span>
@@ -162,20 +177,21 @@ export default async function WelcomePage() {
                                   <span style={{ width: `${progress}%` }} />
                                 </span>
                               )}
-                              <p className={`${nunito.className} ${styles.chip}`}>
-                                {!hasCourses ? (
-                                  "Coming soon"
-                                ) : passed ? (
-                                  "Passed! ★"
-                                ) : progress > 0 ? (
-                                  <>
-                                    <span className="sr-only">Your progress: </span>
-                                    {progress}% complete
-                                  </>
-                                ) : (
-                                  "Start →"
-                                )}
-                              </p>
+                              {/* Like the presentation's books, a new one has only its picture and name. */}
+                              {(!hasCourses || passed || progress > 0) && (
+                                <p className={`${sourceSans.className} ${styles.chip}`}>
+                                  {!hasCourses ? (
+                                    "Coming soon"
+                                  ) : passed ? (
+                                    "Passed! ★"
+                                  ) : (
+                                    <>
+                                      <span className="sr-only">Your progress: </span>
+                                      {progress}% complete
+                                    </>
+                                  )}
+                                </p>
+                              )}
                             </div>
                           </div>
                         </li>

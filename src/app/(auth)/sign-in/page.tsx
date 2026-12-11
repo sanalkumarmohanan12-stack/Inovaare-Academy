@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
+import { afterSignIn } from "@/lib/after-sign-in";
 import { PRODUCT } from "@/lib/brand";
 import { companySso } from "@/lib/company-sso";
 import { getUser } from "@/lib/session";
@@ -27,8 +28,11 @@ export default function SignInPage({ searchParams }: PageProps<"/sign-in">) {
 }
 
 async function SignIn({ searchParams }: Pick<PageProps<"/sign-in">, "searchParams">) {
-  if (await getUser()) redirect("/welcome");
-  // Better Auth adds ?error=… when the company sign-in fails.
-  const { error } = await searchParams;
-  return <SignInForm companyReady={companySso !== null} companyFailed={error !== undefined} />;
+  // Better Auth adds ?error=… when the company sign-in fails. A training's link adds ?next=, to go there after.
+  const { error, next } = await searchParams;
+  const to = afterSignIn(next);
+  if (await getUser()) redirect(to);
+  return (
+    <SignInForm companyReady={companySso !== null} companyFailed={error !== undefined} to={to} />
+  );
 }

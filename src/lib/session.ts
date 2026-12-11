@@ -3,6 +3,7 @@ import { headers } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 import { cache } from "react";
 import { auth } from "./auth";
+import { isAdmin, isSuperAdmin } from "./roles";
 
 const getSession = cache(async () => auth.api.getSession({ headers: await headers() }));
 
@@ -23,7 +24,14 @@ export async function requireUser() {
 /** For every page, action and route of the admin page. For anyone else, they don't exist. */
 export async function requireAdmin() {
   const user = await requireUser();
-  if (user.role !== "ADMIN") notFound();
+  if (!isAdmin(user.role)) notFound();
+  return user;
+}
+
+/** For giving and taking away admin access. For anyone else, it doesn't exist. */
+export async function requireSuperAdmin() {
+  const user = await requireUser();
+  if (!isSuperAdmin(user.role)) notFound();
   return user;
 }
 

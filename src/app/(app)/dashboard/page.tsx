@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { DashboardHeader } from "@/components/dashboard/header";
 import { SubjectIcon } from "@/components/subject-icon";
 import { dateOf, percentOf } from "@/lib/certificates";
 import { listLearning, STATUSES, summaryOf, type Learning, type Status } from "@/lib/learning";
 import { requireLearner } from "@/lib/session";
+import { leadsTeam, needsTeamDetails, teamOverview } from "@/lib/teams";
 
 export const metadata: Metadata = { title: "Dashboard" };
 
@@ -26,7 +28,12 @@ export default async function DashboardPage({
   searchParams: Promise<{ status?: string | string[] }>;
 }) {
   const user = await requireLearner();
-  const [trainings, { status: asked }] = await Promise.all([listLearning(user.id), searchParams]);
+  if (await needsTeamDetails(user)) redirect("/setup");
+  const [trainings, { status: asked }, team] = await Promise.all([
+    listLearning(user.id),
+    searchParams,
+    leadsTeam(user.id).then((yes) => (yes ? teamOverview(user.id) : null)),
+  ]);
   const filter = isStatus(asked) ? asked : null;
   const summary = summaryOf(trainings);
   const shown = filter ? trainings.filter((t) => t.status === filter) : trainings;
@@ -59,6 +66,8 @@ export default async function DashboardPage({
           </div>
         </div>
       </section>
+
+      {team && <TeamSummary people={team} />}
 
       <section aria-labelledby="trainings" className="mt-8">
         <div className="flex flex-wrap items-end justify-between gap-3">
@@ -261,5 +270,44 @@ function Row({ training: t }: { training: Learning }) {
         )}
       </div>
     </li>
+  );
+}
+
+/** For a manager: how their team is doing with its assigned trainings, and the way to the team dashboard. */
+function TeamSummary({ people }: { people: Awaited<ReturnType<typeof teamOverview>> }) {
+  const pending = people.reduce((n, p) => n + p.pending, 0);
+  const late = people.filter((p) => p.overdue > 0);
+  return (
+    <section
+      aria-label="Your team"
+      className={`mt-6 flex flex-col gap-3 rounded-xl border p-5 sm:flex-row sm:items-center ${
+        late.length ? "border-[#f1c4c6] bg-[#fff6f6]" : "border-line bg-surface"
+      }`}
+    >
+      <div className="flex-1">
+        <h2 className="text-lg font-bold">Your team</h2>
+        <p className="text-muted">
+          {people.length === 0
+            ? "No one has chosen you as their manager yet."
+            : pending === 0
+              ? `All ${people.length} people below you are up to date with their assigned trainings.`
+              : `${pending} assigned ${pending === 1 ? "training is" : "trainings are"} pending across ${people.length} people.`}
+          {late.length > 0 && (
+            <strong className="text-[#a3242a]">
+              {" "}
+              {late.length} {late.length === 1 ? "person is" : "people are"} overdue:{" "}
+              {late
+                .slice(0, 3)
+                .map((p) => p.name.split(" ")[0])
+                .join(", ")}
+              {late.length > 3 ? ` and ${late.length - 3} more` : ""}.
+            </strong>
+          )}
+        </p>
+      </div>
+      <Link href="/dashboard/team" className="btn shrink-0">
+        Open team dashboard
+      </Link>
+    </section>
   );
 }

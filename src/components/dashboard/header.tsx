@@ -1,22 +1,29 @@
 import Link from "next/link";
+import { getUser } from "@/lib/session";
+import { leadsTeam } from "@/lib/teams";
 
 const TABS = [
   { href: "/dashboard", label: "Overview" },
   { href: "/dashboard/activity", label: "Activity" },
   { href: "/dashboard/sections", label: "Sections" },
   { href: "/dashboard/time", label: "Learning time" },
+  /** Only for managers. */
+  { href: "/dashboard/team", label: "My team" },
 ] as const;
 
 export type Tab = (typeof TABS)[number]["href"];
 
-/** The title of the Dashboard, and its dashboards as tabs. */
-export function DashboardHeader({ current, intro }: { current: Tab; intro: string }) {
+/** The title of the Dashboard, and its dashboards as tabs. Managers also get their team's. */
+export async function DashboardHeader({ current, intro }: { current: Tab; intro: string }) {
+  const user = await getUser();
+  const manager = user ? await leadsTeam(user.id) : false;
+  const tabs = TABS.filter((tab) => manager || tab.href !== "/dashboard/team");
   return (
     <>
       <h1 className="text-3xl font-bold">Dashboard</h1>
       <p className="mt-1 text-muted">{intro}</p>
       <nav aria-label="Dashboards" className="mt-5 flex gap-1 overflow-x-auto border-b border-line">
-        {TABS.map((tab) => (
+        {tabs.map((tab) => (
           <Link
             key={tab.href}
             href={tab.href}

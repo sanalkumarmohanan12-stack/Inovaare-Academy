@@ -1,10 +1,13 @@
 import "server-only";
+import { readFileSync } from "node:fs";
+import path from "node:path";
 import nodemailer from "nodemailer";
-import { PRODUCT_NAME } from "./brand";
+import { PRODUCT, PRODUCT_NAME } from "./brand";
 
-// Email from the app: invitations for customers and prospects. It goes through any SMTP server, such as Microsoft 365,
-// Google Workspace, Azure Communication Services or SendGrid, with the settings in the server's .env. Without them,
-// the admin copies the link or opens it in their own email app instead.
+// Email from the app: invitations for customers and prospects, and notifications about trainings (notifications.ts).
+// It goes through any SMTP server, such as Microsoft 365, Google Workspace, Azure Communication Services or SendGrid,
+// with the settings in the server's .env. Without them, the admin copies the link or opens it in their own email app
+// instead, and notifications only go under the bell.
 
 /** Set up: a server and a sender, and the password too when it signs in with a user. */
 export const emailReady = () =>
@@ -35,13 +38,30 @@ export type Message = { subject: string; text: string; html: string };
 export async function sendEmail(to: string, message: Message): Promise<string | null> {
   if (!emailReady()) return "Email isn't set up on the server yet.";
   try {
-    await transporter().sendMail({ from: process.env.EMAIL_FROM, to, ...message });
+    await transporter().sendMail({
+      from: process.env.EMAIL_FROM,
+      to,
+      ...message,
+      // The signature's logo goes inside the email, so it shows without downloading pictures from the web.
+      attachments: [{ filename: "elevate.png", path: SIGNATURE_FILE, cid: SIGNATURE_CID }],
+    });
     return null;
   } catch (error) {
     console.error("The email couldn't be sent:", error);
     return "The email couldn't be sent. Check the email settings on the server, or copy the link instead.";
   }
 }
+
+/** The signature: Elevate's logo, the twins and the name (made from twins-logo.tsx), at three times its size. */
+const SIGNATURE_FILE = path.join(process.cwd(), "public", "email", "elevate-signature.png");
+export const SIGNATURE_CID = "elevate-signature";
+
+/** The signature's logo as base64, for an email that is sent by hand instead (see notifications.ts). */
+export const signaturePng = () => readFileSync(SIGNATURE_FILE).toString("base64");
+
+/** The part of an email inside its card, from the greeting to the signature: to paste into a new Outlook message. */
+export const contentOf = (html: string) =>
+  html.slice(html.indexOf("<!--content-->") + 14, html.indexOf("<!--/content-->")).trim();
 
 const escape = (text: string) => text.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
@@ -68,18 +88,27 @@ function layout({
     "",
     after,
     "",
-    `– ${PRODUCT_NAME}`,
+    "--",
+    `The ${PRODUCT} team`,
+    "Inovaare",
   ].join("\n");
   const html = `<!doctype html><html><body style="margin:0;background:#eef2fb;font-family:Segoe UI,Arial,sans-serif;color:#14203d">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="padding:32px 12px"><tr><td align="center">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#ffffff;border-radius:16px;overflow:hidden">
 <tr><td style="background:#1d46c4;padding:20px 28px;color:#ffffff;font-size:20px;font-weight:700">${escape(PRODUCT_NAME)}</td></tr>
 <tr><td style="padding:28px">
+<!--content-->
 <p style="margin:0 0 16px;font-size:17px;font-weight:600">${escape(hello)}</p>
 ${lines.map((l) => `<p style="margin:0 0 14px;font-size:16px;line-height:1.55">${escape(l)}</p>`).join("")}
-<p style="margin:24px 0"><a href="${escape(link)}" style="display:inline-block;background:#1d46c4;color:#ffffff;text-decoration:none;font-weight:600;font-size:16px;padding:12px 22px;border-radius:10px">${escape(button)}</a></p>
+<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:24px 0;border-collapse:separate"><tr><td align="center" bgcolor="#1d46c4" style="background-color:#1d46c4;border-radius:10px;padding:12px 24px;mso-padding-alt:12px 24px"><a href="${escape(link)}" target="_blank" style="display:inline-block;color:#ffffff;text-decoration:none;font-family:Segoe UI,Arial,sans-serif;font-weight:600;font-size:16px;line-height:20px"><span style="color:#ffffff">${escape(button)}</span></a></td></tr></table>
 <p style="margin:0 0 6px;font-size:14px;color:#5b6785">${escape(after)}</p>
 <p style="margin:0;font-size:13px;color:#5b6785;word-break:break-all">${escape(link)}</p>
+<table role="presentation" cellpadding="0" cellspacing="0" style="margin-top:28px;border-top:1px solid #e1e7f5;padding-top:18px;width:100%"><tr><td>
+<img src="cid:${SIGNATURE_CID}" width="180" height="60" alt="${escape(PRODUCT)}" style="display:block;border:0;width:180px;height:60px">
+<p style="margin:8px 0 0;font-size:14px;color:#14203d;font-weight:600">The ${escape(PRODUCT)} team</p>
+<p style="margin:2px 0 0;font-size:13px;color:#5b6785">Inovaare</p>
+</td></tr></table>
+<!--/content-->
 </td></tr></table></td></tr></table></body></html>`;
   return { text, html };
 }
@@ -119,6 +148,40 @@ export function tourInvite(i: { name: string; link: string; days: number }): Mes
       button: "Start the tour",
       link: i.link,
       after: `The link works for ${i.days} days. If the button doesn't work, copy this address into your browser:`,
+    }),
+  };
+}
+
+/** A notification from the Elevate team about a training: it is out, or it is assigned with a due date. */
+export function noticeEmail(i: {
+  name: string;
+  training: string;
+  kind: "LAUNCH" | "ASSIGNMENT";
+  dueAt: Date | null;
+  message: string | null;
+  link: string;
+}): Message {
+  const due = i.dueAt
+    ? i.dueAt.toLocaleDateString("en-US", { dateStyle: "long", timeZone: "UTC" })
+    : null;
+  const assigned = i.kind === "ASSIGNMENT";
+  return {
+    subject: assigned
+      ? `Please complete ${i.training}${due ? ` by ${due}` : ""}`
+      : `New in ${PRODUCT_NAME}: ${i.training}`,
+    ...layout({
+      hello: `Hello ${i.name},`,
+      lines: [
+        assigned
+          ? `You have a training to complete in ${PRODUCT_NAME}: ${i.training}.${due ? ` Please complete it by ${due}.` : ""}`
+          : `A new training is ready for you in ${PRODUCT_NAME}: ${i.training}.`,
+        ...(i.message ? [i.message] : []),
+        "Learn at your own pace, and come back to any topic whenever you need it.",
+      ],
+      button: "Start training",
+      link: i.link,
+      after:
+        "The link takes you straight to the training; sign in first if you are asked to. If the button doesn't work, copy this address into your browser:",
     }),
   };
 }

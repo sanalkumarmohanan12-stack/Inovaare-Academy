@@ -94,3 +94,53 @@ export function coverOf(chosen: string | null | undefined, place: number) {
 }
 export const coverColor = (chosen: string | null | undefined, place: number) =>
   coverOf(chosen, place).color;
+
+/*
+ * The colors of the books on the Library shelf, from the Elevate presentation (video/presentation/pitch.tsx): each
+ * training it shows keeps its color there. The others take the presentation's colors in turn: bright ones for the
+ * products, deep ones for compliance.
+ */
+const SHELF_COLORS: Record<string, string> = {
+  "delegation-oversight": "#d6232c",
+  "external-audit": "#2453c4",
+  "internal-audit": "#0f8a8a",
+  "risk-management": "#e07b12",
+  "policy-and-procedures": "#6b3fc4",
+  "regulatory-library": "#1c7a3e",
+  "universe-management-system": "#1f5fa8",
+  "kpi-monitoring": "#c4307a",
+  hipaa: "#8c1d24",
+  "fraud-waste-and-abuse": "#8a5a12",
+  "information-security": "#23407a",
+};
+const PRODUCT_COLORS = [
+  "#d6232c",
+  "#2453c4",
+  "#0f8a8a",
+  "#e07b12",
+  "#6b3fc4",
+  "#1c7a3e",
+  "#1f5fa8",
+  "#c4307a",
+];
+const COMPLIANCE_COLORS = [
+  "#8c1d24",
+  "#8a5a12",
+  "#23407a",
+  "#1d6b5f",
+  "#5a2d8c",
+  "#7d2352",
+  "#2f6a2a",
+  "#9a4413",
+];
+
+/** A book's color on the Library shelf: the one chosen on the admin page, else the presentation's. */
+export function shelfColor(
+  product: { slug: string; cover: string | null; section: string },
+  place: number,
+) {
+  const chosen = COVERS.find((c) => c.id === product.cover);
+  if (chosen) return chosen.color;
+  const colors = product.section === "COMPLIANCE" ? COMPLIANCE_COLORS : PRODUCT_COLORS;
+  return SHELF_COLORS[product.slug] ?? colors[place % colors.length];
+}
