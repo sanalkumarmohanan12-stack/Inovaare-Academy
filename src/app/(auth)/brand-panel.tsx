@@ -23,7 +23,6 @@ export function BrandPanel() {
         <br />
         One helps you <strong>prove it</strong>.
       </p>
-      <p className={styles.names}>Meet Ally and Apex, your guides through every training.</p>
     </aside>
   );
 }

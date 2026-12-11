@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { TO_LIBRARY } from "@/lib/page-transitions";
 
 const links = [
-  { href: "/dashboard", label: "My Learning Dashboard", pages: /^\/(dashboard|lessons)/ },
+  { href: "/dashboard", label: "Dashboard", pages: /^\/(dashboard|lessons)/ },
   { href: "/welcome", label: "Library", pages: /^\/(welcome|products|courses)/ },
 ];
 

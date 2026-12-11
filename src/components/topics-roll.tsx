@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useRef, useSyncExternalStore, type RefObject } from "react";
+import { useEffect, useLayoutEffect, useRef, useSyncExternalStore, type RefObject } from "react";
 import { createPortal } from "react-dom";
-import { cueTwins } from "./twins/twins-events";
+import { cueTwins, TOPICS_ROLLED_EVENT } from "./twins/twins-events";
 import { TwinsLogo, type Feelings } from "./twins/twins-logo";
 import styles from "./topics-roll.module.css";
 
@@ -15,23 +15,14 @@ const FLY_BACK = 750;
 /** The drawing's height for its width, and where the twins' feet are in it. */
 const TALL = 1330 / 1864;
 const FEET = 0.93;
-/** A mark older than this is from a book that never opened its topics: forget it. */
-const FRESH = 8000;
-
 /**
- * Asks the twins to roll down the topics of the training about to open: the Library calls it when a
- * book is clicked. Until they do, the topics are rolled up (topics.module.css).
- */
-export function markTopicsRoll() {
-  document.documentElement.dataset.rollTopics = String(Date.now());
-}
-
-/**
- * Opening a training from the Library: the twins hop off the logo at the top, land at the top of the
- * list of topics, and roll it down like a blind, riding its roller, so the topics appear behind
- * them. At the bottom they cheer, and fly back to the logo. Any click or key skips it.
+ * Coming into a training in the Learning Studio: the twins hop off the logo at the top, land at the
+ * top of the list of topics, and roll it down like a blind, riding its roller, so the topics appear
+ * behind them. At the bottom they cheer, and fly back to the logo. Any click or key skips it. It
+ * plays each time the training is opened, not when moving between its topics.
  *
- * Only on computers, and not when the computer asks for less motion: there the topics just show.
+ * The list starts rolled up (its data-rolled, topics.module.css). Only on computers, and not when the
+ * computer asks for less motion: there the topics just show.
  */
 export function TopicsRoll({ list }: { list: RefObject<HTMLElement | null> }) {
   // The twins' stage goes on the page's body, so only in the browser.
@@ -44,23 +35,27 @@ export function TopicsRoll({ list }: { list: RefObject<HTMLElement | null> }) {
   const twins = useRef<HTMLDivElement>(null);
   const roller = useRef<HTMLDivElement>(null);
   const feelings = useRef<Feelings>(null);
+  /** Whether the twins roll the topics down this time: decided before the page is painted. */
+  const play = useRef(false);
+
+  // Each time the training opens (also when coming back to it), before the page is painted.
+  useLayoutEffect(() => {
+    const nav = list.current;
+    if (!nav || !inBrowser) return;
+    play.current =
+      nav.offsetParent !== null &&
+      matchMedia("(width >= 64rem) and (prefers-reduced-motion: no-preference)").matches;
+    if (play.current) nav.setAttribute("data-rolled", "");
+    else nav.removeAttribute("data-rolled");
+  }, [inBrowser, list]);
 
   useEffect(() => {
     const root = document.documentElement;
-    const mark = Number(root.dataset.rollTopics);
-    if (!inBrowser || !mark) return;
     const nav = list.current;
     const show = stage.current;
     const pair = twins.current;
     const bar = roller.current;
-    const play =
-      Date.now() - mark < FRESH &&
-      nav?.offsetParent &&
-      matchMedia("(width >= 64rem) and (prefers-reduced-motion: no-preference)").matches;
-    if (!play || !nav || !show || !pair || !bar) {
-      delete root.dataset.rollTopics;
-      return;
-    }
+    if (!inBrowser || !play.current || !nav || !show || !pair || !bar) return;
 
     const timers: number[] = [];
     const moves: Animation[] = [];
@@ -102,7 +97,7 @@ export function TopicsRoll({ list }: { list: RefObject<HTMLElement | null> }) {
 
       // 2. They roll the topics down.
       at(LANDED, () => {
-        delete root.dataset.rollTopics;
+        nav.removeAttribute("data-rolled");
         const easing = "cubic-bezier(0.45, 0, 0.4, 1)";
         pair.firstElementChild?.classList.add(styles.walk);
         moves.push(
@@ -160,6 +155,7 @@ export function TopicsRoll({ list }: { list: RefObject<HTMLElement | null> }) {
         finish();
         // Home again: the logo giggles.
         window.setTimeout(() => cueTwins("right"), 60);
+        window.dispatchEvent(new Event(TOPICS_ROLLED_EVENT));
       });
     });
 
@@ -167,7 +163,7 @@ export function TopicsRoll({ list }: { list: RefObject<HTMLElement | null> }) {
       timers.forEach((t) => window.clearTimeout(t));
       moves.forEach((m) => m.cancel());
       pair?.firstElementChild?.classList.remove(styles.walk);
-      delete root.dataset.rollTopics;
+      nav?.removeAttribute("data-rolled");
       delete root.dataset.twinsAway;
       if (show) show.hidden = true;
     }
@@ -189,7 +185,6 @@ export function TopicsRoll({ list }: { list: RefObject<HTMLElement | null> }) {
         <div>
           <TwinsLogo
             still
-            quiet
             onFeelings={(f) => {
               feelings.current = f;
             }}

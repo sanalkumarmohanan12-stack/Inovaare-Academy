@@ -9,11 +9,11 @@ const TABS = [
 
 export type Tab = (typeof TABS)[number]["href"];
 
-/** The title of My Learning Dashboard, and its dashboards as tabs. */
+/** The title of the Dashboard, and its dashboards as tabs. */
 export function DashboardHeader({ current, intro }: { current: Tab; intro: string }) {
   return (
     <>
-      <h1 className="text-3xl font-bold">My Learning Dashboard</h1>
+      <h1 className="text-3xl font-bold">Dashboard</h1>
       <p className="mt-1 text-muted">{intro}</p>
       <nav aria-label="Dashboards" className="mt-5 flex gap-1 overflow-x-auto border-b border-line">
         {TABS.map((tab) => (

@@ -5,7 +5,7 @@ import { stepMs } from "./courses";
 import { db } from "./db";
 import { ASSESSMENT } from "./studio/draft";
 
-// What a learner has done in each training of the library, for My Learning Dashboard.
+// What a learner has done in each training of the library, for the Dashboard.
 
 export const STATUSES = {
   completed: "Completed",

@@ -13,7 +13,7 @@ import { firstName } from "@/lib/first-name";
 import { LIBRARY, OPEN_PRODUCT, productName } from "@/lib/page-transitions";
 import { coverOf } from "@/lib/covers";
 import { listProducts, type Product } from "@/lib/products";
-import { requireUser } from "@/lib/session";
+import { requireUser, signedInAt } from "@/lib/session";
 import { hasVoice } from "@/lib/voice";
 import { BookIcon } from "./book-icon";
 import { LibraryArrival } from "./library-arrival";
@@ -89,7 +89,7 @@ export default async function WelcomePage() {
       <h1 className="sr-only">Library</h1>
       <ViewTransition {...LIBRARY}>
         <div className={styles.library} data-arrive>
-          <LibraryArrival name={name} />
+          <LibraryArrival name={name} signedIn={await signedInAt()} />
           <div className={styles.bookcase} data-single={shelves.length === 1 || undefined}>
             {shelves.map(({ id, title, columns }, shelf) => {
               const items = products.filter((p) => p.section === id);

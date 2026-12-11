@@ -20,7 +20,7 @@ type Face = {
   width: number;
   /** Which eye faces the other twin. */
   near: 0 | 1;
-  /** Where their hearts, sparkles and thoughts appear, beside the head. */
+  /** Where their sparkles and thoughts appear, beside the head. */
   fx: [number, number];
   /** The arm that comes out to wave: from the side of the body to the hand. */
   arm: [from: [number, number], hand: [number, number]];
@@ -56,13 +56,10 @@ const APEX_FACE: Face = {
   ],
 };
 
-const HEART = "M0 22C-36-6-42-36-22-48C-10-55 0-46 0-36C0-46 10-55 22-48C42-36 36-6 0 22Z";
 const SPARKLE = "M0-34L8-8 34 0 8 8 0 34-8 8-34 0-8-8Z";
 /** A little mitten, pointing up from its wrist at 0 0, and its thumb. */
 const MITTEN = "M-40 0V-72Q-40-118 0-118Q40-118 40-72V0Q40 14 26 14H-26Q-40 14-40 0Z";
 const THUMB = "M-34-30Q-70-40-66-74Q-62-92-44-82";
-/** Says hello once a visit, when the logo first shows in the app. */
-const GREETED = "elevate-twins-greeted";
 
 /**
  * Elevate's logo: the twins Ally and Apex, who are the two peaks of the Inovaare logo. They walk in
@@ -74,7 +71,6 @@ export function TwinsLogo({
   className = "",
   phase = "idle",
   still = false,
-  quiet = false,
   onFeelings,
 }: {
   className?: string;
@@ -82,8 +78,6 @@ export function TwinsLogo({
   phase?: TalkPhase;
   /** Already together, without walking in. */
   still?: boolean;
-  /** Doesn't say hello by itself when it first shows. */
-  quiet?: boolean;
   /** Gets what the twins can be told to feel or do, once they are ready. */
   onFeelings?: (feelings: Feelings) => void;
 }) {
@@ -128,17 +122,11 @@ export function TwinsLogo({
     }
 
     feelings.current = startFeelings(svg);
-    let hello = 0;
     onFeelings?.(feelings.current);
-    if (still && !quiet && !sessionStorage.getItem(GREETED)) {
-      sessionStorage.setItem(GREETED, "1");
-      hello = window.setTimeout(() => feelings.current?.cue("hello"), 900);
-    }
     window.addEventListener("pointermove", onPointer, { passive: true });
     document.addEventListener("focusin", onFocus);
     document.addEventListener("focusout", onFocus);
     return () => {
-      window.clearTimeout(hello);
       feelings.current?.stop();
       feelings.current = null;
       cancelAnimationFrame(frame);
@@ -304,10 +292,8 @@ function Twin({
               className={`${styles.mouth} ${styles.o} ${styles.inside}`}
             />
             {children}
-            {/* Hearts, sparkles and thoughts, beside the head. */}
+            {/* Sparkles and thoughts, beside the head. */}
             <g className={styles.fx} transform={`translate(${fx[0]} ${fx[1]})`}>
-              <path d={HEART} className={styles.heart} />
-              <path d={HEART} className={`${styles.heart} ${styles.second}`} />
               {[
                 [0, 0],
                 [-70, 90],

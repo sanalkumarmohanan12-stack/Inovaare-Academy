@@ -2,9 +2,10 @@
 .panel {
   position: relative;
   border: 1px solid rgb(255 255 255 / 0.2);
+  /* A deeper night blue, with light catching its top left corner. */
   background:
-    radial-gradient(120% 40% at 0% 0%, rgb(76 215 246 / 0.16), transparent),
-    linear-gradient(170deg, #17368c, var(--color-navy) 55%, #0a1c52);
+    radial-gradient(120% 40% at 0% 0%, rgb(76 215 246 / 0.14), transparent),
+    linear-gradient(170deg, #0b1f58, #07143d 55%, #030a26);
   box-shadow:
     inset 0 1px 0 rgb(255 255 255 / 0.2),
     0 10px 24px rgb(7 19 56 / 0.25);
@@ -14,6 +15,22 @@
     margin: 0.875rem 0.5rem 1.5rem 0.875rem;
     border-radius: 1rem;
     overflow: hidden;
+    /*
+     * A thick board, like the sign-in card: its thickness shows along the left and bottom edges, in
+     * layers of blue that darken towards the back, with a bevelled rim of light and its shadow
+     * falling on the page.
+     */
+    box-shadow:
+      inset 1px 1px 0 rgb(255 255 255 / 0.28),
+      inset -1px -1px 0 rgb(0 0 0 / 0.35),
+      -2px 2px 0 #2b51b4,
+      -4px 4px 0 #2446a2,
+      -6px 6px 0 #1d3b90,
+      -8px 8px 0 #16307d,
+      -10px 10px 0 #10266a,
+      -12px 12px 1px #0a1c56,
+      -24px 30px 40px rgb(7 19 56 / 0.35),
+      -40px 60px 80px rgb(7 19 56 / 0.2);
   }
   /* A panel that scrolls as a whole, such as the editor's, instead of a list inside it. */
   .panel.scrolls {
@@ -85,7 +102,18 @@
   border-left: var(--line);
 }
 
-/* Rolled up until the twins roll the topics down, when a training opens from the Library (topics-roll.tsx). */
-:global(html[data-roll-topics]) .list {
-  clip-path: inset(0 0 100% 0);
+/*
+ * Rolled up until the twins roll the topics down, when a training opens (topics-roll.tsx). If they
+ * never come, the topics show after a few seconds anyway.
+ */
+@media (width >= 64rem) and (prefers-reduced-motion: no-preference) {
+  .list[data-rolled] {
+    clip-path: inset(0 0 100% 0);
+    animation: unrolled 0s 5s forwards;
+  }
+}
+@keyframes unrolled {
+  to {
+    clip-path: none;
+  }
 }

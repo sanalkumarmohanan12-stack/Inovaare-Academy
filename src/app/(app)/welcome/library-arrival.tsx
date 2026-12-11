@@ -5,8 +5,10 @@ import { createPortal } from "react-dom";
 import { cueTwins } from "@/components/twins/twins-events";
 import type { Twin } from "@/components/twins/twins-feelings";
 import { TwinsLogo, type Feelings } from "@/components/twins/twins-logo";
-import { markTopicsRoll } from "@/components/topics-roll";
 import styles from "./arrival.module.css";
+
+/** The sign-in that the twins last welcomed, in this browser. */
+const WELCOMED = "elevate-welcomed";
 
 /** When each part of the arrival happens, in ms from the start. */
 const WALKED_IN = 1500;
@@ -31,11 +33,20 @@ const BRINGS: Record<Twin, string> = { ally: "compliance", apex: "product" };
  * books drop in. Then they meet in the middle, wave and say hello, and fly up to the top left
  * corner, where they become the Elevate logo again. Any click or key skips to the end.
  *
- * Only on computers, and not when the computer asks for less motion: there the Library just shows.
+ * Only once a sign-in: coming back to the Library later, the twins in the top logo just zoom in and
+ * wave. Only on computers, and not when the computer asks for less motion: there the Library just
+ * shows, and the logo waves.
  * The page must mark its library with data-arrive and its signs with data-sign (library.module.css
  * keeps the signs and books back until the twins have brought them).
  */
-export function LibraryArrival({ name }: { name: string }) {
+export function LibraryArrival({
+  name,
+  signedIn,
+}: {
+  name: string;
+  /** When the person signed in (session.ts): a new sign-in gets the whole welcome. */
+  signedIn: number;
+}) {
   const marker = useRef<HTMLSpanElement>(null);
   // The twins' stage goes on the page's body, so only in the browser.
   const inBrowser = useSyncExternalStore(
@@ -51,37 +62,35 @@ export function LibraryArrival({ name }: { name: string }) {
   const bubble = useRef<HTMLDivElement>(null);
 
   // Every time the Library shows (also when coming back to it), before the page is painted.
-  // A book opened: the twins will roll down its topics in the Learning Studio (topics-roll.tsx).
-  useEffect(() => {
-    const library = marker.current?.closest<HTMLElement>("[data-arrive]");
-    if (!library) return;
-    const onClick = (event: MouseEvent) => {
-      const book = (event.target as Element).closest('a[href^="/products/"]');
-      if (book && !event.metaKey && !event.ctrlKey && !event.shiftKey) markTopicsRoll();
-    };
-    library.addEventListener("click", onClick);
-    return () => library.removeEventListener("click", onClick);
-  }, []);
-
   useLayoutEffect(() => {
     const library = marker.current?.closest<HTMLElement>("[data-arrive]");
     // Waits for the twins' stage, which is only there once in the browser.
     if (!library || !inBrowser) return;
     delete library.dataset.placed;
     delete library.dataset.arrived;
-    play.current = matchMedia(
-      "(width >= 64rem) and (prefers-reduced-motion: no-preference)",
-    ).matches;
+    // The sign-in welcomed last, and when. React may set the page up twice in a row while developing:
+    // the second time, moments later, is still the same welcome.
+    const [last, at] = (localStorage.getItem(WELCOMED) ?? "").split("|").map(Number);
+    const welcomed = last === signedIn && Date.now() - at > 1500;
+    if (last !== signedIn) localStorage.setItem(WELCOMED, `${signedIn}|${Date.now()}`);
+    play.current =
+      !welcomed &&
+      matchMedia("(width >= 64rem) and (prefers-reduced-motion: no-preference)").matches;
     if (!play.current) {
       library.dataset.placed = "";
-      return;
+      library.dataset.arrived = "";
+      // A refresh of the Library: nothing to greet.
+      if (justReloaded()) return;
+      // Back in the Library from another page: the twins in the top logo zoom in and wave.
+      const hello = window.setTimeout(() => cueTwins("hello"), 450);
+      return () => window.clearTimeout(hello);
     }
     // The top logo is away until they fly back to it.
     document.documentElement.dataset.twinsAway = "";
     return () => {
       delete document.documentElement.dataset.twinsAway;
     };
-  }, [inBrowser]);
+  }, [inBrowser, signedIn]);
 
   useEffect(() => {
     const library = marker.current?.closest<HTMLElement>("[data-arrive]");
@@ -263,7 +272,6 @@ export function LibraryArrival({ name }: { name: string }) {
                 <div className={styles.body}>
                   <TwinsLogo
                     still
-                    quiet
                     onFeelings={(f) => {
                       feelings.current[who] = f;
                     }}
@@ -284,4 +292,11 @@ export function LibraryArrival({ name }: { name: string }) {
 /** Nothing to subscribe to: being in the browser doesn't change. */
 function noChanges() {
   return () => {};
+}
+
+/** Whether the page has just been refreshed, rather than the Library opened from another page. */
+function justReloaded() {
+  const [load] = performance.getEntriesByType("navigation") as PerformanceNavigationTiming[];
+  // The refresh is the page's own load: coming back to the Library later is a visit again.
+  return load?.type === "reload" && performance.now() < 5000;
 }

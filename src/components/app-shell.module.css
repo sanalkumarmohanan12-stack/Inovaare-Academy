@@ -13,7 +13,7 @@
   isolation: isolate;
   background:
     radial-gradient(40rem 8rem at 8% 0, rgb(76 215 246 / 0.2), transparent),
-    radial-gradient(50rem 10rem at 90% 0, rgb(62 112 232 / 0.45), transparent),
+    radial-gradient(50rem 10rem at 90% 0, rgb(62 112 232 / 0.3), transparent),
     linear-gradient(
       115deg,
       transparent 16%,
@@ -22,7 +22,7 @@
       rgb(255 255 255 / 0.04) 64.1% 76%,
       transparent 76.1%
     ),
-    linear-gradient(var(--color-night), var(--color-navy));
+    linear-gradient(#040c26, var(--color-night));
   box-shadow: 0 6px 18px rgb(7 19 56 / 0.18);
 }
 /*
@@ -51,13 +51,44 @@
  */
 .page[data-space="studio"] {
   background:
-    radial-gradient(50rem 8rem at 85% 0, rgb(76 215 246 / 0.18), transparent),
-    linear-gradient(#0b1f5c 0, #1a46a8 3.5rem, #9dbaf2 5.25rem, #eaf1fd 7.5rem, #ffffff 9.5rem);
+    radial-gradient(50rem 8rem at 85% 0, rgb(76 215 246 / 0.12), transparent),
+    linear-gradient(#071338 0, #12347f 3.5rem, #8fadea 5.25rem, #eaf1fd 7.5rem, #ffffff 9.5rem);
   background-color: #fff;
 }
 .page[data-space="studio"] .bar {
   background: none;
   box-shadow: none;
+}
+/*
+ * In the Learning Studio the welcome is a step smaller, to leave the training the room, and sits a
+ * little higher in the bar, and on computers a little to the right.
+ */
+.page[data-space="studio"] .greeting {
+  font-size: 1.125rem;
+  /* The presentation's lettering, as on the Library's signs, instead of the serif. */
+  font-family: var(--font-sans);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  translate: 0 -0.5rem;
+}
+.page[data-space="studio"] .greeting strong {
+  font-weight: 800;
+}
+@media (width >= 64rem) {
+  /* …and a little to the right, towards the lesson. */
+  .page[data-space="studio"] .greeting {
+    translate: 3rem -0.5rem;
+  }
+}
+@media (width >= 64rem) {
+  .page[data-space="studio"] .greeting {
+    font-size: 1.5rem;
+  }
+}
+@media (width >= 80rem) {
+  .page[data-space="studio"] .greeting {
+    font-size: 1.875rem;
+  }
 }
 
 /* A raised piece of glass for the part of the app that is open. */

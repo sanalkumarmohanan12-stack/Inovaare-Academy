@@ -6,7 +6,7 @@ import { dateOf, percentOf } from "@/lib/certificates";
 import { listLearning, STATUSES, summaryOf, type Learning, type Status } from "@/lib/learning";
 import { requireLearner } from "@/lib/session";
 
-export const metadata: Metadata = { title: "My Learning Dashboard" };
+export const metadata: Metadata = { title: "Dashboard" };
 
 const SECTIONS = { COMPLIANCE: "Compliance", PRODUCT: "Product" } as const;
 

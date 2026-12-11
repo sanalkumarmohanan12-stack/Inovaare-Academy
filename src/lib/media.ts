@@ -3,7 +3,6 @@ import { createHash } from "node:crypto";
 import { createReadStream } from "node:fs";
 import { mkdir, readFile, rename, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
-import { Readable } from "node:stream";
 import { get, put } from "@vercel/blob";
 import sharp from "sharp";
 
@@ -67,8 +66,52 @@ export async function openMedia(name: string, range: string | null): Promise<Res
     headers.set("content-range", `bytes ${start}-${end}/${size}`);
   }
   headers.set("content-length", String(end - start + 1));
-  const body = Readable.toWeb(createReadStream(file, { start, end })) as ReadableStream;
-  return new Response(body, { status: headers.has("content-range") ? 206 : 200, headers });
+  return new Response(readPart(file, start, end), {
+    status: headers.has("content-range") ? 206 : 200,
+    headers,
+  });
+}
+
+/**
+ * Part of a file, for a Response. Browsers often stop a video or recording before its end (on a
+ * skip, or another lesson), so reading stops as soon as they do. Node's own Readable.toWeb goes on
+ * pushing into the closed stream, which crashes with "Controller is already closed".
+ */
+function readPart(file: string, start: number, end: number): ReadableStream<Uint8Array> {
+  const reading = createReadStream(file, { start, end });
+  return new ReadableStream<Uint8Array>({
+    start(controller) {
+      reading.on("data", (chunk) => {
+        try {
+          controller.enqueue(chunk as Buffer);
+          // Waits until the browser has taken what it has.
+          if ((controller.desiredSize ?? 1) <= 0) reading.pause();
+        } catch {
+          reading.destroy();
+        }
+      });
+      reading.on("end", () => {
+        try {
+          controller.close();
+        } catch {
+          // The browser already stopped.
+        }
+      });
+      reading.on("error", (error) => {
+        try {
+          controller.error(error);
+        } catch {
+          // The browser already stopped.
+        }
+      });
+    },
+    pull() {
+      reading.resume();
+    },
+    cancel() {
+      reading.destroy();
+    },
+  });
 }
 
 /** A stored file, for copying it into a training's folder. Null on a host that keeps files in Vercel Blob. */

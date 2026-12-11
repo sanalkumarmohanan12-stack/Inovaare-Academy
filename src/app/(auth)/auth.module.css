@@ -120,76 +120,56 @@
   color: #5fe3fb;
   font-weight: 800;
 }
-.names {
-  margin-top: 0.9rem;
-  max-width: 28rem;
-  font-size: 1.05rem;
-  color: #c9d4f5;
-}
-
 /*
  * A card of light frosted glass, brighter than the night behind it. The colors inside it are the
  * light-on-dark versions of the theme's, so the forms in it need no changes.
  */
 .card {
-  --color-ink: #ffffff;
-  --color-muted: #f3f6ff;
-  --color-line: rgb(255 255 255 / 0.3);
-  --color-field: rgb(255 255 255 / 0.32);
-  --color-surface: rgb(255 255 255 / 0.08);
-  --color-brand: #d2fbff;
-  --color-brand-strong: #ffffff;
-  --color-brand-soft: rgb(255 255 255 / 0.14);
-  --color-danger: #ff8f8a;
-  --color-accent: #8fe9ff;
-  --color-meter: #4cd7f6;
-  --color-focus: #4cd7f6;
+  /* White, with the app's colours for light pages. */
+  --color-ink: #0d1730;
+  --color-muted: #51607a;
+  --color-line: #d3ddef;
+  --color-field: #b9c6de;
+  --color-surface: #ffffff;
+  --color-brand: #2f66e0;
+  --color-brand-strong: #1b45b4;
+  --color-brand-soft: #e4ecfc;
+  --color-danger: #b4232b;
+  --color-accent: #1f56d6;
+  --color-meter: #2f66e0;
+  --color-focus: #2f66e0;
   position: relative;
-  color-scheme: dark;
+  color-scheme: light;
   color: var(--color-ink);
-  text-shadow: 0 1px 2px rgb(6 18 64 / 0.25);
-  background:
-    radial-gradient(120% 60% at 50% 0%, rgb(255 255 255 / 0.12), transparent 70%),
-    linear-gradient(160deg, rgb(215 228 255 / 0.38), rgb(170 196 250 / 0.24));
-  border: 1px solid rgb(255 255 255 / 0.42);
-  backdrop-filter: blur(24px) saturate(1.5);
+  background: radial-gradient(120% 50% at 50% 0%, #f4f8ff, transparent 70%), #ffffff;
+  border: 1px solid #ffffff;
   /*
-   * A thick pane of glass, upright and still: its thickness shows along the left and bottom edges,
-   * in layers that darken towards the back, with a bevelled rim of light and its shadow falling on
-   * the page behind.
+   * A thick white card, upright and still: its thickness shows along the left and bottom edges, in
+   * layers of pale blue that darken towards the back, with its shadow falling on the night blue.
    */
   box-shadow:
-    inset 1px 1px 0 rgb(255 255 255 / 0.7),
-    inset -1px -1px 0 rgb(40 70 160 / 0.5),
-    inset 0 0 40px rgb(255 255 255 / 0.06),
-    -2px 2px 0 rgb(200 218 255 / 0.75),
-    -4px 4px 0 rgb(170 195 250 / 0.65),
-    -6px 6px 0 rgb(135 165 238 / 0.6),
-    -8px 8px 0 rgb(100 132 220 / 0.55),
-    -10px 10px 0 rgb(70 102 196 / 0.55),
-    -12px 12px 1px rgb(40 70 160 / 0.5),
+    inset 0 -1px 0 rgb(13 23 48 / 0.06),
+    -2px 2px 0 #e3ebfb,
+    -4px 4px 0 #cbd9f6,
+    -6px 6px 0 #b0c5ef,
+    -8px 8px 0 #93ade6,
+    -10px 10px 0 #7392da,
+    -12px 12px 1px #5574c8,
     -30px 40px 50px rgb(2 8 30 / 0.5),
     -60px 80px 110px rgb(2 8 30 / 0.45),
-    0 0 120px -30px rgb(120 170 255 / 0.5);
-}
-/* Light catching the top edge of the glass. */
-.card::before {
-  content: "";
-  position: absolute;
-  inset: 0 12% auto;
-  height: 1px;
-  background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.8), transparent);
+    0 0 120px -30px rgb(120 170 255 / 0.45);
 }
 .card :global(.field) {
-  background: rgb(6 18 64 / 0.55);
+  background: #ffffff;
+  border-color: var(--color-field);
   transition:
     border-color 0.15s,
     box-shadow 0.15s;
 }
 .card :global(.field:focus) {
-  border-color: #5fe3fb;
+  border-color: #2f66e0;
   outline: none;
-  box-shadow: 0 0 0 3px rgb(95 227 251 / 0.22);
+  box-shadow: 0 0 0 3px rgb(47 102 224 / 0.18);
 }
 /* The red of the peaks for the main button. */
 .card :global(.btn) {
@@ -200,13 +180,15 @@
   background: #c81d26;
 }
 .card :global(.btn-quiet) {
-  background: rgb(255 255 255 / 0.16);
+  background: #ffffff;
+}
+.card nav a:not([aria-current]):hover {
+  color: var(--color-ink);
 }
 .card nav a[aria-current="page"] {
-  background: rgb(255 255 255 / 0.94);
-  color: #0b1f5c;
-  text-shadow: none;
-  box-shadow: none;
+  background: #0b1f5c;
+  color: #ffffff;
+  box-shadow: 0 2px 6px rgb(11 31 92 / 0.25);
 }
 
 @media (width < 64rem) {

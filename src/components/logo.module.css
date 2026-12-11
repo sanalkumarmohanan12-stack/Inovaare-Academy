@@ -16,6 +16,10 @@
 :global(html[data-twins-away]) .twins {
   opacity: 0;
 }
+/* Only Apex is away while it brings a certificate down (certificate-cheer.tsx). */
+:global(html[data-apex-away]) .twins :global([data-twin="apex"]) {
+  visibility: hidden;
+}
 /* White, as on the sign-in page, with a faint cyan glow. */
 .name {
   color: #fff;

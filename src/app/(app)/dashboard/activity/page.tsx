@@ -5,7 +5,7 @@ import { DashboardHeader, minutesOf, Panel, StatTile } from "@/components/dashbo
 import { dayKey, getLearningDetail, topicsOf } from "@/lib/learning";
 import { requireLearner } from "@/lib/session";
 
-export const metadata: Metadata = { title: "Activity · My Learning Dashboard" };
+export const metadata: Metadata = { title: "Activity · Dashboard" };
 
 const DAY = 86_400_000;
 const short = (date: Date) =>

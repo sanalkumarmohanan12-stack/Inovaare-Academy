@@ -11,6 +11,8 @@ export type TwinsMood =
 export const TWINS_EVENT = "elevate-twins";
 /** Where a conversation with the twins is, so every twins logo on the page can show it. */
 export const TWINS_TALK_EVENT = "elevate-twins-talk";
+/** The twins have rolled down a training's topics and are back in the logo (topics-roll.tsx). */
+export const TOPICS_ROLLED_EVENT = "elevate-topics-rolled";
 
 /** Makes every twins logo on the page react. */
 export function cueTwins(mood: TwinsMood) {

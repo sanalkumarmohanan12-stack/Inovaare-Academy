@@ -5,12 +5,20 @@
 const ALLY = "(?:al+(?:y|ie|i|ey|ee|ay)|aly)";
 /** Apex, as speech recognition writes it. */
 const APEX = "(?:a[ -]?pe(?:x|cks|ks|cs|c|ck)|apax|apics?|aipex|apecks)";
+/**
+ * More ways speech recognition writes the names, which only count right after "hey", "hi" or "okay":
+ * on their own they are ordinary words ("Holly", "epic"). "Hey Ally" comes out as "Hey Holly",
+ * "Hey Ellie" or "Hey Olly"; "Hey Apex" as "Hey a packs", "Hey a peaks", "Hey epics" or "Hey appex".
+ */
+const ALLY_HEARD = `(?:${ALLY}|h?ol+(?:y|ie)|el+(?:y|ie))`;
+const APEX_HEARD = `(?:${APEX}|a[ -]?(?:packs?|peaks?|pecs)|epi(?:cs?|x)|apix|ap+ex|apeks)`;
 /** Either twin, or both. */
-const TWIN = `(?:${ALLY}|${APEX}|twins|the twins)`;
-const HEY = "(?:hey|hay|hei|hi|hai|hello|helo)";
+const TWIN = `(?:${ALLY_HEARD}|${APEX_HEARD}|twins|the twins)`;
+/** "Hey", and how it is written when said quickly: "he Ally", "a Ally", "eh Ally". */
+const HEY = "(?:hey|hay|hei|he|hi|hai|hello|helo|eh|a|ay)";
 
 const CALL = new RegExp(
-  `\\b(?:${HEY}[\\s,.!]+${TWIN}|(?:ok|okay)[\\s,.!]+(?:${ALLY}|${APEX})|ha[iy]?l(?:e|i)?y)\\b`,
+  `\\b(?:${HEY}[\\s,.!]+${TWIN}|(?:ok|okay)[\\s,.!]+(?:${ALLY_HEARD}|${APEX_HEARD})|ha[iy]?l(?:e|i)?y|he+a?ly)\\b`,
   "gi",
 );
 const ALONE = new RegExp(`^\\W*(?:${ALLY}|${APEX})\\W*$`, "i");
@@ -35,7 +43,7 @@ const named = (word: string) => (new RegExp(`^${APEX}$`, "i").test(word) ? "Apex
 /** Corrects the names people say to the twins. */
 export function fixNames(text: string) {
   return text
-    .replace(CALL, (call) => (new RegExp(APEX, "i").test(call) ? "Hey Apex" : "Hey Ally"))
+    .replace(CALL, (call) => (new RegExp(APEX_HEARD, "i").test(call) ? "Hey Apex" : "Hey Ally"))
     .replace(
       CLOSE_TO_NAME,
       (_, before: string, gap: string, name: string) => before + gap + named(name),

@@ -1,4 +1,4 @@
-// Colors for the charts of My Learning Dashboard. Each training keeps its color, by its place in the Library, on
+// Colors for the charts of the Dashboard. Each training keeps its color, by its place in the Library, on
 // every chart. The order was checked for color blindness (dataviz validator): don't reorder it.
 
 export const SERIES = [

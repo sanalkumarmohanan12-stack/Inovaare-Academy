@@ -11,7 +11,7 @@ import { PageFrame } from "./page-frame";
 import { Avatar } from "./profile/avatar";
 import { ProfileLink } from "./profile/profile-link";
 import { SignOutButton } from "./sign-out-button";
-import { SpaceName } from "./space-name";
+import { TopGreeting } from "./top-greeting";
 import styles from "./app-shell.module.css";
 
 /** Header for everything except the sign-in and sign-up pages. */
@@ -40,15 +40,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 const fraunces = Fraunces({ subsets: ["latin"], axes: ["opsz", "SOFT"] });
 
 /** Between the logo and the links, or on a line of its own below them when there is no room. */
-const greeting = `${fraunces.className} order-last w-full truncate pb-1 text-xl leading-snug lg:order-none lg:w-auto lg:min-w-0 lg:flex-1 lg:pb-0 lg:text-center lg:text-3xl xl:text-4xl [font-variation-settings:'SOFT'_50]`;
+const greeting = `${fraunces.className} ${styles.greeting} order-last w-full truncate pb-1 text-xl leading-snug lg:order-none lg:w-auto lg:min-w-0 lg:flex-1 lg:pb-0 lg:text-center lg:text-3xl xl:text-4xl [font-variation-settings:'SOFT'_50]`;
 
 async function Greeting() {
   const user = await getUser();
   if (!user) return null;
   return (
     <p className={greeting}>
-      Welcome, <strong className="font-bold text-accent">{firstName(user.name)}</strong>, to{" "}
-      <SpaceName prospect={isProspect(user)} />
+      <TopGreeting name={firstName(user.name)} prospect={isProspect(user)} />
     </p>
   );
 }

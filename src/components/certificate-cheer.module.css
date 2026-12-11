@@ -1,0 +1,82 @@
+/* Apex bringing down the certificate (certificate-cheer.tsx), over the page. */
+.stage {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  pointer-events: none;
+}
+.stage[hidden] {
+  display: none;
+}
+/* A whole twins logo with Ally hidden, so it lines up with Apex in the top logo. */
+.apex {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform: translateX(-200vw);
+  transform-origin: 0 0;
+  will-change: transform;
+}
+.apex [data-twin="ally"],
+.apex svg > ellipse {
+  visibility: hidden;
+}
+.body {
+  position: relative;
+}
+/* Held up in Apex's raised hand (its arm in twins-logo.tsx), the hand behind it. */
+.certificate {
+  position: absolute;
+  top: 3%;
+  left: 68.4%;
+  width: 30%;
+  rotate: 8deg;
+  filter: drop-shadow(0 6px 10px rgb(2 6 26 / 0.35));
+}
+/* What Apex says, in a speech bubble under it. */
+.bubble {
+  position: absolute;
+  max-width: min(36rem, 90vw);
+  padding: 0.85rem 1.4rem;
+  border-radius: 1.1rem;
+  background: #fff;
+  color: #0a1a52;
+  font-size: 1.35rem;
+  font-weight: 700;
+  text-align: center;
+  box-shadow: 0 14px 34px rgb(2 6 26 / 0.35);
+  translate: -50% 0;
+  transform-origin: 50% 0;
+  animation: say 0.35s cubic-bezier(0.3, 1.5, 0.5, 1) both;
+}
+.bubble strong {
+  color: #1f56d6;
+  font-weight: 800;
+}
+/* Its tail points up at Apex. */
+.bubble::before {
+  content: "";
+  position: absolute;
+  top: -9px;
+  left: 50%;
+  width: 18px;
+  height: 18px;
+  background: #fff;
+  translate: -50% 0;
+  rotate: 45deg;
+}
+.bubble[hidden] {
+  display: none;
+}
+@keyframes say {
+  from {
+    opacity: 0;
+    scale: 0.4;
+  }
+}
+.bit {
+  position: absolute;
+  width: 10px;
+  height: 14px;
+  border-radius: 2px;
+}

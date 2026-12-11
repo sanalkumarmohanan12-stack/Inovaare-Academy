@@ -1,8 +1,10 @@
 import { Suspense, ViewTransition } from "react";
+import { CertificateCheer } from "@/components/certificate-cheer";
 import { Loading } from "@/components/loading";
 import { Novi } from "@/components/novi/novi";
 import { Topics } from "@/components/topics";
 import { getOutline, lessonsIn, suggestTopics } from "@/lib/courses";
+import { db } from "@/lib/db";
 import { REVEAL, REVEAL_SIDE, STUDIO_PAGE } from "@/lib/page-transitions";
 import { firstName } from "@/lib/first-name";
 import { requireUser } from "@/lib/session";
@@ -48,7 +50,22 @@ export default function ProductLayout({ children, params }: LayoutProps<"/produc
 async function ProductTopics({ slug }: { slug: string }) {
   const user = await requireUser();
   const outline = await getOutline(slug, user.id);
-  return outline && outline.courses.length > 0 ? <Topics outline={outline} /> : null;
+  if (!outline || outline.courses.length === 0) return null;
+  // A finished training with its certificate: Apex brings the certificate down after the roll.
+  const lessons = lessonsIn(outline.courses);
+  const certified =
+    lessons.length > 0 &&
+    lessons.every((l) => l.completed) &&
+    (await db.certificate.findUnique({
+      where: { userId_productId: { userId: user.id, productId: outline.id } },
+      select: { id: true },
+    })) !== null;
+  return (
+    <>
+      <Topics outline={outline} roll />
+      {certified && <CertificateCheer training={outline.name} />}
+    </>
+  );
 }
 
 /** NOVI, for questions about this product only. */

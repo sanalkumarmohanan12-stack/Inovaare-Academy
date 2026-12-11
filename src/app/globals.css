@@ -154,6 +154,11 @@
   animation: from-side 0.55s cubic-bezier(0.2, 0.7, 0.2, 1) both;
 }
 
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
 @keyframes fade-out {
   to {
     opacity: 0;

@@ -23,7 +23,7 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
               <TwinsLogo />
             </div>
             <Image
-              src="/inovaare-on-dark.svg"
+              src="/inovaare.svg"
               alt="Inovaare"
               width={216}
               height={25}
@@ -43,18 +43,22 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
   );
 }
 
-/** The mountains, in logo units of a 1600 by 900 screen: two peaks, the path up them, and its stops. */
-const PATH = [
-  [600, 900],
-  [830, 555],
-  [979, 660],
-  [1260, 370],
+/**
+ * The mountains, in logo units of a 1600 by 900 screen: two peaks, and the path of light along their
+ * ridges, up the first, down into the dip where they cross, and up the second; with its stops.
+ */
+const PEAKS = [
+  [300, 900, 830, 520, 1360, 900],
+  [720, 900, 1260, 330, 1800, 900],
 ];
+/** Where the first peak's right side crosses the second peak's left side. */
+const DIP = [979, 627];
+const PATH = [[300, 900], [830, 520], DIP, [1260, 330]];
 const STOPS = [
-  [669, 797],
-  [750, 676],
-  [830, 555],
-  [1260, 370],
+  [539, 729],
+  [698, 615],
+  [830, 520],
+  [1260, 330],
 ];
 
 function Backdrop() {
@@ -64,8 +68,9 @@ function Backdrop() {
       <span className={styles.light} />
       <span className={styles.light} />
       <svg viewBox="0 0 1600 900" preserveAspectRatio="xMidYMax slice" className={styles.range}>
-        <path d="M300 900 830 520 1360 900Z" className={styles.peak} />
-        <path d="M720 900 1260 330 1800 900Z" className={styles.peak} />
+        {PEAKS.map(([ax, ay, tx, ty, bx, by], i) => (
+          <path key={i} d={`M${ax} ${ay} ${tx} ${ty} ${bx} ${by}Z`} className={styles.peak} />
+        ))}
         <polyline
           points={PATH.map((p) => p.join(" ")).join(" ")}
           pathLength={1}

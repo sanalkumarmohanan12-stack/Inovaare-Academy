@@ -4,7 +4,7 @@ import { DashboardHeader, minutesOf, StatTile } from "@/components/dashboard/hea
 import { getLearningDetail, topicsOf, type TrainingDetail } from "@/lib/learning";
 import { requireLearner } from "@/lib/session";
 
-export const metadata: Metadata = { title: "Sections · My Learning Dashboard" };
+export const metadata: Metadata = { title: "Sections · Dashboard" };
 
 const SECTIONS = { COMPLIANCE: "Compliance", PRODUCT: "Product" } as const;
 

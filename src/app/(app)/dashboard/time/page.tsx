@@ -3,7 +3,7 @@ import { DashboardHeader, minutesOf, Panel, StatTile } from "@/components/dashbo
 import { getLearningDetail, topicsOf } from "@/lib/learning";
 import { requireLearner } from "@/lib/session";
 
-export const metadata: Metadata = { title: "Learning time · My Learning Dashboard" };
+export const metadata: Metadata = { title: "Learning time · Dashboard" };
 
 const SECTIONS = { COMPLIANCE: "Compliance", PRODUCT: "Product" } as const;
 const sum = (topics: { minutes: number }[]) => topics.reduce((n, t) => n + t.minutes, 0);

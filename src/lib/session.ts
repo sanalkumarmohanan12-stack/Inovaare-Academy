@@ -4,11 +4,15 @@ import { notFound, redirect } from "next/navigation";
 import { cache } from "react";
 import { auth } from "./auth";
 
+const getSession = cache(async () => auth.api.getSession({ headers: await headers() }));
+
 /** The signed-in user, or null. Deduplicated within a request. */
-export const getUser = cache(async () => {
-  const session = await auth.api.getSession({ headers: await headers() });
-  return session?.user ?? null;
-});
+export const getUser = cache(async () => (await getSession())?.user ?? null);
+
+/** When the person signed in, in ms: each new sign-in gets the twins' welcome in the Library. */
+export async function signedInAt() {
+  return (await getSession())?.session.createdAt.getTime() ?? 0;
+}
 
 export async function requireUser() {
   const user = await getUser();

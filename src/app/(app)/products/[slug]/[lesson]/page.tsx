@@ -65,6 +65,7 @@ export default async function TopicPage({ params }: PageProps<"/products/[slug]/
         <CertificateBar
           userId={user.id}
           productId={course.product.id}
+          slug={outline!.slug}
           name={outline!.name}
           complete={complete}
         />

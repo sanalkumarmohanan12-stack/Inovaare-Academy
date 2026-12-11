@@ -35,10 +35,13 @@ function partsOf(modules: Module[]) {
 export function Topics({
   outline,
   base = `/products/${outline.slug}`,
+  roll = false,
 }: {
   outline: Pick<Outline, "slug" | "name" | "courses">;
   /** Where the pages of the topics are. */
   base?: string;
+  /** The twins roll the topics down when the training opens: in the Learning Studio. */
+  roll?: boolean;
 }) {
   const { lesson: current } = useParams<{ lesson?: string }>();
   const [shown, setShown] = useState(false); // On phones, the list starts closed.
@@ -161,6 +164,7 @@ export function Topics({
       <nav
         id="topics"
         ref={panel}
+        data-rolled={roll ? "" : undefined}
         aria-label={`Topics in ${outline.name}`}
         className={`${styles.list} min-h-0 flex-1 overflow-y-auto [scrollbar-color:var(--color-line)_transparent] px-2 pt-3 pb-6 max-lg:max-h-[60dvh] lg:block ${shown ? "" : "hidden"}`}
       >
@@ -195,7 +199,7 @@ export function Topics({
             .map(({ id, title, lessons }) => section({ id, title, topics: lessons }))}
         </ol>
       </nav>
-      <TopicsRoll list={panel} />
+      {roll && <TopicsRoll list={panel} />}
     </div>
   );
 }

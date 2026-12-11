@@ -3,17 +3,21 @@ import Link from "next/link";
 import { db } from "@/lib/db";
 
 /**
- * The certificate of a finished training, to download. Shown at the top of its pages once every topic is done and the
- * final assessment is passed; nothing otherwise.
+ * The certificate of a finished training: a link to the training's finished page (products/[slug]/page.tsx), where it
+ * is shown and downloaded. Shown at the top of its topics once every topic is done and the final assessment is passed;
+ * nothing otherwise.
  */
 export async function CertificateBar({
   userId,
   productId,
+  slug,
   name,
   complete,
 }: {
   userId: string;
   productId: string;
+  /** The training's slug, for its finished page. */
+  slug: string;
   name: string;
   /** Every topic of the training is done. */
   complete: boolean;
@@ -42,25 +46,10 @@ export async function CertificateBar({
         <strong>You completed {name}.</strong>{" "}
         <span className="text-muted">Your certificate is ready.</span>
       </p>
-      <div className="flex flex-wrap gap-2">
-        <Link href={`/certificates/${certificate.id}`} className="btn-quiet">
-          View
-        </Link>
-        {/* A file to download, so the browser saves it instead of opening a page. */}
-        <a href={`/api/certificates/${certificate.id}`} download className="btn gap-2">
-          <svg viewBox="0 0 24 24" className="size-4.5" aria-hidden="true">
-            <path
-              d="M12 4v11m-4.5-4.5L12 15l4.5-4.5M5 19.5h14"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-          </svg>
-          Download certificate
-        </a>
-      </div>
+      {/* The finished training's page shows the certificate, and downloads it. */}
+      <Link href={`/products/${slug}`} className="btn-quiet">
+        View
+      </Link>
     </div>
   );
 }
